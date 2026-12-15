@@ -1,0 +1,155 @@
+import Foundation
+
+/// De vier kleuren van een kaartspel.
+enum Suit: Int, CaseIterable, Hashable {
+    case spades, hearts, diamonds, clubs
+
+    var symbol: String { ["♠", "♥", "♦", "♣"][rawValue] }
+    var isRed: Bool { self == .hearts || self == .diamonds }
+}
+
+/// Een speelkaart. Een joker heeft geen kleur (`suit == nil`) en rang 0.
+struct Card: Identifiable, Hashable {
+    let id: Int
+    let suit: Suit?
+    let rank: Int
+
+    var isJoker: Bool { suit == nil }
+
+    /// Strafpunten als de kaart aan het eind van de ronde nog in de hand zit.
+    var penalty: Int {
+        if isJoker { return 25 }
+        if rank == 1 { return 11 }
+        return rank >= 11 ? 10 : rank
+    }
+
+    var name: String {
+        guard let suit else { return "een joker" }
+        return rankLabel(rank) + suit.symbol
+    }
+}
+
+/// Nederlandse kaartnamen: A, B(oer), V(rouw), H(eer).
+func rankLabel(_ rank: Int) -> String {
+    switch rank {
+    case 1, 14: return "A"
+    case 11: return "B"
+    case 12: return "V"
+    case 13: return "H"
+    default: return String(rank)
+    }
+}
+
+/// Waarde van een rang in een combinatie. 14 is een hoge aas (11), 1 een lage aas (1).
+func meldValue(ofRank rank: Int) -> Int {
+    if rank == 14 { return 11 }
+    if rank == 1 { return 1 }
+    return rank >= 11 ? 10 : rank
+}
+
+/// Twee spellen van 52 kaarten plus 4 jokers, geschud.
+func makeDeck() -> [Card] {
+    var cards: [Card] = []
+    var id = 0
+    for _ in 0..<2 {
+        for suit in Suit.allCases {
+            for rank in 1...13 {
+                cards.append(Card(id: id, suit: suit, rank: rank))
+                id += 1
+            }
+        }
+    }
+    for _ in 0..<4 {
+        cards.append(Card(id: id, suit: nil, rank: 0))
+        id += 1
+    }
+    return cards.shuffled()
+}
+
+// MARK: - Combinaties
+
+enum MeldType { case set, run }
+
+/// Een plek in een combinatie: welke kaart ligt er en welke kaart stelt hij voor.
+struct Slot: Hashable {
+    let card: Card
+    let rank: Int
+    let suit: Suit
+}
+
+struct MeldInfo {
+    let type: MeldType
+    let layout: [Slot]
+    let value: Int
+}
+
+struct Meld: Identifiable {
+    let id: Int
+    let owner: String
+    var cards: [Card]
+    var info: MeldInfo
+}
+
+/// Controleert of kaarten een geldige set of rij vormen.
+/// Set: 3–4 gelijke rangen in verschillende kleuren. Rij: minstens 3 opeenvolgend in één kleur,
+/// aas laag (A-2-3) of hoog (V-H-A). Minstens twee echte kaarten per combinatie.
+func analyze(_ cards: [Card]) -> MeldInfo? {
+    guard cards.count >= 3 else { return nil }
+    let naturals = cards.filter { !$0.isJoker }
+    let jokers = cards.filter { $0.isJoker }
+    guard naturals.count >= 2 else { return nil }
+
+    // Set
+    if naturals.allSatisfy({ $0.rank == naturals[0].rank }) && cards.count <= 4 {
+        let suits = Set(naturals.compactMap(\.suit))
+        guard suits.count == naturals.count else { return nil }
+        let rank = naturals[0].rank
+        let missing = Suit.allCases.filter { !suits.contains($0) }
+        var layout = naturals
+            .sorted { ($0.suit?.rawValue ?? 0) < ($1.suit?.rawValue ?? 0) }
+            .map { Slot(card: $0, rank: rank, suit: $0.suit!) }
+        for (i, joker) in jokers.enumerated() {
+            layout.append(Slot(card: joker, rank: rank, suit: missing[i]))
+        }
+        let each = rank == 1 ? 11 : meldValue(ofRank: rank)
+        return MeldInfo(type: .set, layout: layout, value: each * cards.count)
+    }
+
+    // Rij
+    guard let suit = naturals[0].suit,
+          naturals.allSatisfy({ $0.suit == suit }),
+          cards.count <= 13 else { return nil }
+    let hasAce = naturals.contains { $0.rank == 1 }
+    var best: MeldInfo?
+
+    for aceHigh in (hasAce ? [false, true] : [false]) {
+        let ranks = naturals.map { $0.rank == 1 && aceHigh ? 14 : $0.rank }
+        guard Set(ranks).count == ranks.count else { continue }
+        var low = 1, high = 14
+        if hasAce {
+            if aceHigh { low = 2 } else { high = 13 }
+        }
+        var lo = ranks.min()!, hi = ranks.max()!
+        let gaps = hi - lo + 1 - ranks.count
+        guard gaps <= jokers.count else { continue }
+        var extra = jokers.count - gaps
+        while extra > 0 && hi < high { hi += 1; extra -= 1 }
+        while extra > 0 && lo > low { lo -= 1; extra -= 1 }
+        guard extra == 0 else { continue }
+
+        var byRank: [Int: Card] = [:]
+        for (i, card) in naturals.enumerated() { byRank[ranks[i]] = card }
+        var jokerQueue = jokers[...]
+        var layout: [Slot] = []
+        var value = 0
+        for r in lo...hi {
+            guard let card = byRank[r] ?? jokerQueue.popFirst() else { break }
+            layout.append(Slot(card: card, rank: r, suit: suit))
+            value += meldValue(ofRank: r)
+        }
+        if layout.count == cards.count, value > (best?.value ?? -1) {
+            best = MeldInfo(type: .run, layout: layout, value: value)
+        }
+    }
+    return best
+}
