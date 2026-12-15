@@ -4,6 +4,9 @@ import Testing
 @MainActor
 @Suite("Spelverloop voor de speler")
 struct GameTests {
+    /// Deze tests controleren Nederlandse teksten, ongeacht de taal van de testmachine.
+    init() { Language.current = .dutch }
+
     // MARK: Kaart pakken
 
     @Test func drawFromStock() {

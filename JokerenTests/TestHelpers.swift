@@ -51,6 +51,7 @@ func makeGame(
     minOpen: Int = 30,
     endScore: Int = 100
 ) -> Game {
+    Language.current = .dutch
     let game = Game()
     game.players = hands.enumerated().map { index, hand in
         var player = Player(id: index, name: Game.names[index], isHuman: index == 0)

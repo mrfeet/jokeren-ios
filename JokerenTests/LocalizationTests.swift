@@ -1,0 +1,71 @@
+import Testing
+@testable import Jokeren
+
+/// Deze tests veranderen `Language.current` niet, zodat ze veilig naast de andere tests draaien.
+@Suite("Taal en vertaling")
+struct LocalizationTests {
+    let dutch = Strings(language: .dutch)
+    let english = Strings(language: .english)
+
+    @Test(arguments: ["nl", "nl-NL", "nl-BE", "NL-nl", "nl_NL"])
+    func dutchDeviceGetsDutch(code: String) {
+        #expect(Language.fromPreferredLanguages([code, "en-US"]) == .dutch)
+    }
+
+    @Test(arguments: [["en-US"], ["de-DE", "nl-NL"], ["fr"], ["nds"], ["en-NL"], []])
+    func otherDevicesGetEnglish(codes: [String]) {
+        #expect(Language.fromPreferredLanguages(codes) == .english)
+    }
+
+    @Test func faceCardLetters() {
+        #expect([11, 12, 13, 1, 14, 7].map(dutch.rank) == ["B", "V", "H", "A", "A", "7"])
+        #expect([11, 12, 13, 1, 14, 7].map(english.rank) == ["J", "Q", "K", "A", "A", "7"])
+    }
+
+    @Test func playerNames() {
+        #expect(dutch.playerNames == ["Jij", "Anna", "Bram", "Cor"])
+        #expect(english.playerNames == ["You", "Anna", "Bram", "Cor"])
+    }
+
+    @Test func meldTypes() {
+        #expect(dutch.meldType(.run) == "rij")
+        #expect(english.meldType(.run) == "run")
+        #expect(english.meldType(.set) == "set")
+    }
+
+    @Test func englishLogUsesYouForThePlayer() {
+        #expect(english.discarded("You", "2♣", human: true) == "You discard 2♣.")
+        #expect(english.discarded("Anna", "2♣", human: false) == "Anna discards 2♣.")
+        #expect(dutch.discarded("Jij", "2♣", human: true) == "Jij legt 2♣ af.")
+        #expect(english.tookFromDiscard("Bram", "K♥", human: false) == "Bram takes K♥ from the discard pile.")
+    }
+
+    @Test func plurals() {
+        #expect(english.laidMelds("Cor", 1) == "Cor lays down 1 combination.")
+        #expect(english.laidMelds("Cor", 2) == "Cor lays down 2 combinations.")
+        #expect(dutch.laidMelds("Cor", 2) == "Cor legt 2 combinaties.")
+    }
+
+    @Test func winnerLines() {
+        #expect(english.winsGame(["You"], humanAlone: true) == "You win the game!")
+        #expect(english.winsGame(["Anna"], humanAlone: false) == "Anna wins the game!")
+        #expect(english.winsGame(["You", "Anna"], humanAlone: false) == "You and Anna win the game!")
+        #expect(dutch.winsGame(["Jij", "Anna"], humanAlone: false) == "Jij en Anna winnen het spel!")
+    }
+
+    @Test func rulesMentionMinimum() {
+        for strings in [dutch, english] {
+            let rules = strings.rules(minOpen: 51)
+            #expect(rules.count == 7)
+            #expect(Set(rules.map(\.title)).count == 7)
+            #expect(rules.contains { $0.text.contains("51") })
+        }
+    }
+
+    @Test func translationsDiffer() {
+        #expect(dutch.newGame != english.newGame)
+        #expect(dutch.invalidMeld != english.invalidMeld)
+        #expect(dutch.drawToOpen(30) != english.drawToOpen(30))
+        #expect(english.drawToOpen(30).contains("30"))
+    }
+}

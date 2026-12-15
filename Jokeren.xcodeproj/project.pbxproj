@@ -138,9 +138,10 @@
 				};
 			};
 			buildConfigurationList = 4A0B0000000000000000000B /* Build configuration list for PBXProject "Jokeren" */;
-			developmentRegion = nl;
+			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
+				en,
 				nl,
 				Base,
 			);

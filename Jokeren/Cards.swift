@@ -24,21 +24,13 @@ struct Card: Identifiable, Hashable {
     }
 
     var name: String {
-        guard let suit else { return "een joker" }
+        guard let suit else { return L.aJoker }
         return rankLabel(rank) + suit.symbol
     }
 }
 
-/// Nederlandse kaartnamen: A, B(oer), V(rouw), H(eer).
-func rankLabel(_ rank: Int) -> String {
-    switch rank {
-    case 1, 14: return "A"
-    case 11: return "B"
-    case 12: return "V"
-    case 13: return "H"
-    default: return String(rank)
-    }
-}
+/// Kaartnaam in de taal van de app: B/V/H in het Nederlands, J/Q/K in het Engels.
+func rankLabel(_ rank: Int) -> String { L.rank(rank) }
 
 /// Waarde van een rang in een combinatie. 14 is een hoge aas (11), 1 een lage aas (1).
 func meldValue(ofRank rank: Int) -> Int {

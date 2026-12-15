@@ -41,7 +41,7 @@ struct CardView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                     .padding(width * 0.08)
             } else {
-                Text("JOKER")
+                Text(L.jokerLabel)
                     .font(.system(size: width * 0.17, weight: .heavy))
                     .foregroundStyle(Color.jokerPurple)
                     .padding(.leading, width * 0.08)
@@ -65,7 +65,7 @@ struct CardView: View {
         .overlay(RoundedRectangle(cornerRadius: radius).stroke(Color.black.opacity(0.2), lineWidth: 1))
         .shadow(color: .black.opacity(0.35), radius: 1.5, x: 0, y: 1)
         .accessibilityElement()
-        .accessibilityLabel(card.isJoker ? "Joker" + (jokerLabel.map { " als \($0)" } ?? "") : card.name)
+        .accessibilityLabel(card.isJoker ? (jokerLabel.map { L.jokerAs($0) } ?? L.joker) : card.name)
     }
 }
 
@@ -140,7 +140,7 @@ struct PillButton: ButtonStyle {
 
 struct OpenedBadge: View {
     var body: some View {
-        Text("uit")
+        Text(L.openedBadge)
             .font(.caption2.bold())
             .padding(.horizontal, 5)
             .background(Color.gold, in: RoundedRectangle(cornerRadius: 4))

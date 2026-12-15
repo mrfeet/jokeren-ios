@@ -3,6 +3,9 @@ import Testing
 
 @Suite("Kaarten en deck")
 struct CardsTests {
+    /// Deze tests controleren Nederlandse teksten, ongeacht de taal van de testmachine.
+    init() { Language.current = .dutch }
+
     @Test func deckHas108UniqueCards() {
         let deck = makeDeck()
         #expect(deck.count == 108)

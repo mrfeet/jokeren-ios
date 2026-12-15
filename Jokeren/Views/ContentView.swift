@@ -24,7 +24,7 @@ struct ContentView: View {
                 playerArea
             } else {
                 Spacer()
-                Button("Nieuw spel") { showSetup = true }.buttonStyle(PillButton(primary: true))
+                Button(L.newGame) { showSetup = true }.buttonStyle(PillButton(primary: true))
                 Spacer()
             }
         }
@@ -61,16 +61,16 @@ struct ContentView: View {
 
     private var header: some View {
         HStack(spacing: 4) {
-            Text("Jokeren")
+            Text(L.appTitle)
                 .font(.system(size: 30, weight: .bold, design: .serif))
                 .foregroundStyle(Color.gold)
             if game.started {
-                Text("ronde \(game.round)").font(.caption).opacity(0.8).padding(.leading, 6)
+                Text(L.roundLabel(game.round)).font(.caption).opacity(0.8).padding(.leading, 6)
             }
             Spacer()
-            iconButton("list.bullet", label: "Verloop") { showLog = true }
-            iconButton("questionmark.circle", label: "Spelregels") { showRules = true }
-            iconButton("arrow.counterclockwise", label: "Nieuw spel") { showSetup = true }
+            iconButton("list.bullet", label: L.history) { showLog = true }
+            iconButton("questionmark.circle", label: L.rulesTitle) { showRules = true }
+            iconButton("arrow.counterclockwise", label: L.newGame) { showSetup = true }
         }
     }
 
@@ -90,7 +90,7 @@ struct ContentView: View {
                         Text(player.name).bold()
                         if player.opened { OpenedBadge() }
                     }
-                    Text("\(player.hand.count) kaarten · \(player.score) strafp.")
+                    Text(L.cardsAndPenalty(player.hand.count, player.score))
                         .font(.caption2)
                         .opacity(0.85)
                     HStack(spacing: -11) {
@@ -115,11 +115,11 @@ struct ContentView: View {
                     CardBack(width: cardWidth)
                         .overlay(Text("\(game.stock.count)").font(.headline).foregroundStyle(.white).shadow(radius: 2))
                         .overlay(RoundedRectangle(cornerRadius: radius).stroke(canDraw ? Color.gold : .clear, lineWidth: 3).padding(-3))
-                    Text("Stapel").font(.caption2)
+                    Text(L.stock).font(.caption2)
                 }
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Stapel, \(game.stock.count) kaarten")
+            .accessibilityLabel(L.stockAccessibility(game.stock.count))
 
             Button { game.humanDraw(fromDiscard: true) } label: {
                 VStack(spacing: 2) {
@@ -134,18 +134,18 @@ struct ContentView: View {
                     }
                     .overlay(RoundedRectangle(cornerRadius: radius)
                         .stroke(canDraw && !game.discard.isEmpty ? Color.gold : .clear, lineWidth: 3).padding(-3))
-                    Text("Aflegstapel").font(.caption2)
+                    Text(L.discardPile).font(.caption2)
                 }
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Aflegstapel" + (game.discard.last.map { ", \($0.name)" } ?? ""))
+            .accessibilityLabel(L.discardPile + (game.discard.last.map { ", \($0.name)" } ?? ""))
         }
     }
 
     private var tableMelds: some View {
         Group {
             if game.melds.isEmpty {
-                Text("Nog geen combinaties op tafel.")
+                Text(L.noMeldsYet)
                     .font(.callout)
                     .opacity(0.7)
                     .padding(.top, 20)
@@ -154,7 +154,7 @@ struct ContentView: View {
                 FlowLayout(spacing: 8) {
                     ForEach(game.melds) { meld in
                         MeldView(
-                            title: "\(meld.owner) · \(meld.info.type == .set ? "set" : "rij")",
+                            title: L.meldTitle(meld.owner, meld.info.type),
                             info: meld.info,
                             cardWidth: cardWidth * 0.82,
                             highlight: target,
@@ -170,10 +170,10 @@ struct ContentView: View {
 
     private var infoText: String {
         var parts: [String] = []
-        if game.me.opened { parts.append("uitgekomen") }
-        parts.append("\(game.me.score) strafpunten")
+        if game.me.opened { parts.append(L.openedInfo) }
+        parts.append(L.penaltyPoints(game.me.score))
         if let info = game.selectionInfo {
-            parts.append("selectie: \(info.type == .set ? "set" : "rij") van \(info.value) p.")
+            parts.append(L.selectionInfo(info.type, info.value))
         }
         return parts.joined(separator: " · ")
     }
@@ -181,7 +181,7 @@ struct ContentView: View {
     private var playerArea: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text("Jij").bold()
+                Text(L.you).bold()
                 Spacer()
                 Text(infoText).font(.caption)
             }
@@ -198,10 +198,10 @@ struct ContentView: View {
                         // (uitkomen of terugnemen) mag SwiftUI geen verouderde index meer gebruiken.
                         ForEach(game.staged, id: \.first?.id) { cards in
                             if let info = analyze(cards) {
-                                MeldView(title: "Klaargelegd · \(info.value) p.", info: info, cardWidth: cardWidth * 0.7)
+                                MeldView(title: L.stagedTitle(info.value), info: info, cardWidth: cardWidth * 0.7)
                             }
                         }
-                        Text("Totaal \(game.stagedTotal) / \(game.minOpen)").bold()
+                        Text(L.stagedTotal(game.stagedTotal, game.minOpen)).bold()
                     }
                 }
             }
@@ -216,28 +216,28 @@ struct ContentView: View {
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    Button("Leg combinatie") { game.humanMeld() }
+                    Button(L.layMeld) { game.humanMeld() }
                         .buttonStyle(PillButton())
                         .disabled(!game.canPlay || game.selected.count < 3)
                     if !game.me.opened {
-                        Button("Uitkomen") { game.humanOpen() }
+                        Button(L.goDown) { game.humanOpen() }
                             .buttonStyle(PillButton(primary: true))
                             .disabled(!game.canPlay || game.stagedTotal < game.minOpen)
                     }
                     if !game.staged.isEmpty {
-                        Button("Terugnemen") { game.unstage() }.buttonStyle(PillButton())
+                        Button(L.takeBack) { game.unstage() }.buttonStyle(PillButton())
                     }
-                    Button("Afleggen") { game.humanDiscard() }
+                    Button(L.discard) { game.humanDiscard() }
                         .buttonStyle(PillButton(primary: true))
                         .disabled(!game.canPlay || game.selected.count != 1)
                     if game.canPlay && game.tookCardPending {
-                        Button("Aflegkaart terug") { game.undoTake() }.buttonStyle(PillButton())
+                        Button(L.putDiscardBack) { game.undoTake() }.buttonStyle(PillButton())
                     }
                     Menu {
-                        Button("Op kleur") { game.sortHand(bySuit: true) }
-                        Button("Op waarde") { game.sortHand(bySuit: false) }
+                        Button(L.bySuit) { game.sortHand(bySuit: true) }
+                        Button(L.byRank) { game.sortHand(bySuit: false) }
                     } label: {
-                        Label("Sorteer", systemImage: "arrow.up.arrow.down")
+                        Label(L.sort, systemImage: "arrow.up.arrow.down")
                             .font(.subheadline.weight(.semibold))
                             .padding(.horizontal, 14)
                             .frame(minHeight: 44)

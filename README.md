@@ -2,6 +2,12 @@
 
 Het kaartspel Jokeren als SwiftUI-app voor iPhone en iPad. Je speelt tegen 1 tot 3 computertegenstanders.
 
+## Talen
+
+De app is in het Nederlands en het Engels. Staat de eerste voorkeurstaal van het toestel op Nederlands (`nl`, `nl-NL`, `nl-BE`), dan is alles Nederlands, met kaartnamen B, V en H. Bij elke andere taal is alles Engels, met kaartnamen J, Q en K. Alle teksten staan in `Jokeren/Strings.swift`.
+
+In de simulator wissel je van taal via *Product → Scheme → Edit Scheme → Run → Options → App Language*.
+
 ## Openen en draaien
 
 1. Open `Jokeren.xcodeproj` in **Xcode 16 of nieuwer**.
@@ -17,6 +23,7 @@ De app heeft iOS 17 of nieuwer nodig.
 | `Jokeren/Cards.swift` | Kaarten, het deck en de controle van sets en rijen (`analyze`) |
 | `Jokeren/AI.swift` | Hoe de computer combinaties in zijn hand zoekt |
 | `Jokeren/Game.swift` | Spelverloop, jouw acties, beurten van de computer en de puntentelling |
+| `Jokeren/Strings.swift` | Alle teksten in het Nederlands en het Engels, en de taalkeuze |
 | `Jokeren/Views/ContentView.swift` | Het speellaken: tegenstanders, stapels, tafel en je hand |
 | `Jokeren/Views/CardViews.swift` | Kaarten, combinaties, knoppen en de layout die over meerdere regels loopt |
 | `Jokeren/Views/Sheets.swift` | Nieuw spel, rondeuitslag, spelregels en verloop |
@@ -31,12 +38,13 @@ xcodebuild test -project Jokeren.xcodeproj -scheme Jokeren \
   -destination 'platform=iOS Simulator,name=iPhone 16'
 ```
 
-De 69 tests dekken:
+De 79 tests dekken:
 
 - **Kaarten** (`CardsTests`): het deck van 108 kaarten, strafpunten en kaartnamen.
 - **Combinaties** (`AnalyzeTests`): sets, rijen, aas laag en hoog, niet rond, jokers en hun waarde.
 - **Computer** (`AITests`, `AITurnTests`): combinaties zoeken, uitkomen, aflegkaart pakken, aanleggen, jokers ruilen en uitgaan.
 - **Spelverloop** (`GameTests`): pakken, de aflegkaart-regel, uitkomen met de drempel, aanleggen, joker ruilen, uitgaan, punten en einde van het spel.
+- **Taal** (`LocalizationTests`): taalkeuze op basis van de toestelinstelling en de Engelse en Nederlandse teksten.
 - **Simulatie** (`SimulationTests`): twintig volledige rondes tussen vier computerspelers; daarna moeten alle 108 kaarten nog precies één keer bestaan en moet elke combinatie op tafel geldig zijn.
 
 `TestHelpers.swift` heeft een korte notatie voor kaarten: `cards("5H 6H * AS")` (B = boer, V = vrouw, H = heer, `*` = joker).

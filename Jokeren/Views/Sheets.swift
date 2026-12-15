@@ -11,30 +11,30 @@ struct SetupView: View {
         NavigationStack {
             Form {
                 Section {
-                    Text("Speel Jokeren tegen de computer. Leg sets en rijen, gebruik de jokers slim en probeer als eerste al je kaarten kwijt te raken.")
+                    Text(L.setupIntro)
                 }
-                Section("Instellingen") {
-                    Picker("Tegenstanders", selection: $opponents) {
+                Section(L.settings) {
+                    Picker(L.opponents, selection: $opponents) {
                         ForEach(1...3, id: \.self) { Text("\($0)").tag($0) }
                     }
-                    Picker("Uitkomen vanaf", selection: $minOpen) {
-                        ForEach([30, 40, 51], id: \.self) { Text("\($0) punten").tag($0) }
+                    Picker(L.openFrom, selection: $minOpen) {
+                        ForEach([30, 40, 51], id: \.self) { Text(L.points($0)).tag($0) }
                     }
-                    Picker("Spel eindigt bij", selection: $endScore) {
-                        Text("100 strafpunten").tag(100)
-                        Text("200 strafpunten").tag(200)
-                        Text("1 ronde").tag(0)
+                    Picker(L.gameEndsAt, selection: $endScore) {
+                        Text(L.penaltyLimit(100)).tag(100)
+                        Text(L.penaltyLimit(200)).tag(200)
+                        Text(L.oneRound).tag(0)
                     }
                 }
                 Section {
                     Button {
                         onStart(opponents, minOpen, endScore)
                     } label: {
-                        Text("Start").bold().frame(maxWidth: .infinity)
+                        Text(L.start).bold().frame(maxWidth: .infinity)
                     }
                 }
             }
-            .navigationTitle("Nieuw spel")
+            .navigationTitle(L.newGame)
         }
         .presentationDetents([.medium, .large])
     }
@@ -45,29 +45,26 @@ struct RoundResultView: View {
     var onContinue: () -> Void
 
     private var headline: String {
-        guard let name = result.winnerName else { return "De kaarten zijn op." }
-        return result.humanWon ? "Jij gaat uit!" : "\(name) gaat uit!"
+        guard let name = result.winnerName else { return L.outOfCards }
+        return L.wentOut(name, human: result.humanWon)
     }
 
     private var championLine: String {
-        let names = result.champions
-        if names.count > 1 { return names.joined(separator: " en ") + " winnen het spel!" }
-        guard let name = names.first else { return "" }
-        return name == "Jij" ? "Jij wint het spel!" : "\(name) wint het spel!"
+        L.winsGame(result.champions, humanAlone: result.humanSoleChampion)
     }
 
     var body: some View {
         VStack(spacing: 16) {
-            Text(result.gameOver ? "Spel voorbij" : "Ronde voorbij")
+            Text(result.gameOver ? L.gameOver : L.roundOver)
                 .font(.system(size: 32, weight: .bold, design: .serif))
                 .foregroundStyle(Color.gold)
             Text(headline).font(.title3.bold())
 
             Grid(alignment: .leading, horizontalSpacing: 24, verticalSpacing: 8) {
                 GridRow {
-                    Text("Speler").bold()
-                    Text("Deze ronde").bold().gridColumnAlignment(.trailing)
-                    Text("Totaal").bold().gridColumnAlignment(.trailing)
+                    Text(L.player).bold()
+                    Text(L.thisRound).bold().gridColumnAlignment(.trailing)
+                    Text(L.total).bold().gridColumnAlignment(.trailing)
                 }
                 Divider().overlay(Color.white.opacity(0.4))
                 ForEach(result.rows) { row in
@@ -83,7 +80,7 @@ struct RoundResultView: View {
                 Text(championLine).font(.title2.bold()).foregroundStyle(Color.gold)
             }
 
-            Button(result.gameOver ? "Nieuw spel" : "Volgende ronde", action: onContinue)
+            Button(result.gameOver ? L.newGame : L.nextRound, action: onContinue)
                 .buttonStyle(PillButton(primary: true))
         }
         .padding(24)
@@ -105,15 +102,7 @@ struct RulesView: View {
     }
 
     private var rules: [Rule] {
-        [
-            Rule(title: "Kaarten", text: "Twee spellen van 52 kaarten plus 4 jokers (108 kaarten). Iedere speler krijgt 13 kaarten; één kaart gaat open op de aflegstapel."),
-            Rule(title: "Je beurt", text: "Pak de bovenste kaart van de stapel óf de bovenste aflegkaart. Een aflegkaart moet je in dezelfde beurt in een combinatie gebruiken. Daarna mag je kaarten uitleggen en tot slot leg je één kaart af."),
-            Rule(title: "Combinaties", text: "Een set: 3 of 4 kaarten van dezelfde waarde in verschillende kleuren. Een rij: minstens 3 opeenvolgende kaarten van dezelfde kleur. De aas telt laag (A-2-3) of hoog (V-H-A), niet rond."),
-            Rule(title: "Jokers", text: "Een joker vervangt elke kaart. Elke combinatie bevat minstens twee echte kaarten."),
-            Rule(title: "Uitkomen", text: "De eerste keer dat je uitlegt, moeten je combinaties samen minstens \(minOpen) punten waard zijn. Aas 11 (1 in A-2-3), plaatjes 10, overige de kaartwaarde, joker de waarde van de kaart die hij vervangt."),
-            Rule(title: "Aanleggen en ruilen", text: "Ben je uitgekomen, dan mag je aanleggen bij alle combinaties op tafel, en een joker ruilen tegen de echte kaart die hij voorstelt: selecteer de kaart en tik op de joker."),
-            Rule(title: "Punten", text: "Wie als eerste geen kaarten meer heeft, wint de ronde. De anderen krijgen strafpunten voor hun hand: joker 25, aas 11, plaatjes 10, overige de kaartwaarde. Wie aan het eind de minste strafpunten heeft, wint."),
-        ]
+        L.rules(minOpen: minOpen).map { Rule(title: $0.title, text: $0.text) }
     }
 
     var body: some View {
@@ -125,8 +114,8 @@ struct RulesView: View {
                 }
                 .padding(.vertical, 4)
             }
-            .navigationTitle("Spelregels")
-            .toolbar { Button("Klaar") { dismiss() } }
+            .navigationTitle(L.rulesTitle)
+            .toolbar { Button(L.done) { dismiss() } }
         }
     }
 }
@@ -140,8 +129,8 @@ struct LogView: View {
             List(Array(entries.enumerated()), id: \.offset) { item in
                 Text(item.element)
             }
-            .navigationTitle("Verloop")
-            .toolbar { Button("Klaar") { dismiss() } }
+            .navigationTitle(L.history)
+            .toolbar { Button(L.done) { dismiss() } }
         }
         .presentationDetents([.medium, .large])
     }

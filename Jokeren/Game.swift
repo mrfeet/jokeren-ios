@@ -25,12 +25,14 @@ struct RoundResult: Identifiable {
     let rows: [Row]
     let gameOver: Bool
     let champions: [String]
+    /// De speler (jij) heeft als enige de minste strafpunten.
+    let humanSoleChampion: Bool
 }
 
 @MainActor
 @Observable
 final class Game {
-    static let names = ["Jij", "Anna", "Bram", "Cor"]
+    static var names: [String] { L.playerNames }
 
     var players: [Player] = []
     var stock: [Card] = []
@@ -107,7 +109,7 @@ final class Game {
         stock = deck
         sortHand(bySuit: true)
         current = (dealer + 1) % players.count
-        addLog("Ronde \(round) begint. \(players[current].name) begint.")
+        addLog(L.roundStarts(round, players[current].name))
         startTurn()
     }
 
@@ -116,9 +118,7 @@ final class Game {
         tookID = nil
         let player = players[current]
         if player.isHuman {
-            say(player.opened
-                ? "Pak een kaart van de stapel of de aflegstapel."
-                : "Pak een kaart. Om uit te komen heb je \(minOpen) punten nodig.")
+            say(player.opened ? L.drawEitherPile : L.drawToOpen(minOpen))
         } else {
             let index = current
             aiTask = Task { await self.aiTurn(index) }
@@ -135,7 +135,7 @@ final class Game {
             guard let top = discard.popLast() else { return nil }
             stock = discard.shuffled()
             discard = [top]
-            if !stock.isEmpty { addLog("De aflegstapel is geschud en wordt de nieuwe stapel.") }
+            if !stock.isEmpty { addLog(L.reshuffled) }
         }
         return stock.popLast()
     }
@@ -194,7 +194,7 @@ final class Game {
 
     /// Beide stapels zijn op: de ronde stopt zonder winnaar.
     private func endRoundNoCards() {
-        addLog("De kaarten zijn op.")
+        addLog(L.outOfCards)
         endRound(winner: nil)
     }
 
@@ -207,7 +207,9 @@ final class Game {
             players[i].score += points
             rows.append(.init(id: i, name: players[i].name, points: points, total: players[i].score))
         }
-        if let winner { addLog("\(players[winner].name) gaat uit en wint ronde \(round).") }
+        if let winner {
+            addLog(L.wentOutAndWon(players[winner].name, round: round, human: players[winner].isHuman))
+        }
         let over = endScore == 0 || players.contains { $0.score >= endScore }
         let lowest = players.map(\.score).min() ?? 0
         roundResult = RoundResult(
@@ -215,7 +217,8 @@ final class Game {
             humanWon: winner == 0,
             rows: rows,
             gameOver: over,
-            champions: over ? players.filter { $0.score == lowest }.map(\.name) : []
+            champions: over ? players.filter { $0.score == lowest }.map(\.name) : [],
+            humanSoleChampion: over && players.filter { $0.score == lowest }.map(\.id) == [0]
         )
     }
 
@@ -233,15 +236,13 @@ final class Game {
             guard let top = discard.popLast() else { return }
             card = top
             tookID = top.id
-            say("Gebruik deze kaart deze beurt in een combinatie.")
-            addLog("Jij pakt \(card.name) van de aflegstapel.")
+            say(L.useTakenCard)
+            addLog(L.tookFromDiscard(L.you, card.name, human: true))
         } else {
             guard let top = drawFromStock() else { endRoundNoCards(); return }
             card = top
-            say(players[0].opened
-                ? "Leg combinaties, leg aan of leg een kaart af."
-                : "Leg combinaties klaar en kom uit, of leg een kaart af.")
-            addLog("Jij pakt een kaart van de stapel.")
+            say(players[0].opened ? L.playOrDiscard : L.stageOrDiscard)
+            addLog(L.drewFromStock(L.you, human: true))
         }
         players[0].hand.append(card)
         newID = card.id
@@ -253,24 +254,22 @@ final class Game {
         guard canPlay else { return }
         let cards = selectedCards
         guard let info = analyze(cards) else {
-            say("Geen geldige combinatie: 3–4 gelijke waarden in verschillende kleuren, of minstens 3 opeenvolgende van één kleur, met minstens 2 echte kaarten.", warn: true)
+            say(L.invalidMeld, warn: true)
             return
         }
         if players[0].opened {
             placeMeld(0, cards)
-            addLog("Jij legt een \(info.type == .set ? "set" : "rij") (\(info.value) punten).")
+            addLog(L.youLaidMeld(info.type, info.value))
             selected = []
             if checkOut(0) { return }
-            say("Gelegd.")
+            say(L.laidDown)
         } else {
             let ids = Set(cards.map(\.id))
             players[0].hand.removeAll { ids.contains($0.id) }
             staged.append(cards)
             selected = []
             let total = stagedTotal
-            say(total >= minOpen
-                ? "Klaargelegd: \(total) punten. Tik op Uitkomen."
-                : "Klaargelegd: \(total) van de \(minOpen) punten.")
+            say(total >= minOpen ? L.stagedEnough(total) : L.stagedProgress(total, minOpen))
         }
     }
 
@@ -278,7 +277,7 @@ final class Game {
         guard canPlay, !players[0].opened else { return }
         let total = stagedTotal
         guard !staged.isEmpty, total >= minOpen else {
-            say("Je hebt minstens \(minOpen) punten nodig om uit te komen.", warn: true)
+            say(L.needPointsToOpen(minOpen), warn: true)
             return
         }
         for cards in staged {
@@ -289,33 +288,33 @@ final class Game {
         }
         staged = []
         players[0].opened = true
-        addLog("Jij komt uit met \(total) punten.")
-        say("Uitgekomen! Je kunt nu ook aanleggen en jokers ruilen.")
+        addLog(L.wentDown(L.you, total, human: true))
+        say(L.openedMessage)
         _ = checkOut(0)
     }
 
     func unstage() {
         for cards in staged { players[0].hand.append(contentsOf: cards) }
         staged = []
-        say("Kaarten teruggenomen.")
+        say(L.cardsTakenBack)
     }
 
     func humanDiscard() {
         guard canPlay else { return }
         let cards = selectedCards
         guard cards.count == 1, let card = cards.first else {
-            say("Selecteer precies één kaart om af te leggen.", warn: true)
+            say(L.selectOneToDiscard, warn: true)
             return
         }
         if tookCardPending || card.id == tookID {
-            say("Gebruik eerst de gepakte aflegkaart in een combinatie, of leg hem terug.", warn: true)
+            say(L.mustUseTakenCard, warn: true)
             return
         }
         if !staged.isEmpty { unstage() }
         players[0].hand.removeAll { $0.id == card.id }
         discard.append(card)
         selected = []
-        addLog("Jij legt \(card.name) af.")
+        addLog(L.discarded(L.you, card.name, human: true))
         say("")
         if checkOut(0) { return }
         nextTurn()
@@ -330,38 +329,38 @@ final class Game {
         tookID = nil
         phase = .draw
         selected = []
-        addLog("Jij legt de aflegkaart terug.")
-        say("Pak een kaart.")
+        addLog(L.youPutBack)
+        say(L.drawACard)
     }
 
     /// Tik op een combinatie op tafel: aanleggen, of een joker ruilen als je op de joker tikt.
     func tapMeld(_ meldID: Int, slot: Slot?) {
         guard canPlay, let mi = melds.firstIndex(where: { $0.id == meldID }) else { return }
         guard players[0].opened else {
-            say("Je moet eerst uitkomen (\(minOpen) punten) voordat je mag aanleggen.", warn: true)
+            say(L.mustOpenFirst(minOpen), warn: true)
             return
         }
         let cards = selectedCards
         guard !cards.isEmpty else {
-            say("Selecteer eerst kaarten uit je hand.", warn: true)
+            say(L.selectCardsFirst, warn: true)
             return
         }
         if let slot, slot.card.isJoker, cards.count == 1, canSwap(melds[mi], slot, with: cards[0]) {
             swapJoker(0, meld: mi, slot, with: cards[0])
             selected = [slot.card.id]
-            addLog("Jij ruilt een joker in.")
-            say("Joker geruild! Hij zit nu in je hand.")
+            addLog(L.swappedJoker(L.you, human: true))
+            say(L.jokerSwapped)
             return
         }
         guard analyze(melds[mi].cards + cards) != nil else {
-            say("Die kaart(en) passen niet bij deze combinatie.", warn: true)
+            say(L.doesNotFit, warn: true)
             return
         }
         addTo(0, meld: mi, cards)
-        addLog("Jij legt \(cards.map(\.name).joined(separator: ", ")) aan.")
+        addLog(L.addedCards(L.you, cards.map(\.name).joined(separator: ", "), human: true))
         selected = []
         if checkOut(0) { return }
-        say("Aangelegd.")
+        say(L.addedToTable)
     }
 
     func sortHand(bySuit: Bool) {
@@ -411,11 +410,11 @@ final class Game {
         let card: Card
         if takeDiscard, let top = discard.popLast() {
             card = top
-            addLog("\(players[pi].name) pakt \(card.name) van de aflegstapel.")
+            addLog(L.tookFromDiscard(players[pi].name, card.name, human: false))
         } else {
             guard let top = drawFromStock() else { endRoundNoCards(); return }
             card = top
-            addLog("\(players[pi].name) pakt een kaart van de stapel.")
+            addLog(L.drewFromStock(players[pi].name, human: false))
         }
         players[pi].hand.append(card)
 
@@ -428,7 +427,7 @@ final class Game {
             if total >= minOpen {
                 for m in found { placeMeld(pi, m.cards) }
                 players[pi].opened = true
-                addLog("\(players[pi].name) komt uit met \(total) punten.")
+                addLog(L.wentDown(players[pi].name, total, human: false))
             }
         }
         if players[pi].opened {
@@ -439,7 +438,7 @@ final class Game {
                     for slot in melds[mi].info.layout where slot.card.isJoker {
                         if let c = players[pi].hand.first(where: { canSwap(melds[mi], slot, with: $0) }) {
                             swapJoker(pi, meld: mi, slot, with: c)
-                            addLog("\(players[pi].name) ruilt een joker in.")
+                            addLog(L.swappedJoker(players[pi].name, human: false))
                             changed = true
                             break swapSearch
                         }
@@ -449,7 +448,7 @@ final class Game {
                 let found = findMelds(in: players[pi].hand)
                 if !found.isEmpty {
                     for m in found { placeMeld(pi, m.cards) }
-                    addLog("\(players[pi].name) legt \(found.count) combinatie\(found.count > 1 ? "s" : "").")
+                    addLog(L.laidMelds(players[pi].name, found.count))
                     changed = true
                 }
 
@@ -458,7 +457,7 @@ final class Game {
                     if c.isJoker && players[pi].hand.count > 1 { continue }
                     if let mi = melds.firstIndex(where: { analyze($0.cards + [c]) != nil }) {
                         addTo(pi, meld: mi, [c])
-                        addLog("\(players[pi].name) legt \(c.name) aan.")
+                        addLog(L.addedCards(players[pi].name, c.name, human: false))
                         changed = true
                     }
                 }
@@ -478,7 +477,7 @@ final class Game {
         let d = chooseDiscard(pi, avoid: card)
         players[pi].hand.removeAll { $0.id == d.id }
         discard.append(d)
-        addLog("\(players[pi].name) legt \(d.name) af.")
+        addLog(L.discarded(players[pi].name, d.name, human: false))
         if checkOut(pi) { return }
         nextTurn()
     }

@@ -4,6 +4,9 @@ import Testing
 @MainActor
 @Suite("Beurten van de computer")
 struct AITurnTests {
+    /// Deze tests controleren Nederlandse teksten, ongeacht de taal van de testmachine.
+    init() { Language.current = .dutch }
+
     @Test func computerOpensWhenItCan() async {
         let game = makeGame(
             hands: [cards("2C"), cards("9S 9H 9D BC VC HC 2D", from: 50)],
@@ -91,6 +94,9 @@ struct AITurnTests {
 @MainActor
 @Suite("Hele rondes tussen computerspelers")
 struct SimulationTests {
+    /// Deze tests controleren Nederlandse teksten, ongeacht de taal van de testmachine.
+    init() { Language.current = .dutch }
+
     /// Vier computerspelers spelen een ronde tot het eind. Daarna moeten alle 108 kaarten nog
     /// precies één keer bestaan en moet elke combinatie op tafel geldig zijn.
     @Test(arguments: 1...20)
