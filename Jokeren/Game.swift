@@ -57,6 +57,8 @@ final class Game {
     @ObservationIgnored private var dealer = 0
     @ObservationIgnored private var meldCounter = 0
     @ObservationIgnored private var aiTask: Task<Void, Never>?
+    /// Vermenigvuldiger voor de denkpauzes van de computer. 0 = geen pauze (voor tests).
+    @ObservationIgnored var aiPauseScale: Double = 1
 
     // MARK: - Afgeleide waarden
 
@@ -379,11 +381,16 @@ final class Game {
     // MARK: - Computerspelers
 
     private func pause(_ ms: Int) async -> Bool {
-        try? await Task.sleep(nanoseconds: UInt64(ms) * 1_000_000)
+        if aiPauseScale > 0 {
+            try? await Task.sleep(nanoseconds: UInt64(Double(ms) * aiPauseScale * 1_000_000))
+        } else {
+            await Task.yield()
+        }
         return !Task.isCancelled && phase != .roundOver
     }
 
-    private func aiTurn(_ pi: Int) async {
+    /// Een volledige beurt van computerspeler `pi`. Intern zichtbaar voor de tests.
+    func aiTurn(_ pi: Int) async {
         guard await pause(700) else { return }
 
         // 1. Trekken

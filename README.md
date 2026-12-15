@@ -20,6 +20,26 @@ De app heeft iOS 17 of nieuwer nodig.
 | `Jokeren/Views/ContentView.swift` | Het speellaken: tegenstanders, stapels, tafel en je hand |
 | `Jokeren/Views/CardViews.swift` | Kaarten, combinaties, knoppen en de layout die over meerdere regels loopt |
 | `Jokeren/Views/Sheets.swift` | Nieuw spel, rondeuitslag, spelregels en verloop |
+| `JokerenTests/` | Unit tests (Swift Testing) voor de spelregels, de computer en het spelverloop |
+
+## Tests
+
+Druk in Xcode op **Cmd+U**, of draai ze vanaf de terminal:
+
+```sh
+xcodebuild test -project Jokeren.xcodeproj -scheme Jokeren \
+  -destination 'platform=iOS Simulator,name=iPhone 16'
+```
+
+De 69 tests dekken:
+
+- **Kaarten** (`CardsTests`): het deck van 108 kaarten, strafpunten en kaartnamen.
+- **Combinaties** (`AnalyzeTests`): sets, rijen, aas laag en hoog, niet rond, jokers en hun waarde.
+- **Computer** (`AITests`, `AITurnTests`): combinaties zoeken, uitkomen, aflegkaart pakken, aanleggen, jokers ruilen en uitgaan.
+- **Spelverloop** (`GameTests`): pakken, de aflegkaart-regel, uitkomen met de drempel, aanleggen, joker ruilen, uitgaan, punten en einde van het spel.
+- **Simulatie** (`SimulationTests`): twintig volledige rondes tussen vier computerspelers; daarna moeten alle 108 kaarten nog precies één keer bestaan en moet elke combinatie op tafel geldig zijn.
+
+`TestHelpers.swift` heeft een korte notatie voor kaarten: `cards("5H 6H * AS")` (B = boer, V = vrouw, H = heer, `*` = joker).
 
 ## Spelregels in de app
 
