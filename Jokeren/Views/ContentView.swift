@@ -194,8 +194,10 @@ struct ContentView: View {
             if !game.staged.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
-                        ForEach(game.staged.indices, id: \.self) { i in
-                            if let info = analyze(game.staged[i]) {
+                        // Itereer over de combinaties zelf, niet over indexen: als de lijst leegloopt
+                        // (uitkomen of terugnemen) mag SwiftUI geen verouderde index meer gebruiken.
+                        ForEach(game.staged, id: \.first?.id) { cards in
+                            if let info = analyze(cards) {
                                 MeldView(title: "Klaargelegd · \(info.value) p.", info: info, cardWidth: cardWidth * 0.7)
                             }
                         }
