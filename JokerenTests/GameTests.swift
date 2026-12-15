@@ -283,6 +283,14 @@ struct GameTests {
         #expect(game.players[0].hand.map(\.name) == ["2♠", "3♥", "9♥", "A♠", "een joker"])
     }
 
+    // MARK: Namen
+
+    @Test func namesFollowLanguage() {
+        let game = makeGame(hands: [cards("2C"), cards("3C", from: 50)], melds: [meld("5H 6H 7H", owner: 0)])
+        #expect(game.players.map(\.name) == ["Jij", "Anna"])
+        #expect(game.melds[0].owner == "Jij")
+    }
+
     // MARK: Nieuw spel
 
     @Test func newGameDealsThirteenCards() {

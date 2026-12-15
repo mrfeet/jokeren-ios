@@ -6,6 +6,9 @@ struct ContentView: View {
     @State private var showRules = false
     @State private var showLog = false
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.scenePhase) private var scenePhase
+    /// Huidige taal; als die verandert, wordt de hele tafel opnieuw opgebouwd in de nieuwe taal.
+    @State private var language = Language.current
 
     private var cardWidth: CGFloat { sizeClass == .regular ? 66 : 46 }
 
@@ -28,8 +31,15 @@ struct ContentView: View {
                 Spacer()
             }
         }
+        .id(language)
         .padding(.horizontal, 10)
         .padding(.bottom, 6)
+        .onChange(of: scenePhase) { _, phase in
+            // Terug uit de Instellingen-app: misschien is de taal gewijzigd.
+            guard phase == .active, Language.reload() else { return }
+            language = Language.current
+            game.refreshMessage()
+        }
         .background(
             LinearGradient(colors: [.felt, .feltDark], startPoint: .top, endPoint: .bottom)
                 .ignoresSafeArea()

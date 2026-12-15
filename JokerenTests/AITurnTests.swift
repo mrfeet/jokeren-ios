@@ -103,7 +103,7 @@ struct SimulationTests {
     func roundKeepsAllCardsAndValidMelds(run: Int) async throws {
         let game = Game()
         game.aiPauseScale = 0
-        game.players = (0..<4).map { Player(id: $0, name: Game.names[$0], isHuman: false) }
+        game.players = (0..<4).map { Player(id: $0, isHuman: false) }
         game.started = true
         game.newRound()
 

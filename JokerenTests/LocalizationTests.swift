@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import Jokeren
 
@@ -15,6 +16,28 @@ struct LocalizationTests {
     @Test(arguments: [["en-US"], ["de-DE", "nl-NL"], ["fr"], ["nds"], ["en-NL"], []])
     func otherDevicesGetEnglish(codes: [String]) {
         #expect(Language.fromPreferredLanguages(codes) == .english)
+    }
+
+    @Test func settingOverridesDeviceLanguage() throws {
+        let defaults = try #require(UserDefaults(suiteName: "JokerenTests.\(UUID().uuidString)"))
+        // Nog niet ingesteld: volgt het toestel.
+        #expect(Language.fromSettings(defaults, preferredLanguages: ["nl-NL"]) == .dutch)
+        #expect(Language.fromSettings(defaults, preferredLanguages: ["de-DE"]) == .english)
+
+        defaults.set("en", forKey: Language.settingKey)
+        #expect(Language.fromSettings(defaults, preferredLanguages: ["nl-NL"]) == .english)
+
+        defaults.set("nl", forKey: Language.settingKey)
+        #expect(Language.fromSettings(defaults, preferredLanguages: ["en-US"]) == .dutch)
+
+        defaults.set("auto", forKey: Language.settingKey)
+        #expect(Language.fromSettings(defaults, preferredLanguages: ["en-US"]) == .english)
+        #expect(Language.fromSettings(defaults, preferredLanguages: ["nl-BE"]) == .dutch)
+    }
+
+    @Test func settingKeyMatchesSettingsBundle() {
+        // Settings.bundle/Root.plist gebruikt dezelfde sleutel en de waarden auto, nl en en.
+        #expect(Language.settingKey == "language")
     }
 
     @Test func faceCardLetters() {

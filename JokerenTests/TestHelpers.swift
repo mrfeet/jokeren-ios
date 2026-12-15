@@ -32,10 +32,10 @@ func cards(_ spec: String, from base: Int = 0) -> [Card] {
 }
 
 /// Een combinatie op tafel.
-func meld(_ spec: String, id: Int = 0, owner: String = "Anna", from base: Int = 500) -> Meld {
+func meld(_ spec: String, id: Int = 0, owner: Int = 1, from base: Int = 500) -> Meld {
     let cs = cards(spec, from: base)
     guard let info = analyze(cs) else { fatalError("Ongeldige combinatie in test: \(spec)") }
-    return Meld(id: id, owner: owner, cards: cs, info: info)
+    return Meld(id: id, ownerID: owner, cards: cs, info: info)
 }
 
 /// Een spel in een bekende toestand, zonder te delen en zonder dat een computerbeurt start.
@@ -54,7 +54,7 @@ func makeGame(
     Language.current = .dutch
     let game = Game()
     game.players = hands.enumerated().map { index, hand in
-        var player = Player(id: index, name: Game.names[index], isHuman: index == 0)
+        var player = Player(id: index, isHuman: index == 0)
         player.hand = hand
         player.opened = index < opened.count ? opened[index] : false
         return player

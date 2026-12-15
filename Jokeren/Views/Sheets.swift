@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct SetupView: View {
     var onStart: (_ opponents: Int, _ minOpen: Int, _ endScore: Int) -> Void
@@ -6,6 +7,7 @@ struct SetupView: View {
     @AppStorage("opponents") private var opponents = 2
     @AppStorage("minOpen") private var minOpen = 30
     @AppStorage("endScore") private var endScore = 100
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         NavigationStack {
@@ -25,6 +27,13 @@ struct SetupView: View {
                         Text(L.penaltyLimit(200)).tag(200)
                         Text(L.oneRound).tag(0)
                     }
+                }
+                Section {
+                    Button(L.changeLanguageInSettings) {
+                        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                    }
+                } header: {
+                    Text(L.languageSetting)
                 }
                 Section {
                     Button {

@@ -1,11 +1,35 @@
 import Foundation
 
-/// De taal van de app: Nederlands als het toestel op Nederlands staat, anders Engels.
-enum Language {
+/// De taal van de app. Te kiezen in de Instellingen-app (Instellingen → Jokeren → Taal):
+/// Automatisch (Nederlands als het toestel op Nederlands staat, anders Engels), Nederlands of English.
+enum Language: Hashable {
     case dutch, english
 
-    /// De taal die de app gebruikt. Wordt bij het starten bepaald uit de taalvoorkeur van het toestel.
-    nonisolated(unsafe) static var current: Language = fromPreferredLanguages(Locale.preferredLanguages)
+    /// Sleutel in UserDefaults; dezelfde als `Key` in Settings.bundle/Root.plist.
+    static let settingKey = "language"
+
+    /// De taal die de app gebruikt.
+    nonisolated(unsafe) static var current: Language = fromSettings(.standard)
+
+    /// Leest de instelling opnieuw, bijvoorbeeld als de app terugkomt uit de Instellingen-app.
+    /// Geeft `true` als de taal veranderd is.
+    @discardableResult
+    static func reload(_ defaults: UserDefaults = .standard) -> Bool {
+        let new = fromSettings(defaults)
+        guard new != current else { return false }
+        current = new
+        return true
+    }
+
+    /// De taal volgens de instelling: "nl", "en", of "auto" (of nog niet ingesteld) voor de toesteltaal.
+    static func fromSettings(_ defaults: UserDefaults,
+                             preferredLanguages: [String] = Locale.preferredLanguages) -> Language {
+        switch defaults.string(forKey: settingKey) {
+        case "nl": return .dutch
+        case "en": return .english
+        default: return fromPreferredLanguages(preferredLanguages)
+        }
+    }
 
     /// Nederlands als de eerste voorkeurstaal Nederlands is (`nl`, `nl-NL`, `nl-BE`, ...), anders Engels.
     static func fromPreferredLanguages(_ languages: [String]) -> Language {
@@ -182,6 +206,8 @@ struct Strings {
     var bySuit: String { t("Op kleur", "By suit") }
     var byRank: String { t("Op waarde", "By rank") }
     var done: String { t("Klaar", "Done") }
+    var languageSetting: String { t("Taal", "Language") }
+    var changeLanguageInSettings: String { t("Taal wijzigen in Instellingen", "Change language in Settings") }
 
     // MARK: Nieuw spel
 

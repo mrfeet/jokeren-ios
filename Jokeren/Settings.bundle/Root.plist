@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>StringsTable</key>
+	<string>Root</string>
+	<key>PreferenceSpecifiers</key>
+	<array>
+		<dict>
+			<key>Type</key>
+			<string>PSGroupSpecifier</string>
+			<key>Title</key>
+			<string>Language</string>
+			<key>FooterText</key>
+			<string>LanguageFooter</string>
+		</dict>
+		<dict>
+			<key>Type</key>
+			<string>PSMultiValueSpecifier</string>
+			<key>Title</key>
+			<string>Language</string>
+			<key>Key</key>
+			<string>language</string>
+			<key>DefaultValue</key>
+			<string>auto</string>
+			<key>Titles</key>
+			<array>
+				<string>Automatic</string>
+				<string>Nederlands</string>
+				<string>English</string>
+			</array>
+			<key>Values</key>
+			<array>
+				<string>auto</string>
+				<string>nl</string>
+				<string>en</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>

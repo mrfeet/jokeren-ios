@@ -77,7 +77,10 @@ struct MeldInfo {
 
 struct Meld: Identifiable {
     let id: Int
-    let owner: String
+    /// Index van de speler die de combinatie legde.
+    let ownerID: Int
+    /// Naam van die speler in de huidige taal.
+    var owner: String { L.playerNames[ownerID] }
     var cards: [Card]
     var info: MeldInfo
 }

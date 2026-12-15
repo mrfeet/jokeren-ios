@@ -3,7 +3,8 @@ import Observation
 
 struct Player: Identifiable {
     let id: Int
-    let name: String
+    /// Naam in de huidige taal ("Jij" / "You" voor speler 0), zodat een taalwissel direct zichtbaar is.
+    var name: String { L.playerNames[id] }
     let isHuman: Bool
     var hand: [Card] = []
     var opened = false
@@ -79,7 +80,7 @@ final class Game {
 
     func newGame(opponents: Int, minOpen: Int, endScore: Int) {
         aiTask?.cancel()
-        players = (0...opponents).map { Player(id: $0, name: Self.names[$0], isHuman: $0 == 0) }
+        players = (0...opponents).map { Player(id: $0, isHuman: $0 == 0) }
         self.minOpen = minOpen
         self.endScore = endScore
         dealer = Int.random(in: 0...opponents)
@@ -155,7 +156,7 @@ final class Game {
         guard let info = analyze(cards) else { return false }
         let ids = Set(cards.map(\.id))
         players[pi].hand.removeAll { ids.contains($0.id) }
-        melds.append(Meld(id: meldCounter, owner: players[pi].name, cards: cards, info: info))
+        melds.append(Meld(id: meldCounter, ownerID: pi, cards: cards, info: info))
         meldCounter += 1
         return true
     }
@@ -224,6 +225,17 @@ final class Game {
 
     // MARK: - Jouw acties
 
+    /// Na een taalwissel: zet de melding onder je naam opnieuw, in de nieuwe taal.
+    func refreshMessage() {
+        guard started, !players.isEmpty else { return }
+        guard isMyTurn else { message = ""; warning = false; return }
+        if phase == .draw {
+            say(players[0].opened ? L.drawEitherPile : L.drawToOpen(minOpen))
+        } else {
+            say(players[0].opened ? L.playOrDiscard : L.stageOrDiscard)
+        }
+    }
+
     func toggle(_ card: Card) {
         guard started, phase != .roundOver else { return }
         if selected.contains(card.id) { selected.remove(card.id) } else { selected.insert(card.id) }
@@ -282,7 +294,7 @@ final class Game {
         }
         for cards in staged {
             if let info = analyze(cards) {
-                melds.append(Meld(id: meldCounter, owner: players[0].name, cards: cards, info: info))
+                melds.append(Meld(id: meldCounter, ownerID: 0, cards: cards, info: info))
                 meldCounter += 1
             }
         }
