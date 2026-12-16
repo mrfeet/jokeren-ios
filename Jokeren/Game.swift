@@ -6,6 +6,8 @@ struct Player: Identifiable {
     /// Naam in de huidige taal ("Jij" / "You" voor speler 0), zodat een taalwissel direct zichtbaar is.
     var name: String { L.playerNames[id] }
     let isHuman: Bool
+    /// Hoe sterk deze speler speelt als het een computerspeler is.
+    var difficulty: Difficulty = .standard
     var hand: [Card] = []
     var opened = false
     var score = 0
@@ -60,6 +62,9 @@ final class Game {
     @ObservationIgnored private var dealer = 0
     @ObservationIgnored private var meldCounter = 0
     @ObservationIgnored private var aiTask: Task<Void, Never>?
+    /// Toevalsgenerator voor schudden, de deler en de keuzes van de makkelijke computer.
+    /// Tests zetten een vaste seed, zodat een spel herhaalbaar is.
+    @ObservationIgnored var rng = SeededGenerator(seed: UInt64.random(in: .min ... .max))
     /// Vermenigvuldiger voor de denkpauzes van de computer. 0 = geen pauze (voor tests).
     @ObservationIgnored var aiPauseScale: Double = 1
 
@@ -78,12 +83,12 @@ final class Game {
 
     // MARK: - Spelverloop
 
-    func newGame(opponents: Int, minOpen: Int, endScore: Int) {
+    func newGame(opponents: Int, minOpen: Int, endScore: Int, difficulty: Difficulty = .standard) {
         aiTask?.cancel()
-        players = (0...opponents).map { Player(id: $0, isHuman: $0 == 0) }
+        players = (0...opponents).map { Player(id: $0, isHuman: $0 == 0, difficulty: difficulty) }
         self.minOpen = minOpen
         self.endScore = endScore
-        dealer = Int.random(in: 0...opponents)
+        dealer = Int.random(in: 0...opponents, using: &rng)
         round = 0
         log = []
         started = true
@@ -94,7 +99,7 @@ final class Game {
         aiTask?.cancel()
         round += 1
         dealer = (dealer + 1) % players.count
-        var deck = makeDeck()
+        var deck = makeDeck(using: &rng)
         melds = []
         staged = []
         tookID = nil
@@ -134,7 +139,7 @@ final class Game {
     private func drawFromStock() -> Card? {
         if stock.isEmpty {
             guard let top = discard.popLast() else { return nil }
-            stock = discard.shuffled()
+            stock = discard.shuffled(using: &rng)
             discard = [top]
             if !stock.isEmpty { addLog(L.reshuffled) }
         }
@@ -403,11 +408,12 @@ final class Game {
     /// Een volledige beurt van computerspeler `pi`. Intern zichtbaar voor de tests.
     func aiTurn(_ pi: Int) async {
         guard await pause(700) else { return }
-
+        let level = players[pi].difficulty
+        
         // 1. Trekken
         var mustUse = false
         var takeDiscard = false
-        if let top = discard.last, !top.isJoker {
+        if level != .easy, let top = discard.last, !top.isJoker {
             let melds = findMelds(in: players[pi].hand + [top])
             let uses = melds.contains { $0.cards.contains(top) }
             let total = melds.reduce(0) { $0 + $1.value }
@@ -434,7 +440,8 @@ final class Game {
 
         // 2. Uitkomen, combinaties leggen, aanleggen, jokers ruilen
         if !players[pi].opened {
-            let found = findMelds(in: players[pi].hand)
+            // De moeilijke computer zoekt de beste verdeling van zijn hand, zodat hij eerder uitkomt.
+            let found = level == .hard ? bestMelds(in: players[pi].hand) : findMelds(in: players[pi].hand)
             let total = found.reduce(0) { $0 + $1.value }
             if total >= minOpen {
                 for m in found { placeMeld(pi, m.cards) }
@@ -443,10 +450,11 @@ final class Game {
             }
         }
         if players[pi].opened {
-            for _ in 0..<30 {
+            // De makkelijke computer kijkt maar één keer rond en ruilt geen jokers.
+            for _ in 0..<(level == .easy ? 1 : 30) {
                 var changed = false
 
-                swapSearch: for mi in melds.indices {
+                swapSearch: for mi in melds.indices where level != .easy {
                     for slot in melds[mi].info.layout where slot.card.isJoker {
                         if let c = players[pi].hand.first(where: { canSwap(melds[mi], slot, with: $0) }) {
                             swapJoker(pi, meld: mi, slot, with: c)
@@ -464,12 +472,15 @@ final class Game {
                     changed = true
                 }
 
+                var laidOff = 0
                 for c in players[pi].hand {
+                    if level == .easy && laidOff >= 1 { break }
                     guard players[pi].hand.contains(c) else { continue }
                     if c.isJoker && players[pi].hand.count > 1 { continue }
                     if let mi = melds.firstIndex(where: { analyze($0.cards + [c]) != nil }) {
                         addTo(pi, meld: mi, [c])
                         addLog(L.addedCards(players[pi].name, c.name, human: false))
+                        laidOff += 1
                         changed = true
                     }
                 }
@@ -498,6 +509,10 @@ final class Game {
         let hand = players[pi].hand
         let options = hand.filter { !$0.isJoker && $0.id != avoid.id }
         let pool = options.isEmpty ? hand : options
+        let level = players[pi].difficulty
+        if level == .easy { return pool.randomElement(using: &rng) ?? pool[0] }
+        let opponents = players.indices.filter { $0 != pi }
+        let almostOut = opponents.contains { players[$0].hand.count <= 5 }
         var best = pool[0]
         var bestScore = Double.greatestFiniteMagnitude
         for c in pool {
@@ -509,8 +524,11 @@ final class Game {
                     if d == 1 { use += 3 } else if d == 2 { use += 1.5 }
                 }
             }
-            if players[pi].opened && melds.contains(where: { analyze($0.cards + [c]) != nil }) { use += 5 }
-            let score = use * 10 - Double(c.penalty)
+            let fitsTable = melds.contains(where: { analyze($0.cards + [c]) != nil })
+            if players[pi].opened && fitsTable { use += 5 }
+            // De moeilijke computer gooit eerst de dure kaarten weg als een tegenstander bijna uit is.
+            let penaltyWeight = level == .hard && almostOut ? 4.0 : 1.0
+            let score = use * 10 - Double(c.penalty) * penaltyWeight
             if score < bestScore { bestScore = score; best = c }
         }
         return best

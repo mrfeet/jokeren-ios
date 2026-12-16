@@ -2,11 +2,12 @@ import SwiftUI
 import UIKit
 
 struct SetupView: View {
-    var onStart: (_ opponents: Int, _ minOpen: Int, _ endScore: Int) -> Void
+    var onStart: (_ opponents: Int, _ minOpen: Int, _ endScore: Int, _ difficulty: Difficulty) -> Void
 
     @AppStorage("opponents") private var opponents = 2
     @AppStorage("minOpen") private var minOpen = 30
     @AppStorage("endScore") private var endScore = 100
+    @AppStorage(Difficulty.settingKey) private var difficulty = Difficulty.standard.rawValue
     @AppStorage(CardBackStyle.settingKey) private var cardBack = CardBackStyle.standard.rawValue
     @Environment(\.openURL) private var openURL
 
@@ -19,6 +20,9 @@ struct SetupView: View {
                 Section(L.settings) {
                     Picker(L.opponents, selection: $opponents) {
                         ForEach(1...3, id: \.self) { Text("\($0)").tag($0) }
+                    }
+                    Picker(L.difficulty, selection: $difficulty) {
+                        ForEach(Difficulty.allCases) { Text(L.difficultyName($0)).tag($0.rawValue) }
                     }
                     Picker(L.openFrom, selection: $minOpen) {
                         ForEach([30, 40, 51], id: \.self) { Text(L.points($0)).tag($0) }
@@ -41,7 +45,7 @@ struct SetupView: View {
                 }
                 Section {
                     Button {
-                        onStart(opponents, minOpen, endScore)
+                        onStart(opponents, minOpen, endScore, Difficulty(rawValue: difficulty) ?? .standard)
                     } label: {
                         Text(L.start).bold().frame(maxWidth: .infinity)
                     }

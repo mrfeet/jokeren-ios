@@ -217,6 +217,14 @@ struct Strings {
     }
     var settings: String { t("Instellingen", "Settings") }
     var opponents: String { t("Tegenstanders", "Opponents") }
+    var difficulty: String { t("Moeilijkheid", "Difficulty") }
+    func difficultyName(_ level: Difficulty) -> String {
+        switch level {
+        case .easy: return t("Makkelijk", "Easy")
+        case .normal: return t("Normaal", "Normal")
+        case .hard: return t("Moeilijk", "Hard")
+        }
+    }
     var openFrom: String { t("Uitkomen vanaf", "Go down from") }
     func points(_ n: Int) -> String { t("\(n) punten", "\(n) points") }
     var gameEndsAt: String { t("Spel eindigt bij", "Game ends at") }

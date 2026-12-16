@@ -11,6 +11,14 @@ De app is in het Nederlands en het Engels. Je kiest de taal in de Instellingen-a
 
 Kom je terug in de app, dan wisselt hij direct van taal, ook midden in een spel. In het Nederlands heten de plaatjes B, V en H, in het Engels J, Q en K. Alle teksten staan in `Jokeren/Strings.swift`; de instelling staat in `Jokeren/Settings.bundle`.
 
+## Moeilijkheidsgraad
+
+Bij *Nieuw spel* kies je onder *Moeilijkheid* hoe sterk de computertegenstanders spelen. De keuze wordt onthouden.
+
+- **Makkelijk**: pakt nooit van de aflegstapel, legt een willekeurige kaart af, ruilt geen jokers en legt per beurt hooguit één kaart aan.
+- **Normaal** (standaard): de gewone computer.
+- **Moeilijk**: zoekt bij het uitkomen de beste verdeling van zijn hele hand in combinaties, en gooit eerst zijn dure kaarten weg zodra een tegenstander nog vijf kaarten of minder heeft.
+
 ## Achterkant van de kaarten
 
 Bij *Nieuw spel* kies je onder *Achterkant van de kaarten* uit acht ontwerpen: Bordeaux (standaard), Ruitjes, Jokerster, Zuurstok, Stippen, Art deco, Golven en Sterrennacht. De keuze wordt onthouden en geldt meteen voor de stapel en de kaarten van de tegenstanders.
@@ -43,7 +51,7 @@ Kies het team **niet** in Xcode bij *Signing & Capabilities*: Xcode zet het dan 
 | `Config/Shared.xcconfig` | Gedeelde build-instellingen; laadt `Local.xcconfig` als die bestaat |
 | `Config/Local.xcconfig.example` | Voorbeeld voor je eigen `Local.xcconfig` met je Team ID |
 | `Jokeren/Cards.swift` | Kaarten, het deck en de controle van sets en rijen (`analyze`) |
-| `Jokeren/AI.swift` | Hoe de computer combinaties in zijn hand zoekt |
+| `Jokeren/AI.swift` | Hoe de computer combinaties in zijn hand zoekt, en de moeilijkheidsgraden |
 | `Jokeren/Game.swift` | Spelverloop, jouw acties, beurten van de computer en de puntentelling |
 | `Jokeren/Strings.swift` | Alle teksten in het Nederlands en het Engels, en de taalkeuze |
 | `Jokeren/Settings.bundle/` | De taalkeuze in de Instellingen-app |
@@ -62,13 +70,14 @@ xcodebuild test -project Jokeren.xcodeproj -scheme Jokeren \
   -destination 'platform=iOS Simulator,name=iPhone 16'
 ```
 
-De 84 tests dekken:
+De 120 tests dekken:
 
 - **Kaarten** (`CardsTests`): het deck van 108 kaarten, strafpunten en kaartnamen.
 - **Combinaties** (`AnalyzeTests`): sets, rijen, aas laag en hoog, niet rond, jokers en hun waarde.
 - **Computer** (`AITests`, `AITurnTests`): combinaties zoeken, uitkomen, aflegkaart pakken, aanleggen, jokers ruilen en uitgaan.
 - **Spelverloop** (`GameTests`): pakken, de aflegkaart-regel, uitkomen met de drempel, aanleggen, joker ruilen, uitgaan, punten en einde van het spel.
 - **Taal** (`LocalizationTests`): taalkeuze via de instelling en de toesteltaal de Engelse en Nederlandse teksten en de keuze van de achterkant.
+- **Moeilijkheidsgraden** (`DifficultyTests`): Makkelijk tegen Normaal, Normaal tegen Moeilijk en Makkelijk tegen Moeilijk spelen elk 30 potjes (hele spellen tot 100 strafpunten, om en om beginnend). De test faalt als de makkelijkere graad vaker wint dan de moeilijkere. Elk potje heeft een vaste seed, dus de uitslag is herhaalbaar.
 - **Simulatie** (`SimulationTests`): twintig volledige rondes tussen vier computerspelers; daarna moeten alle 108 kaarten nog precies één keer bestaan en moet elke combinatie op tafel geldig zijn.
 
 `TestHelpers.swift` heeft een korte notatie voor kaarten: `cards("5H 6H * AS")` (B = boer, V = vrouw, H = heer, `*` = joker).
