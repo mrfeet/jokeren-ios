@@ -18,9 +18,9 @@
 
 /* Begin PBXFileReference section */
 		4A0B00000000000000000001 /* Jokeren.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Jokeren.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		4A0B00000000000000000011 /* JokerenTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = JokerenTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		4A0B0000000000000000001C /* Shared.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Shared.xcconfig; sourceTree = "<group>"; };
 		4A0B0000000000000000001D /* Local.xcconfig.example */ = {isa = PBXFileReference; lastKnownFileType = text; path = Local.xcconfig.example; sourceTree = "<group>"; };
-		4A0B00000000000000000011 /* JokerenTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = JokerenTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -64,15 +64,6 @@
 			);
 			sourceTree = "<group>";
 		};
-		4A0B0000000000000000001B /* Config */ = {
-			isa = PBXGroup;
-			children = (
-				4A0B0000000000000000001C /* Shared.xcconfig */,
-				4A0B0000000000000000001D /* Local.xcconfig.example */,
-			);
-			path = Config;
-			sourceTree = "<group>";
-		};
 		4A0B00000000000000000005 /* Products */ = {
 			isa = PBXGroup;
 			children = (
@@ -80,6 +71,15 @@
 				4A0B00000000000000000011 /* JokerenTests.xctest */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		4A0B0000000000000000001B /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				4A0B0000000000000000001C /* Shared.xcconfig */,
+				4A0B0000000000000000001D /* Local.xcconfig.example */,
+			);
+			path = Config;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
