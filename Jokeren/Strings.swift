@@ -223,6 +223,19 @@ struct Strings {
     func penaltyLimit(_ n: Int) -> String { t("\(n) strafpunten", "\(n) penalty points") }
     var oneRound: String { t("1 ronde", "1 round") }
     var start: String { "Start" }
+    var cardBack: String { t("Achterkant van de kaarten", "Card back") }
+    func cardBackName(_ style: CardBackStyle) -> String {
+        switch style {
+        case .classic: return t("Bordeaux", "Burgundy")
+        case .diamonds: return t("Ruitjes", "Diamonds")
+        case .jokerStar: return t("Jokerster", "Joker star")
+        case .candyStripe: return t("Zuurstok", "Candy stripe")
+        case .dots: return t("Stippen", "Dots")
+        case .artDeco: return "Art deco"
+        case .waves: return t("Golven", "Waves")
+        case .starryNight: return t("Sterrennacht", "Starry night")
+        }
+    }
 
     // MARK: Uitslag
 

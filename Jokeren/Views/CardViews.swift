@@ -69,23 +69,6 @@ struct CardView: View {
     }
 }
 
-struct CardBack: View {
-    var width: CGFloat = 52
-
-    var body: some View {
-        let radius = width * 0.13
-        RoundedRectangle(cornerRadius: radius)
-            .fill(Color.cardBack)
-            .overlay(
-                RoundedRectangle(cornerRadius: max(radius - 2, 1))
-                    .inset(by: width * 0.09)
-                    .stroke(Color.white.opacity(0.45), lineWidth: 1)
-            )
-            .overlay(RoundedRectangle(cornerRadius: radius).stroke(Color.white, lineWidth: max(1, width * 0.04)))
-            .frame(width: width, height: width * 1.42)
-    }
-}
-
 /// Zet kinderen naast elkaar en begint een nieuwe regel als het niet meer past.
 struct FlowLayout: Layout {
     var spacing: CGFloat = 8

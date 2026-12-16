@@ -7,6 +7,7 @@ struct SetupView: View {
     @AppStorage("opponents") private var opponents = 2
     @AppStorage("minOpen") private var minOpen = 30
     @AppStorage("endScore") private var endScore = 100
+    @AppStorage(CardBackStyle.settingKey) private var cardBack = CardBackStyle.standard.rawValue
     @Environment(\.openURL) private var openURL
 
     var body: some View {
@@ -27,6 +28,9 @@ struct SetupView: View {
                         Text(L.penaltyLimit(200)).tag(200)
                         Text(L.oneRound).tag(0)
                     }
+                }
+                Section(L.cardBack) {
+                    CardBackPicker(selection: $cardBack)
                 }
                 Section {
                     Button(L.changeLanguageInSettings) {

@@ -11,6 +11,10 @@ De app is in het Nederlands en het Engels. Je kiest de taal in de Instellingen-a
 
 Kom je terug in de app, dan wisselt hij direct van taal, ook midden in een spel. In het Nederlands heten de plaatjes B, V en H, in het Engels J, Q en K. Alle teksten staan in `Jokeren/Strings.swift`; de instelling staat in `Jokeren/Settings.bundle`.
 
+## Achterkant van de kaarten
+
+Bij *Nieuw spel* kies je onder *Achterkant van de kaarten* uit acht ontwerpen: Bordeaux (standaard), Ruitjes, Jokerster, Zuurstok, Stippen, Art deco, Golven en Sterrennacht. De keuze wordt onthouden en geldt meteen voor de stapel en de kaarten van de tegenstanders.
+
 ## Openen en draaien
 
 1. Open `Jokeren.xcodeproj` in **Xcode 16 of nieuwer**.
@@ -45,6 +49,7 @@ Kies het team **niet** in Xcode bij *Signing & Capabilities*: Xcode zet het dan 
 | `Jokeren/Settings.bundle/` | De taalkeuze in de Instellingen-app |
 | `Jokeren/Views/ContentView.swift` | Het speellaken: tegenstanders, stapels, tafel en je hand |
 | `Jokeren/Views/CardViews.swift` | Kaarten, combinaties, knoppen en de layout die over meerdere regels loopt |
+| `Jokeren/Views/CardBacks.swift` | De acht achterkanten van de kaarten en de keuze daarvan bij *Nieuw spel* |
 | `Jokeren/Views/Sheets.swift` | Nieuw spel, rondeuitslag, spelregels en verloop |
 | `JokerenTests/` | Unit tests (Swift Testing) voor de spelregels, de computer en het spelverloop |
 
@@ -57,13 +62,13 @@ xcodebuild test -project Jokeren.xcodeproj -scheme Jokeren \
   -destination 'platform=iOS Simulator,name=iPhone 16'
 ```
 
-De 82 tests dekken:
+De 84 tests dekken:
 
 - **Kaarten** (`CardsTests`): het deck van 108 kaarten, strafpunten en kaartnamen.
 - **Combinaties** (`AnalyzeTests`): sets, rijen, aas laag en hoog, niet rond, jokers en hun waarde.
 - **Computer** (`AITests`, `AITurnTests`): combinaties zoeken, uitkomen, aflegkaart pakken, aanleggen, jokers ruilen en uitgaan.
 - **Spelverloop** (`GameTests`): pakken, de aflegkaart-regel, uitkomen met de drempel, aanleggen, joker ruilen, uitgaan, punten en einde van het spel.
-- **Taal** (`LocalizationTests`): taalkeuze via de instelling en de toesteltaal en de Engelse en Nederlandse teksten.
+- **Taal** (`LocalizationTests`): taalkeuze via de instelling en de toesteltaal de Engelse en Nederlandse teksten en de keuze van de achterkant.
 - **Simulatie** (`SimulationTests`): twintig volledige rondes tussen vier computerspelers; daarna moeten alle 108 kaarten nog precies één keer bestaan en moet elke combinatie op tafel geldig zijn.
 
 `TestHelpers.swift` heeft een korte notatie voor kaarten: `cards("5H 6H * AS")` (B = boer, V = vrouw, H = heer, `*` = joker).

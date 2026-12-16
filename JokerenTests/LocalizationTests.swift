@@ -91,4 +91,22 @@ struct LocalizationTests {
         #expect(dutch.drawToOpen(30) != english.drawToOpen(30))
         #expect(english.drawToOpen(30).contains("30"))
     }
+
+    @Test func cardBackNamesInBothLanguages() {
+        let dutchNames = CardBackStyle.allCases.map(dutch.cardBackName)
+        let englishNames = CardBackStyle.allCases.map(english.cardBackName)
+        #expect(Set(dutchNames).count == CardBackStyle.allCases.count)
+        #expect(Set(englishNames).count == CardBackStyle.allCases.count)
+        #expect(dutch.cardBackName(.waves) == "Golven")
+        #expect(english.cardBackName(.waves) == "Waves")
+    }
+
+    @Test func cardBackSettingFallsBackToClassic() {
+        #expect(CardBackStyle.allCases.count == 8)
+        #expect(CardBackStyle.from(nil) == .classic)
+        #expect(CardBackStyle.from("bestaat-niet") == .classic)
+        for style in CardBackStyle.allCases {
+            #expect(CardBackStyle.from(style.rawValue) == style)
+        }
+    }
 }
