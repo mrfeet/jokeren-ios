@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jokeren</title>
+<meta name="claude:search" content="Jokeren is een Nederlands kaartspel uit de rummy-familie, hier speelbaar in de browser tegen één tot drie computertegenstanders. Je trekt kaarten, legt rijen en sets met jokers op een groen speellaken, legt aan bij combinaties en probeert als eerste uit te gaan. Ook bekend als rummy, rummikub met kaarten of jokerspel.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=Alegreya+SC:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--felt:light-dark(#11603f,#0b3d29);--felt2:light-dark(#0d4f33,#082d1e);--wood:light-dark(#5a3520,#2c1a10);--ink:#f4f1e8;--gold:#f2c14e;--red:#c0262d;--card:#fffdf7;--cardink:#1b1b1b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--wood);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:8px 16px;background:#f4f1e8;color:#1b1b1b;font-weight:500}
+button:hover:not(:disabled){background:#fff}
+button:focus-visible,.card:focus-visible,.meld:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.main{background:var(--gold)}
+select{font:inherit;font-size:16px;min-height:44px;border-radius:10px;padding:6px 10px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;flex-wrap:wrap}
+h1{font:700 34px/1.05 'Alegreya SC',Georgia,serif;margin:0;color:var(--gold);letter-spacing:.5px}
+header .sub{font-size:14px;opacity:.8}
+.table{margin:0 auto 16px;max-width:1240px;background:radial-gradient(ellipse at center,var(--felt),var(--felt2));border-radius:24px;box-shadow:inset 0 0 0 6px #3a2214,inset 0 0 60px #0007,0 8px 30px #0008;padding:16px;display:grid;gap:14px}
+.opps{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.opp{background:#0003;border-radius:14px;padding:8px 12px;display:flex;align-items:center;gap:10px;border:2px solid transparent}
+.opp.turn,.me.turn{border-color:var(--gold)}
+.opp .nm{font-weight:700}
+.opp small{display:block;font-size:13px;opacity:.85}
+.fan{display:flex}
+.fan .back{width:22px;height:32px;margin-left:-12px;border-radius:4px;background:repeating-linear-gradient(45deg,#7a1f27 0 4px,#962a33 4px 8px);border:2px solid #fff}
+.fan .back:first-child{margin-left:0}
+.badge{font-size:12px;background:var(--gold);color:#1b1b1b;border-radius:6px;padding:1px 6px;font-weight:700}
+.mid{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:start}
+.piles{display:flex;gap:12px;flex-direction:column;align-items:center}
+.pile{position:relative;text-align:center;font-size:13px}
+.pile .lbl{display:block;margin-top:4px;opacity:.85}
+.stock{width:70px;height:100px;border-radius:8px;background:repeating-linear-gradient(45deg,#7a1f27 0 6px,#962a33 6px 12px);border:3px solid #fff;box-shadow:3px 3px 0 #fff4,6px 6px 0 #fff2;display:grid;place-items:center;font-weight:700;font-size:18px;color:#fff;text-shadow:0 1px 2px #000}
+.pile.can .stock,.pile.can .card{box-shadow:0 0 0 4px var(--gold);cursor:pointer}
+.empty{width:70px;height:100px;border:2px dashed #fff6;border-radius:8px}
+.melds{display:flex;flex-wrap:wrap;gap:10px;align-content:flex-start;min-height:120px}
+.meld{background:#0002;border-radius:12px;padding:6px 8px 4px;display:flex;flex-direction:column;gap:2px;border:2px solid transparent}
+.meld.target{cursor:pointer;border-color:#f2c14e88}
+.meld.target:hover{border-color:var(--gold);background:#0004}
+.meld .who{font-size:12px;opacity:.8}
+.meld .cards{display:flex}
+.meld .card{margin-left:-18px}
+.meld .card:first-child{margin-left:0}
+.hint{font-size:14px;opacity:.75;align-self:center}
+.card{width:56px;height:80px;border-radius:7px;background:var(--card);color:var(--cardink);position:relative;flex:none;box-shadow:0 1px 3px #0006;user-select:none;font-weight:700;border:1px solid #0003}
+.card.red{color:var(--red)}
+.card .c{position:absolute;top:3px;left:5px;line-height:1;font-size:16px;text-align:center}
+.card .c i{display:block;font-style:normal;font-size:14px}
+.card .big{position:absolute;bottom:4px;right:6px;font-size:28px;line-height:1}
+.card.joker{background:linear-gradient(160deg,#fffdf7 55%,#ffe7a3)}
+.card.joker .c{font-size:11px;letter-spacing:0;writing-mode:vertical-rl;top:5px;left:3px;color:#6b2bb5}
+.card.joker .big{font-size:26px}
+.card.joker .rep{position:absolute;bottom:2px;left:4px;font-size:11px;background:#1b1b1b;color:#fff;border-radius:4px;padding:0 3px}
+.card.jk.swap{box-shadow:0 0 0 3px #6b2bb5;cursor:pointer}
+.me{background:#0003;border-radius:16px;padding:10px 12px;border:2px solid transparent}
+.mehead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.hand{display:flex;flex-wrap:wrap;gap:6px;min-height:90px;padding-top:10px}
+.hand .card{cursor:pointer;width:62px;height:88px;transition:transform .12s}
+.hand .card .big{font-size:32px}
+.hand .card.sel{transform:translateY(-10px);box-shadow:0 0 0 3px var(--gold),0 6px 10px #0007}
+.hand .card.new{box-shadow:0 0 0 3px #6be3ff}
+.hand .card.took::after{content:'';position:absolute;inset:-3px;border:3px dashed #6be3ff;border-radius:9px;pointer-events:none}
+.staged{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:8px;padding:8px;border-radius:12px;background:#ffffff14}
+.staged:empty{display:none}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.msg{min-height:26px;font-weight:500;color:var(--gold)}
+.side{max-width:1240px;margin:0 auto;padding:0 16px 24px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.box{background:#0003;border-radius:14px;padding:12px 16px}
+.box h2{font:700 20px/1.2 'Alegreya SC',Georgia,serif;color:var(--gold);margin:0 0 6px}
+.log{max-height:220px;overflow:auto;font-size:14px;margin:0;padding-left:18px}
+.rules{font-size:15px}.rules li{margin-bottom:4px}
+.scores{width:100%;border-collapse:collapse;font-size:15px}
+.scores td,.scores th{padding:4px 6px;border-bottom:1px solid #fff2;text-align:left}
+.scores td+td,.scores th+th{text-align:right}
+.overlay{position:fixed;inset:0;background:#000a;display:grid;place-items:center;padding:16px;z-index:5}
+.overlay[hidden]{display:none}
+.dlg{background:var(--felt2);border:4px solid #3a2214;border-radius:18px;padding:20px 22px;max-width:480px;width:100%;box-shadow:0 10px 40px #000}
+.dlg h2{font:700 30px/1.1 'Alegreya SC',Georgia,serif;color:var(--gold);margin:0 0 10px}
+.dlg label{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:10px 0}
+@media(max-width:700px){.mid{grid-template-columns:minmax(0,1fr)}.piles{flex-direction:row;justify-content:center}.side{grid-template-columns:minmax(0,1fr)}.hand .card{width:52px;height:74px}.hand .card .big{font-size:26px}h1{font-size:30px}}
+@media(prefers-reduced-motion:reduce){.hand .card{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Jokeren</h1><div class="sub">Het rummyspel met twee spellen kaarten en vier jokers</div></div>
+  <div style="display:flex;gap:8px"><button id="newBtn">Nieuw spel</button></div>
+</header>
+
+<main class="table">
+  <div class="opps" id="opps"></div>
+  <div class="mid">
+    <div class="piles">
+      <div class="pile" id="stockPile"><div class="stock" id="stock">0</div><span class="lbl">Stapel</span></div>
+      <div class="pile" id="discPile"><div id="disc"></div><span class="lbl">Aflegstapel</span></div>
+    </div>
+    <div class="melds" id="melds"></div>
+  </div>
+  <section class="me" id="me">
+    <div class="mehead"><strong id="meName">Jij</strong><span id="meInfo"></span></div>
+    <div class="msg" id="msg"></div>
+    <div class="staged" id="staged"></div>
+    <div class="hand" id="hand"></div>
+    <div class="actions">
+      <button id="meldBtn">Leg combinatie</button>
+      <button id="openBtn" class="main">Uitkomen</button>
+      <button id="unstageBtn">Terugnemen</button>
+      <button id="discBtn" class="main">Afleggen</button>
+      <button id="undoBtn">Aflegkaart terugleggen</button>
+      <button id="sortSuit">Sorteer op kleur</button>
+      <button id="sortRank">Sorteer op waarde</button>
+    </div>
+  </section>
+</main>
+
+<section class="side">
+  <div class="box"><h2>Stand</h2><table class="scores" id="scores"></table><h2 style="margin-top:12px">Verloop</h2><ol class="log" id="log" reversed></ol></div>
+  <div class="box rules"><h2>Spelregels</h2>
+    <ul>
+      <li>Twee spellen van 52 kaarten plus 4 jokers (108 kaarten). Iedere speler krijgt 13 kaarten; één kaart gaat open op de aflegstapel.</li>
+      <li>Je beurt: pak de bovenste kaart van de stapel <em>of</em> de bovenste aflegkaart. Een aflegkaart moet je in dezelfde beurt in een combinatie gebruiken. Daarna eventueel kaarten uitleggen en tot slot één kaart afleggen.</li>
+      <li>Combinaties: een <strong>set</strong> van 3 of 4 kaarten van dezelfde waarde in verschillende kleuren, of een <strong>rij</strong> van minstens 3 opeenvolgende kaarten van dezelfde kleur. De aas telt laag (A-2-3) of hoog (V-H-A), niet rond.</li>
+      <li>Een joker vervangt elke kaart; elke combinatie bevat minstens twee echte kaarten.</li>
+      <li><strong>Uitkomen</strong>: de eerste keer dat je uitlegt, moeten je combinaties samen minstens de ingestelde drempel halen (standaard 30 punten). Aas 11 (1 in A-2-3), plaatjes 10, overige de kaartwaarde, joker de waarde van de kaart die hij vervangt.</li>
+      <li>Ben je uitgekomen, dan mag je aanleggen bij alle combinaties op tafel en een joker ruilen tegen de echte kaart die hij voorstelt: selecteer de kaart en klik op de joker.</li>
+      <li>Wie als eerste geen kaarten meer heeft, wint de ronde. De anderen krijgen strafpunten voor hun hand: joker 25, aas 11, plaatjes 10, overige de kaartwaarde. Bij 100 strafpunten eindigt het spel; de laagste stand wint.</li>
+    </ul>
+  </div>
+</section>
+
+<div class="overlay" id="setup">
+  <div class="dlg">
+    <h2>Jokeren</h2>
+    <p>Speel tegen de computer. Kies het aantal tegenstanders en de puntendrempel om uit te komen.</p>
+    <label>Tegenstanders <select id="optOpp"><option>1</option><option selected>2</option><option>3</option></select></label>
+    <label>Uitkomen vanaf <select id="optMin"><option>30</option><option>40</option><option>51</option></select></label>
+    <label>Spel eindigt bij <select id="optEnd"><option value="100" selected>100 strafpunten</option><option value="200">200 strafpunten</option><option value="1">1 ronde</option></select></label>
+    <button class="main" id="startBtn" style="width:100%;margin-top:8px">Start</button>
+  </div>
+</div>
+<div class="overlay" id="roundDlg" hidden>
+  <div class="dlg"><h2 id="rdTitle">Ronde voorbij</h2><div id="rdBody"></div><button class="main" id="rdBtn" style="width:100%;margin-top:12px">Volgende ronde</button></div>
+</div>
+
+<script>
+{
+const SUITS=['S','H','D','C'], SYM={S:'♠',H:'♥',D:'♦',C:'♣'};
+const NAMES=['Jij','Anna','Bram','Cor'];
+const $=id=>document.getElementById(id);
+const rl=r=>({1:'A',11:'B',12:'V',13:'H',14:'A'})[r]||String(r);
+const rv=r=>r===14?11:r===1?1:r>=11?10:r;
+const penalty=c=>c.joker?25:c.rank===1?11:c.rank>=11?10:c.rank;
+let G=null, sel=new Set(), msgTimer;
+
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function makeDeck(){let id=0;const d=[];for(let k=0;k<2;k++)for(const s of SUITS)for(let r=1;r<=13;r++)d.push({id:id++,suit:s,rank:r,joker:false});for(let k=0;k<4;k++)d.push({id:id++,joker:true});return shuffle(d)}
+
+/* ---- combination check ---- */
+function analyze(cards){
+  if(cards.length<3)return null;
+  const nat=cards.filter(c=>!c.joker), jk=cards.filter(c=>c.joker);
+  if(nat.length<2)return null;
+  if(nat.every(c=>c.rank===nat[0].rank)&&cards.length<=4){
+    const suits=new Set(nat.map(c=>c.suit));
+    if(suits.size!==nat.length)return null;
+    const r=nat[0].rank, miss=SUITS.filter(s=>!suits.has(s));
+    const layout=[...nat].sort((a,b)=>SUITS.indexOf(a.suit)-SUITS.indexOf(b.suit)).map(c=>({card:c,rank:r,suit:c.suit})).concat(jk.map((c,i)=>({card:c,rank:r,suit:miss[i]})));
+    return {type:'set',layout,value:(r===1?11:rv(r))*cards.length};
+  }
+  if(!nat.every(c=>c.suit===nat[0].suit)||cards.length>13)return null;
+  const suit=nat[0].suit, hasAce=nat.some(c=>c.rank===1);
+  let best=null;
+  for(const hi of hasAce?[false,true]:[false]){
+    const rs=nat.map(c=>c.rank===1&&hi?14:c.rank);
+    if(new Set(rs).size!==rs.length)continue;
+    let lo=1,top=14; if(hasAce){if(hi)lo=2;else top=13}
+    let mn=Math.min(...rs),mx=Math.max(...rs);
+    const gaps=mx-mn+1-rs.length; if(gaps>jk.length)continue;
+    let extra=jk.length-gaps;
+    while(extra>0&&mx<top){mx++;extra--}
+    while(extra>0&&mn>lo){mn--;extra--}
+    if(extra>0)continue;
+    const byR=new Map(nat.map((c,i)=>[rs[i],c])), jq=[...jk], layout=[]; let value=0;
+    for(let r=mn;r<=mx;r++){layout.push({card:byR.get(r)||jq.shift(),rank:r,suit});value+=rv(r)}
+    if(!best||value>best.value)best={type:'run',layout,value};
+  }
+  return best;
+}
+
+/* ---- AI meld search: greedy on remaining hand ---- */
+function candidates(hand){
+  const out=[], nat=hand.filter(c=>!c.joker), jk=hand.filter(c=>c.joker);
+  const add=cs=>{const a=analyze(cs);if(a)out.push({cards:cs,value:a.value,j:cs.filter(c=>c.joker).length})};
+  for(let r=1;r<=13;r++){
+    const bySuit=new Map();nat.filter(c=>c.rank===r).forEach(c=>{if(!bySuit.has(c.suit))bySuit.set(c.suit,c)});
+    const g=[...bySuit.values()];
+    if(g.length>=3)add(g.slice(0,4));
+    if(g.length===2&&jk.length)add([...g,jk[0]]);
+  }
+  for(const s of SUITS){
+    const m=new Map();nat.filter(c=>c.suit===s).forEach(c=>{if(!m.has(c.rank))m.set(c.rank,c)});
+    if(m.has(1))m.set(14,m.get(1));
+    const segs=[];let cur=[];
+    for(let r=1;r<=15;r++){if(m.has(r))cur.push(m.get(r));else{if(cur.length)segs.push({start:r-cur.length,cards:cur});cur=[]}}
+    segs.forEach((sg,i)=>{
+      if(sg.cards.length>=3)add(sg.cards.slice(0,13));
+      if(jk.length){
+        if(sg.cards.length===2)add([...sg.cards,jk[0]]);
+        const nx=segs[i+1];
+        if(nx&&nx.start===sg.start+sg.cards.length+1&&sg.cards.length+nx.cards.length>=2)add([...sg.cards,jk[0],...nx.cards].slice(0,13));
+      }
+    });
+  }
+  return out.filter(c=>new Set(c.cards.map(x=>x.id)).size===c.cards.length);
+}
+function findMelds(hand){
+  let rest=[...hand];const res=[];
+  for(;;){
+    const cs=candidates(rest);if(!cs.length)break;
+    cs.sort((a,b)=>(b.value-b.j*12+b.cards.length)-(a.value-a.j*12+a.cards.length));
+    const pick=cs[0];res.push(pick);
+    const ids=new Set(pick.cards.map(c=>c.id));rest=rest.filter(c=>!ids.has(c.id));
+  }
+  return res;
+}
+
+/* ---- game flow ---- */
+function newGame(){
+  const n=+$('optOpp').value+1;
+  G={players:NAMES.slice(0,n).map((name,i)=>({name,human:i===0,hand:[],opened:false,score:0})),min:+$('optMin').value,end:+$('optEnd').value,dealer:Math.floor(Math.random()*n),round:0,log:[]};
+  $('setup').hidden=true;newRound();
+}
+function newRound(){
+  G.round++;G.dealer=(G.dealer+1)%G.players.length;
+  const d=makeDeck();G.melds=[];G.staged=[];G.took=null;G.meldId=0;
+  G.players.forEach(p=>{p.hand=d.splice(0,13);p.opened=false});
+  G.discard=[d.pop()];G.stock=d;
+  sortHand('suit');
+  G.cur=(G.dealer+1)%G.players.length;G.phase='draw';sel.clear();
+  log(`Ronde ${G.round} begint. ${G.players[G.cur].name} begint.`);
+  startTurn();
+}
+function startTurn(){
+  G.phase='draw';G.took=null;render();
+  const p=G.players[G.cur];
+  if(p.human)say(p.opened?'Pak een kaart van de stapel of de aflegstapel.':`Pak een kaart. Om uit te komen heb je ${G.min} punten nodig.`);
+  else setTimeout(()=>aiTurn(p),700);
+}
+function drawStock(){
+  if(!G.stock.length){
+    const top=G.discard.pop();G.stock=shuffle(G.discard);G.discard=[top];log('De aflegstapel is geschud en wordt de nieuwe stapel.');
+    if(!G.stock.length)return null;
+  }
+  return G.stock.pop();
+}
+function log(t){G.log.unshift(t);if(G.log.length>60)G.log.pop();}
+function say(t,warn){$('msg').textContent=t;$('msg').style.color=warn?'#ffb3a8':'';}
+function nextTurn(){G.cur=(G.cur+1)%G.players.length;startTurn();}
+function placeMeld(p,cards){
+  const ids=new Set(cards.map(c=>c.id));p.hand=p.hand.filter(c=>!ids.has(c.id));
+  const m={id:G.meldId++,owner:p.name,cards};m.info=analyze(cards);G.melds.push(m);return m;
+}
+function checkOut(p){
+  if(p.hand.length===0&&!(p.human&&G.staged.length)){endRound(p);return true}
+  return false;
+}
+function endRound(w){
+  G.phase='over';
+  const rows=G.players.map(p=>{const pts=p===w?0:p.hand.reduce((s,c)=>s+penalty(c),0);p.score+=pts;return {p,pts}});
+  log(`${w.name} ${w.human?'gaat':'gaat'} uit en wint ronde ${G.round}.`);
+  const over=G.end===1||G.players.some(p=>p.score>=G.end);
+  let body=`<p><strong>${w.human?'Jij gaat':w.name+' gaat'} uit!</strong></p><table class="scores"><tr><th>Speler</th><th>Deze ronde</th><th>Totaal</th></tr>`+rows.map(r=>`<tr><td>${r.p.name}</td><td>${r.pts}</td><td>${r.p.score}</td></tr>`).join('')+'</table>';
+  if(over){
+    const lo=Math.min(...G.players.map(p=>p.score)),win=G.players.filter(p=>p.score===lo);
+    body+=`<p style="font-size:20px;margin-top:12px"><strong>${win.map(p=>p.name).join(' en ')} ${win.length>1?'winnen':win[0].human?'wint':'wint'} het spel!</strong></p>`;
+    $('rdTitle').textContent='Spel voorbij';$('rdBtn').textContent='Nieuw spel';
+  }else{$('rdTitle').textContent=`Ronde ${G.round} voorbij`;$('rdBtn').textContent='Volgende ronde'}
+  G.gameOver=over;$('rdBody').innerHTML=body;render();$('roundDlg').hidden=false;
+}
+
+/* ---- AI ---- */
+function aiTurn(p){
+  if(G.phase==='over')return;
+  const top=G.discard[G.discard.length-1];
+  let took=false;
+  if(top&&!top.joker){
+    const ms=findMelds([...p.hand,top]);
+    const uses=ms.some(m=>m.cards.includes(top));
+    const tot=ms.reduce((s,m)=>s+m.value,0);
+    const layoff=p.opened&&G.melds.some(m=>analyze([...m.cards,top]));
+    if(uses&&(p.opened||tot>=G.min)){took=true}
+    else if(layoff&&p.hand.length>2){took='lay'}
+  }
+  let card;
+  if(took){card=G.discard.pop();log(`${p.name} pakt ${cardName(card)} van de aflegstapel.`)}
+  else{card=drawStock();if(!card){endRound(p);return}log(`${p.name} pakt een kaart van de stapel.`)}
+  p.hand.push(card);render();
+  setTimeout(()=>{aiPlay(p,card,took);},700);
+}
+function aiPlay(p,card,took){
+  if(G.phase==='over')return;
+  let laid=false;
+  if(!p.opened){
+    const ms=findMelds(p.hand),tot=ms.reduce((s,m)=>s+m.value,0);
+    if(tot>=G.min){ms.forEach(m=>placeMeld(p,m.cards));p.opened=true;laid=true;log(`${p.name} komt uit met ${tot} punten.`)}
+  }
+  if(p.opened){
+    for(let guard=0;guard<30;guard++){
+      let changed=false;
+      // joker swap
+      for(const m of G.melds){
+        for(const e of m.info.layout){
+          if(!e.card.joker)continue;
+          const c=p.hand.find(h=>!h.joker&&canSwap(m,e,h));
+          if(c){doSwap(p,m,e,c);changed=true;log(`${p.name} ruilt een joker in.`);break}
+        }
+        if(changed)break;
+      }
+      const ms=findMelds(p.hand);
+      if(ms.length){ms.forEach(m=>placeMeld(p,m.cards));log(`${p.name} legt ${ms.length} combinatie${ms.length>1?'s':''}.`);changed=true}
+      for(const c of [...p.hand]){
+        if(c.joker&&p.hand.length>1)continue;
+        const m=G.melds.find(m=>analyze([...m.cards,c]));
+        if(m){addTo(p,m,[c]);log(`${p.name} legt ${cardName(c)} aan.`);changed=true}
+      }
+      laid=laid||changed;
+      if(!changed||!p.hand.length)break;
+    }
+  }
+  if(p.hand.includes(card)&&took===true){
+    // fallback safety: must use discard card – put it back is not allowed, so try once more by force
+    const ms=findMelds(p.hand).filter(m=>m.cards.includes(card));
+    if(ms.length)placeMeld(p,ms[0].cards);
+  }
+  render();
+  if(checkOut(p))return;
+  setTimeout(()=>{
+    const d=aiDiscard(p,card);
+    p.hand=p.hand.filter(c=>c!==d);G.discard.push(d);log(`${p.name} legt ${cardName(d)} af.`);
+    if(checkOut(p))return;
+    nextTurn();
+  },600);
+}
+function aiDiscard(p,took){
+  const opts=p.hand.filter(c=>!c.joker&&c!==took);
+  const pool=opts.length?opts:p.hand;
+  let best=null,bs=1e9;
+  for(const c of pool){
+    let u=0;
+    for(const o of p.hand){if(o===c)continue;if(o.joker){continue}
+      if(o.rank===c.rank&&o.suit!==c.suit)u+=3;
+      if(o.suit===c.suit){const d=Math.abs(o.rank-c.rank);if(d===1)u+=3;else if(d===2)u+=1.5;}
+    }
+    if(p.opened&&G.melds.some(m=>analyze([...m.cards,c])))u+=5;
+    const s=u*10-penalty(c);
+    if(s<bs){bs=s;best=c}
+  }
+  return best;
+}
+function canSwap(m,e,c){
+  if(c.joker)return false;
+  if(m.info.type==='set'){if(c.rank!==e.rank)return false;if(m.cards.some(x=>!x.joker&&x.suit===c.suit))return false}
+  else if(c.suit!==e.suit||c.rank!==(e.rank===14?1:e.rank))return false;
+  return !!analyze(m.cards.map(x=>x===e.card?c:x));
+}
+function doSwap(p,m,e,c){
+  m.cards=m.cards.map(x=>x===e.card?c:x);m.info=analyze(m.cards);
+  p.hand=p.hand.filter(x=>x!==c);p.hand.push(e.card);
+}
+function addTo(p,m,cs){m.cards=[...m.cards,...cs];m.info=analyze(m.cards);const ids=new Set(cs.map(c=>c.id));p.hand=p.hand.filter(c=>!ids.has(c.id));}
+function cardName(c){return c.joker?'een joker':rl(c.rank)+SYM[c.suit]}
+
+/* ---- human actions ---- */
+const me=()=>G.players[0];
+const myTurn=()=>G&&G.cur===0&&G.phase!=='over';
+function selCards(){return me().hand.filter(c=>sel.has(c.id))}
+function humanDraw(fromDiscard){
+  if(!myTurn()||G.phase!=='draw')return;
+  const p=me();let c;
+  if(fromDiscard){
+    c=G.discard.pop();if(!c)return;G.took=c.id;say('Gebruik deze kaart deze beurt in een combinatie (gestippeld omrand).');
+  }else{c=drawStock();if(!c){endRound(p);return}say(p.opened?'Leg combinaties, leg aan of leg een kaart af.':'Leg combinaties klaar en kom uit, of leg een kaart af.')}
+  log(`Jij pakt ${fromDiscard?cardName(c)+' van de aflegstapel':'een kaart van de stapel'}.`);
+  p.hand.push(c);G.newId=c.id;G.phase='play';sel.clear();render();
+}
+function humanMeld(){
+  if(!myTurn()||G.phase!=='play')return;
+  const cs=selCards(),a=analyze(cs);
+  if(!a)return say('Dat is geen geldige combinatie: 3–4 gelijke waarden in verschillende kleuren, of minstens 3 opeenvolgende van één kleur, met minstens 2 echte kaarten.',true);
+  const p=me();
+  if(p.opened){placeMeld(p,cs);log(`Jij legt een ${a.type==='set'?'set':'rij'} (${a.value} punten).`);sel.clear();if(checkOut(p))return;render();say('Gelegd.')}
+  else{p.hand=p.hand.filter(c=>!sel.has(c.id));G.staged.push(cs);sel.clear();const t=stagedTotal();render();say(t>=G.min?`Klaargelegd: ${t} punten. Klik op Uitkomen.`:`Klaargelegd: ${t} van de ${G.min} punten.`)}
+}
+const stagedTotal=()=>G.staged.reduce((s,cs)=>s+analyze(cs).value,0);
+function humanOpen(){
+  const p=me(),t=stagedTotal();
+  if(!G.staged.length||t<G.min)return say(`Je hebt minstens ${G.min} punten nodig om uit te komen.`,true);
+  G.staged.forEach(cs=>{const m={id:G.meldId++,owner:p.name,cards:cs};m.info=analyze(cs);G.melds.push(m)});
+  G.staged=[];p.opened=true;log(`Jij komt uit met ${t} punten.`);say('Uitgekomen! Je kunt nu ook aanleggen en jokers ruilen.');
+  if(checkOut(p))return;render();
+}
+function unstage(){const p=me();G.staged.forEach(cs=>p.hand.push(...cs));G.staged=[];render();say('Kaarten teruggenomen.')}
+function humanDiscard(){
+  if(!myTurn()||G.phase!=='play')return;
+  const cs=selCards();if(cs.length!==1)return say('Selecteer precies één kaart om af te leggen.',true);
+  const p=me(),c=cs[0];
+  if(G.took!=null&&(c.id===G.took||p.hand.some(x=>x.id===G.took)||G.staged.some(s=>s.some(x=>x.id===G.took))))
+    return say('Je moet de gepakte aflegkaart eerst in een combinatie uitleggen, of hem terugleggen.',true);
+  if(G.staged.length)unstage();
+  p.hand=p.hand.filter(x=>x!==c);G.discard.push(c);sel.clear();log(`Jij legt ${cardName(c)} af.`);say('');
+  if(checkOut(p))return;nextTurn();
+}
+function undoTake(){
+  const p=me();if(G.took==null||G.phase!=='play')return;
+  if(G.staged.some(s=>s.some(x=>x.id===G.took)))unstage();
+  const c=p.hand.find(x=>x.id===G.took);if(!c)return;
+  p.hand=p.hand.filter(x=>x!==c);G.discard.push(c);G.took=null;G.phase='draw';sel.clear();log('Jij legt de aflegkaart terug.');render();say('Pak een kaart.');
+}
+function clickMeld(m,jokerEntry){
+  if(!myTurn()||G.phase!=='play')return;
+  const p=me();if(!p.opened)return say(`Je moet eerst uitkomen (${G.min} punten) voordat je mag aanleggen.`,true);
+  const cs=selCards();if(!cs.length)return say('Selecteer eerst kaarten uit je hand.',true);
+  if(jokerEntry&&cs.length===1&&canSwap(m,jokerEntry,cs[0])){doSwap(p,m,jokerEntry,cs[0]);sel.clear();sel.add(jokerEntry.card.id);log('Jij ruilt een joker in.');render();return say('Joker geruild! Hij zit nu in je hand.')}
+  if(!analyze([...m.cards,...cs]))return say('Die kaart(en) passen niet bij deze combinatie.',true);
+  addTo(p,m,cs);log(`Jij legt ${cs.map(cardName).join(', ')} aan.`);sel.clear();
+  if(checkOut(p))return;render();say('Aangelegd.');
+}
+function sortHand(k){
+  if(!G)return;const p=G.players[0];
+  const sv=c=>c.joker?99:c.rank===1?14:c.rank;
+  p.hand.sort(k==='suit'?(a,b)=>(a.joker-b.joker)||SUITS.indexOf(a.suit)-SUITS.indexOf(b.suit)||sv(a)-sv(b):(a,b)=>sv(a)-sv(b)||SUITS.indexOf(a.suit)-SUITS.indexOf(b.suit));
+  render();
+}
+
+/* ---- rendering ---- */
+function cardHTML(c,extra='',rep){
+  if(c.joker)return `<div class="card joker ${extra}" data-id="${c.id}" tabindex="${extra.includes('h')?0:-1}"><span class="c">JOKER</span><span class="big">🃏</span>${rep?`<span class="rep">${rep}</span>`:''}</div>`;
+  const red=c.suit==='H'||c.suit==='D';
+  return `<div class="card ${red?'red':''} ${extra}" data-id="${c.id}" tabindex="${extra.includes('h')?0:-1}"><span class="c">${rl(c.rank)}<i>${SYM[c.suit]}</i></span><span class="big">${SYM[c.suit]}</span></div>`;
+}
+function render(){
+  if(!G)return;
+  const p0=me(),mine=myTurn();
+  $('opps').innerHTML=G.players.slice(1).map((p,i)=>`<div class="opp ${G.cur===i+1&&G.phase!=='over'?'turn':''}"><div class="fan">${p.hand.slice(0,13).map(()=>'<span class="back"></span>').join('')}</div><div><span class="nm">${p.name}</span> ${p.opened?'<span class="badge">uit</span>':''}<small>${p.hand.length} kaarten · ${p.score} strafp.</small></div></div>`).join('');
+  $('stock').textContent=G.stock.length;
+  const top=G.discard[G.discard.length-1];
+  $('disc').innerHTML=top?cardHTML(top):'<div class="empty"></div>';
+  $('stockPile').classList.toggle('can',mine&&G.phase==='draw');
+  $('discPile').classList.toggle('can',mine&&G.phase==='draw'&&!!top);
+  const target=mine&&G.phase==='play'&&p0.opened&&sel.size>0;
+  $('melds').innerHTML=G.melds.length?G.melds.map(m=>`<div class="meld ${target?'target':''}" data-m="${m.id}" ${target?'tabindex="0"':''}><span class="who">${m.owner} · ${m.info.type==='set'?'set':'rij'}</span><div class="cards">${m.info.layout.map((e,i)=>e.card.joker?cardHTML(e.card,'jk'+(target&&sel.size===1?' swap':''),rl(e.rank)+SYM[e.suit]).replace('class="card','data-j="'+i+'" class="card'):cardHTML(e.card)).join('')}</div></div>`).join(''):'<span class="hint">Nog geen combinaties op tafel.</span>';
+  $('staged').innerHTML=G.staged.map(cs=>{const a=analyze(cs);return `<div class="meld"><span class="who">Klaargelegd · ${a.value} p.</span><div class="cards">${a.layout.map(e=>cardHTML(e.card,e.card.joker?'jk':'',e.card.joker?rl(e.rank)+SYM[e.suit]:'')).join('')}</div></div>`}).join('')+(G.staged.length?`<strong>Totaal ${stagedTotal()} / ${G.min}</strong>`:'');
+  $('hand').innerHTML=p0.hand.map(c=>cardHTML(c,'h'+(sel.has(c.id)?' sel':'')+(c.id===G.took?' took':'')+(c.id===G.newId&&myTurn()?' new':''))).join('');
+  $('me').classList.toggle('turn',mine);
+  const sc=selCards(),a=sc.length>=3?analyze(sc):null;
+  $('meInfo').textContent=`${p0.opened?'Uitgekomen · ':''}${p0.score} strafpunten${a?` · selectie: ${a.type==='set'?'set':'rij'} van ${a.value} p.`:''}`;
+  const play=mine&&G.phase==='play';
+  $('meldBtn').disabled=!play||sc.length<3;
+  $('openBtn').hidden=p0.opened;$('openBtn').disabled=!play||stagedTotal()<G.min;
+  $('unstageBtn').hidden=!G.staged.length;
+  $('discBtn').disabled=!play||sc.length!==1;
+  $('undoBtn').hidden=!(play&&G.took!=null&&(p0.hand.some(c=>c.id===G.took)||G.staged.some(s=>s.some(c=>c.id===G.took))));
+  $('scores').innerHTML='<tr><th>Speler</th><th>Strafpunten</th></tr>'+G.players.map(p=>`<tr><td>${p.name}${G.cur===G.players.indexOf(p)&&G.phase!=='over'?' ◀':''}</td><td>${p.score}</td></tr>`).join('')+`<tr><td>Ronde</td><td>${G.round}</td></tr>`;
+  $('log').innerHTML=G.log.map(t=>`<li>${t}</li>`).join('');
+}
+
+/* ---- events ---- */
+$('hand').addEventListener('click',e=>{const el=e.target.closest('.card');if(!el||!G)return;const id=+el.dataset.id;sel.has(id)?sel.delete(id):sel.add(id);render()});
+$('hand').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.target.click()}});
+$('melds').addEventListener('click',e=>{const el=e.target.closest('.meld');if(!el||!G)return;const m=G.melds.find(x=>x.id===+el.dataset.m);const jk=e.target.closest('[data-j]');clickMeld(m,jk?m.info.layout[+jk.dataset.j]:null)});
+$('stockPile').addEventListener('click',()=>humanDraw(false));
+$('discPile').addEventListener('click',()=>humanDraw(true));
+$('meldBtn').addEventListener('click',humanMeld);
+$('openBtn').addEventListener('click',humanOpen);
+$('unstageBtn').addEventListener('click',unstage);
+$('discBtn').addEventListener('click',humanDiscard);
+$('undoBtn').addEventListener('click',undoTake);
+$('sortSuit').addEventListener('click',()=>sortHand('suit'));
+$('sortRank').addEventListener('click',()=>sortHand('rank'));
+$('startBtn').addEventListener('click',newGame);
+$('newBtn').addEventListener('click',()=>{$('roundDlg').hidden=true;$('setup').hidden=false});
+$('rdBtn').addEventListener('click',()=>{$('roundDlg').hidden=true;if(G.gameOver)$('setup').hidden=false;else newRound()});
+}
+</script>
+</body>
+</html>

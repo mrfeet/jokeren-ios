@@ -35,6 +35,7 @@ Kies het team **niet** in Xcode bij *Signing & Capabilities*: Xcode zet het dan 
 
 | Bestand | Inhoud |
 | --- | --- |
+| `web/index.html` | De webversie van het spel: één HTML-bestand, open het in een browser |
 | `Config/Shared.xcconfig` | Gedeelde build-instellingen; laadt `Local.xcconfig` als die bestaat |
 | `Config/Local.xcconfig.example` | Voorbeeld voor je eigen `Local.xcconfig` met je Team ID |
 | `Jokeren/Cards.swift` | Kaarten, het deck en de controle van sets en rijen (`analyze`) |
