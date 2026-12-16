@@ -15,14 +15,28 @@ Kom je terug in de app, dan wisselt hij direct van taal, ook midden in een spel.
 
 1. Open `Jokeren.xcodeproj` in **Xcode 16 of nieuwer**.
 2. Kies een simulator (bijvoorbeeld iPhone 16) en druk op ▶︎ (Cmd+R).
-3. Wil je het spel op je eigen toestel spelen? Kies dan bij *Signing & Capabilities* je eigen team en pas zo nodig de bundle identifier `com.mrfeet.jokeren` aan.
+3. Wil je het spel op je eigen toestel spelen? Zet dan je Team ID in een lokaal configuratiebestand (zie hieronder).
 
 De app heeft iOS 17 of nieuwer nodig.
+
+## Ondertekenen: je Team ID
+
+Het Team ID staat niet in het projectbestand, maar in `Config/Local.xcconfig`. Dat bestand staat in `.gitignore`, zodat iedereen zijn eigen team kan gebruiken zonder dat het projectbestand verandert.
+
+```sh
+cp Config/Local.xcconfig.example Config/Local.xcconfig
+```
+
+Zet daarna je eigen Team ID in `Config/Local.xcconfig` en open het project opnieuw in Xcode. Zonder dit bestand bouwt de app nog steeds voor de simulator.
+
+Kies het team **niet** in Xcode bij *Signing & Capabilities*: Xcode zet het dan weer in het projectbestand. Gebeurt dat toch, verwijder dan de regels `DEVELOPMENT_TEAM = ...` uit `Jokeren.xcodeproj/project.pbxproj` voordat je commit.
 
 ## Bestanden
 
 | Bestand | Inhoud |
 | --- | --- |
+| `Config/Shared.xcconfig` | Gedeelde build-instellingen; laadt `Local.xcconfig` als die bestaat |
+| `Config/Local.xcconfig.example` | Voorbeeld voor je eigen `Local.xcconfig` met je Team ID |
 | `Jokeren/Cards.swift` | Kaarten, het deck en de controle van sets en rijen (`analyze`) |
 | `Jokeren/AI.swift` | Hoe de computer combinaties in zijn hand zoekt |
 | `Jokeren/Game.swift` | Spelverloop, jouw acties, beurten van de computer en de puntentelling |

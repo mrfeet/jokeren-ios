@@ -1,0 +1,7 @@
+// Kopieer dit bestand naar Local.xcconfig (in deze map) en vul je eigen Team ID in.
+// Local.xcconfig staat in .gitignore en wordt dus niet gecommit.
+//
+// Je Team ID vind je op https://developer.apple.com/account onder Membership details,
+// of in Xcode bij Settings → Accounts.
+
+DEVELOPMENT_TEAM = ABCDE12345

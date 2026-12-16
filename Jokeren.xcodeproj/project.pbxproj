@@ -18,6 +18,8 @@
 
 /* Begin PBXFileReference section */
 		4A0B00000000000000000001 /* Jokeren.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Jokeren.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		4A0B0000000000000000001C /* Shared.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Shared.xcconfig; sourceTree = "<group>"; };
+		4A0B0000000000000000001D /* Local.xcconfig.example */ = {isa = PBXFileReference; lastKnownFileType = text; path = Local.xcconfig.example; sourceTree = "<group>"; };
 		4A0B00000000000000000011 /* JokerenTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = JokerenTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -55,10 +57,20 @@
 		4A0B00000000000000000004 = {
 			isa = PBXGroup;
 			children = (
+				4A0B0000000000000000001B /* Config */,
 				4A0B00000000000000000002 /* Jokeren */,
 				4A0B00000000000000000012 /* JokerenTests */,
 				4A0B00000000000000000005 /* Products */,
 			);
+			sourceTree = "<group>";
+		};
+		4A0B0000000000000000001B /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				4A0B0000000000000000001C /* Shared.xcconfig */,
+				4A0B0000000000000000001D /* Local.xcconfig.example */,
+			);
+			path = Config;
 			sourceTree = "<group>";
 		};
 		4A0B00000000000000000005 /* Products */ = {
@@ -258,12 +270,12 @@
 		};
 		4A0B0000000000000000000E /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 4A0B0000000000000000001C /* Shared.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 2833YQH694;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Jokeren;
@@ -288,12 +300,12 @@
 		};
 		4A0B0000000000000000000F /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 4A0B0000000000000000001C /* Shared.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 2833YQH694;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Jokeren;
@@ -318,6 +330,7 @@
 		};
 		4A0B00000000000000000019 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 4A0B0000000000000000001C /* Shared.xcconfig */;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
@@ -336,6 +349,7 @@
 		};
 		4A0B0000000000000000001A /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 4A0B0000000000000000001C /* Shared.xcconfig */;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;

@@ -1,0 +1,8 @@
+// Gedeelde build-instellingen voor alle targets.
+//
+// Persoonlijke instellingen, zoals je Apple Developer Team ID, staan in Local.xcconfig.
+// Dat bestand staat in .gitignore. Maak het aan door Local.xcconfig.example te kopiëren.
+// Het vraagteken maakt de include optioneel: zonder Local.xcconfig bouwt het project
+// nog steeds voor de simulator.
+
+#include? "Local.xcconfig"
