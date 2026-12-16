@@ -9,6 +9,7 @@ struct SetupView: View {
     @AppStorage("endScore") private var endScore = 100
     @AppStorage(Difficulty.settingKey) private var difficulty = Difficulty.standard.rawValue
     @AppStorage(CardBackStyle.settingKey) private var cardBack = CardBackStyle.standard.rawValue
+    @AppStorage(DisplaySize.settingKey) private var displaySize = DisplaySize.standard.rawValue
     @Environment(\.openURL) private var openURL
 
     var body: some View {
@@ -32,6 +33,16 @@ struct SetupView: View {
                         Text(L.penaltyLimit(200)).tag(200)
                         Text(L.oneRound).tag(0)
                     }
+                }
+                Section {
+                    Picker(L.displaySize, selection: $displaySize) {
+                        ForEach(DisplaySize.allCases) { Text(L.displaySizeName($0)).tag($0.rawValue) }
+                    }
+                    .pickerStyle(.segmented)
+                } header: {
+                    Text(L.display)
+                } footer: {
+                    Text(L.displaySizeFooter)
                 }
                 Section(L.cardBack) {
                     CardBackPicker(selection: $cardBack)

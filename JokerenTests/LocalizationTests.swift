@@ -109,4 +109,18 @@ struct LocalizationTests {
             #expect(CardBackStyle.from(style.rawValue) == style)
         }
     }
+
+    @Test func displaySizeNamesInBothLanguages() {
+        #expect(DisplaySize.allCases.map(dutch.displaySizeName) == ["Normaal", "Groot", "Extra groot"])
+        #expect(DisplaySize.allCases.map(english.displaySizeName) == ["Normal", "Large", "Extra large"])
+    }
+
+    @Test func displaySizeScalesUpAndRespectsDevice() {
+        #expect(DisplaySize.from(99) == .normal)
+        #expect(DisplaySize.normal.cardScale < DisplaySize.large.cardScale)
+        #expect(DisplaySize.large.cardScale < DisplaySize.extraLarge.cardScale)
+        #expect(DisplaySize.extraLarge.typeSize(system: .large) == .xxxLarge)
+        // Staat het toestel al groter, dan wint het toestel.
+        #expect(DisplaySize.normal.typeSize(system: .accessibility2) == .accessibility2)
+    }
 }
