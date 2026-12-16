@@ -9,8 +9,11 @@ struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
     /// Huidige taal; als die verandert, wordt de hele tafel opnieuw opgebouwd in de nieuwe taal.
     @State private var language = Language.current
+    @AppStorage(DisplaySize.settingKey) private var displaySizeRaw = DisplaySize.standard.rawValue
+    @Environment(\.dynamicTypeSize) private var systemTypeSize
 
-    private var cardWidth: CGFloat { sizeClass == .regular ? 66 : 46 }
+    private var displaySize: DisplaySize { DisplaySize.from(displaySizeRaw) }
+    private var cardWidth: CGFloat { (sizeClass == .regular ? 66 : 46) * displaySize.cardScale }
 
     var body: some View {
         VStack(spacing: 8) {
@@ -65,6 +68,7 @@ struct ContentView: View {
         }
         .sheet(isPresented: $showRules) { RulesView(minOpen: game.minOpen) }
         .sheet(isPresented: $showLog) { LogView(entries: game.log) }
+        .dynamicTypeSize(displaySize.typeSize(system: systemTypeSize))
     }
 
     // MARK: - Onderdelen
@@ -72,7 +76,7 @@ struct ContentView: View {
     private var header: some View {
         HStack(spacing: 4) {
             Text(L.appTitle)
-                .font(.system(size: 30, weight: .bold, design: .serif))
+                .font(.system(size: 30 * displaySize.cardScale, weight: .bold, design: .serif))
                 .foregroundStyle(Color.gold)
             if game.started {
                 Text(L.roundLabel(game.round)).font(.caption).opacity(0.8).padding(.leading, 6)
@@ -103,8 +107,8 @@ struct ContentView: View {
                     Text(L.cardsAndPenalty(player.hand.count, player.score))
                         .font(.caption2)
                         .opacity(0.85)
-                    HStack(spacing: -11) {
-                        ForEach(0..<min(player.hand.count, 13), id: \.self) { _ in CardBack(width: 16) }
+                    HStack(spacing: -11 * displaySize.cardScale) {
+                        ForEach(0..<min(player.hand.count, 13), id: \.self) { _ in CardBack(width: 16 * displaySize.cardScale) }
                     }
                 }
                 .padding(8)
@@ -119,7 +123,11 @@ struct ContentView: View {
     private var piles: some View {
         let canDraw = game.isMyTurn && game.phase == .draw
         let radius = cardWidth * 0.13
-        return VStack(spacing: 10) {
+        // Bij grotere kaarten op een smalle telefoon passen de stapels niet meer onder elkaar.
+        let layout = sizeClass != .regular && displaySize != .normal
+            ? AnyLayout(HStackLayout(alignment: .top, spacing: 10))
+            : AnyLayout(VStackLayout(spacing: 10))
+        return layout {
             Button { game.humanDraw(fromDiscard: false) } label: {
                 VStack(spacing: 2) {
                     CardBack(width: cardWidth)
