@@ -46,8 +46,8 @@ struct ContentView: View {
         )
         .foregroundStyle(.white)
         .sheet(isPresented: $showSetup) {
-            SetupView { opponents, minOpen, endScore in
-                game.newGame(opponents: opponents, minOpen: minOpen, endScore: endScore)
+            SetupView { opponents, minOpen, endScore, difficulty in
+                game.newGame(opponents: opponents, minOpen: minOpen, endScore: endScore, difficulty: difficulty)
                 showSetup = false
             }
             .interactiveDismissDisabled(!game.started)

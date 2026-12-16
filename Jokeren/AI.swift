@@ -78,3 +78,95 @@ func findMelds(in hand: [Card]) -> [Candidate] {
     }
     return result
 }
+
+// MARK: - Moeilijkheidsgraad
+
+/// Hoe sterk de computertegenstanders spelen.
+enum Difficulty: Int, CaseIterable, Identifiable {
+    /// Pakt nooit van de aflegstapel, legt een willekeurige kaart af, ruilt geen jokers
+    /// en legt per beurt hooguit één kaart aan.
+    case easy
+    /// De gewone computer: zoekt gretig de beste combinatie en legt slim af.
+    case normal
+    /// Zoekt bij het uitkomen de beste verdeling van de hele hand in combinaties
+    /// en gooit eerst dure kaarten weg als een tegenstander bijna uit is.
+    case hard
+
+    static let settingKey = "difficulty"
+    static let standard = Difficulty.normal
+
+    var id: Int { rawValue }
+}
+
+/// Voorspelbare toevalsgenerator (SplitMix64), zodat een spel met dezelfde seed
+/// precies hetzelfde verloopt. Dat maakt de tests tussen moeilijkheidsgraden herhaalbaar.
+struct SeededGenerator: RandomNumberGenerator {
+    private var state: UInt64
+
+    init(seed: UInt64) { state = seed }
+
+    mutating func next() -> UInt64 {
+        state &+= 0x9E37_79B9_7F4A_7C15
+        var z = state
+        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+        return z ^ (z >> 31)
+    }
+}
+
+/// Voor de moeilijke computer: alle combinaties die in de hand te maken zijn, ook kortere
+/// stukken van een rij en sets van drie uit een set van vier, zodat een kaart vrij kan blijven
+/// voor een andere combinatie.
+func allCandidates(in hand: [Card]) -> [Candidate] {
+    var out: [Candidate] = []
+    var seen = Set<[Int]>()
+    func add(_ cards: [Card]) {
+        let key = cards.map(\.id).sorted()
+        guard !seen.contains(key), let info = analyze(cards) else { return }
+        seen.insert(key)
+        out.append(Candidate(cards: cards, value: info.value, jokers: cards.filter(\.isJoker).count))
+    }
+    for c in candidates(in: hand) {
+        add(c.cards)
+        if c.cards.count == 4, analyze(c.cards)?.type == .set {
+            for skip in c.cards.indices { add(c.cards.enumerated().filter { $0.offset != skip }.map(\.element)) }
+        }
+        if c.cards.count > 3, analyze(c.cards)?.type == .run {
+            let n = c.cards.count
+            for len in 3..<n {
+                for start in 0...(n - len) { add(Array(c.cards[start..<start + len])) }
+            }
+        }
+    }
+    return out
+}
+
+/// Zoekt de verdeling van de hand in combinaties met de hoogste totale score
+/// (in plaats van steeds gretig de beste losse combinatie te kiezen).
+func bestMelds(in hand: [Card]) -> [Candidate] {
+    var memo: [[Int]: (score: Int, picks: [Candidate])] = [:]
+    var budget = 20_000
+
+    func search(_ rest: [Card]) -> (score: Int, picks: [Candidate]) {
+        let key = rest.map(\.id).sorted()
+        if let hit = memo[key] { return hit }
+        var best: (score: Int, picks: [Candidate]) = (0, [])
+        budget -= 1
+        if budget > 0 {
+            for c in allCandidates(in: rest) {
+                let ids = Set(c.cards.map(\.id))
+                let sub = search(rest.filter { !ids.contains($0.id) })
+                let score = c.score + sub.score
+                if score > best.score { best = (score, [c] + sub.picks) }
+            }
+        }
+        memo[key] = best
+        return best
+    }
+
+    let found = search(hand).picks
+    // Gretig is soms beter als de zoektocht werd afgekapt.
+    let greedy = findMelds(in: hand)
+    return greedy.reduce(0) { $0 + $1.score } > found.reduce(0) { $0 + $1.score } ? greedy : found
+}
+

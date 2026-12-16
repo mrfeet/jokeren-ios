@@ -41,6 +41,12 @@ func meldValue(ofRank rank: Int) -> Int {
 
 /// Twee spellen van 52 kaarten plus 4 jokers, geschud.
 func makeDeck() -> [Card] {
+    var rng = SystemRandomNumberGenerator()
+    return makeDeck(using: &rng)
+}
+
+/// Twee spellen van 52 kaarten plus 4 jokers, geschud met de gegeven toevalsgenerator.
+func makeDeck<G: RandomNumberGenerator>(using rng: inout G) -> [Card] {
     var cards: [Card] = []
     var id = 0
     for _ in 0..<2 {
@@ -55,7 +61,7 @@ func makeDeck() -> [Card] {
         cards.append(Card(id: id, suit: nil, rank: 0))
         id += 1
     }
-    return cards.shuffled()
+    return cards.shuffled(using: &rng)
 }
 
 // MARK: - Combinaties
