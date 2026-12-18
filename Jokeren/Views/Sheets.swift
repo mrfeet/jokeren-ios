@@ -3,7 +3,7 @@ import SwiftUI
 struct SetupView: View {
     var onStart: (GameSetup) -> Void
 
-    // Alleen om de samenvatting bij te werken; de opties zelf staan in `GameOptionsForm`.
+    // Tegenstanders en moeilijkheid kies je hier; de overige opties staan in `GameOptionsForm` (Regels).
     @AppStorage(OptionKey.opponents) private var opponents = 2
     @AppStorage(OptionKey.minOpen) private var minOpen = 30
     @AppStorage(OptionKey.endScore) private var endScore = 100
@@ -21,12 +21,18 @@ struct SetupView: View {
                     Text(L.setupIntro)
                 }
                 Section {
+                    Picker(L.opponents, selection: $opponents) {
+                        ForEach(1...3, id: \.self) { Text("\($0)").tag($0) }
+                    }
+                    Picker(L.difficulty, selection: $difficulty) {
+                        ForEach(Difficulty.allCases) { Text(L.difficultyName($0)).tag($0.rawValue) }
+                    }
                     NavigationLink {
                         Form { GameOptionsForm() }
-                            .navigationTitle(L.gameOptions)
+                            .navigationTitle(L.ruleSet)
                     } label: {
                         VStack(alignment: .leading, spacing: 3) {
-                            Label(L.gameOptions, systemImage: "gearshape")
+                            Label(L.ruleSet, systemImage: "gearshape")
                             Text(L.optionsSummary(setup))
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)

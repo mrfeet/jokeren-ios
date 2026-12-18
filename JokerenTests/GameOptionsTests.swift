@@ -34,8 +34,8 @@ struct GameOptionsTests {
     @Test func summary() {
         let setup = GameSetup(opponents: 1, minOpen: 40, endScore: 0, difficulty: .easy)
         #expect(Strings(language: .dutch).optionsSummary(setup)
-                == "1 tegenstander · Makkelijk · uitkomen vanaf 40 · 1 ronde")
+                == "Uitkomen vanaf 40 · 1 ronde")
         #expect(Strings(language: .english).optionsSummary(GameSetup())
-                == "2 opponents · Normal · go down from 30 · 100 penalty points")
+                == "Go down from 30 · 100 penalty points")
     }
 }

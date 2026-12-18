@@ -92,7 +92,7 @@ struct ContentView: View {
             Spacer()
             iconButton("list.bullet", label: L.history) { showLog = true }
             iconButton("questionmark.circle", label: L.rulesTitle) { showRules = true }
-            iconButton("gearshape", label: L.gameOptions) { showOptions = true }
+            iconButton("gearshape", label: L.ruleSet) { showOptions = true }
             iconButton("arrow.counterclockwise", label: L.newGame) { showSetup = true }
         }
     }

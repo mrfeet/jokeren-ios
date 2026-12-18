@@ -3,8 +3,8 @@ import UIKit
 
 // MARK: - Spelopties
 //
-// Alle spelopties staan op één scherm, bereikbaar via de knop Spelopties (tandwiel) in de spelbalk
-// en via Nieuw spel. Een nieuwe optie toevoegen:
+// De spelopties staan op het scherm Regels, bereikbaar via de tandwielknop in de spelbalk
+// en via Nieuw spel. Aantal tegenstanders en moeilijkheid staan los op Nieuw spel. Een nieuwe optie toevoegen:
 //   1. Geef hem een sleutel in `OptionKey` en een standaardwaarde.
 //   2. Voeg in `GameOptionsForm` een regel toe aan de passende sectie (of een nieuwe sectie).
 //   3. Zet de teksten in Strings.swift.
@@ -40,16 +40,14 @@ struct GameSetup: Equatable {
     }
 }
 
-/// Alle spelopties als secties van een `Form`. Wordt gebruikt in het Spelopties-scherm
+/// De spelopties (Regels) als secties van een `Form`. Wordt gebruikt in het scherm Regels
 /// en als pagina onder Nieuw spel.
 struct GameOptionsForm: View {
     /// Midden in een spel: dan staat bij de spelregels dat ze pas bij het volgende spel gelden.
     var gameInProgress = false
 
-    @AppStorage(OptionKey.opponents) private var opponents = 2
     @AppStorage(OptionKey.minOpen) private var minOpen = 30
     @AppStorage(OptionKey.endScore) private var endScore = 100
-    @AppStorage(OptionKey.difficulty) private var difficulty = Difficulty.standard.rawValue
     @AppStorage(OptionKey.displaySize) private var displaySize = DisplaySize.standard.rawValue
     @AppStorage(OptionKey.cardBack) private var cardBack = CardBackStyle.standard.rawValue
     @Environment(\.openURL) private var openURL
@@ -57,12 +55,6 @@ struct GameOptionsForm: View {
     var body: some View {
         // Spel: geldt vanaf het volgende spel.
         Section {
-            Picker(L.opponents, selection: $opponents) {
-                ForEach(1...3, id: \.self) { Text("\($0)").tag($0) }
-            }
-            Picker(L.difficulty, selection: $difficulty) {
-                ForEach(Difficulty.allCases) { Text(L.difficultyName($0)).tag($0.rawValue) }
-            }
             Picker(L.openFrom, selection: $minOpen) {
                 ForEach([30, 40, 51], id: \.self) { Text(L.points($0)).tag($0) }
             }
@@ -101,7 +93,7 @@ struct GameOptionsForm: View {
     }
 }
 
-/// Het Spelopties-scherm, geopend met de tandwielknop in de spelbalk.
+/// Het scherm Regels, geopend met de tandwielknop in de spelbalk.
 struct GameOptionsView: View {
     var gameInProgress = false
     @Environment(\.dismiss) private var dismiss
@@ -109,7 +101,7 @@ struct GameOptionsView: View {
     var body: some View {
         NavigationStack {
             Form { GameOptionsForm(gameInProgress: gameInProgress) }
-                .navigationTitle(L.gameOptions)
+                .navigationTitle(L.ruleSet)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { Button(L.done) { dismiss() } }
         }
