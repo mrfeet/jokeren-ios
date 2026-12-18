@@ -2,15 +2,21 @@ import SwiftUI
 import UIKit
 
 struct SetupView: View {
-    var onStart: (_ opponents: Int, _ minOpen: Int, _ endScore: Int, _ difficulty: Difficulty) -> Void
+    var onStart: (GameSetup) -> Void
 
-    @AppStorage("opponents") private var opponents = 2
-    @AppStorage("minOpen") private var minOpen = 30
-    @AppStorage("endScore") private var endScore = 100
-    @AppStorage(Difficulty.settingKey) private var difficulty = Difficulty.standard.rawValue
-    @AppStorage(CardBackStyle.settingKey) private var cardBack = CardBackStyle.standard.rawValue
-    @AppStorage(DisplaySize.settingKey) private var displaySize = DisplaySize.standard.rawValue
+    // De spelregels zelf staan in `GameOptionsForm` (Regels); hier alleen voor de samenvatting.
+    @AppStorage(OptionKey.opponents) private var opponents = 2
+    @AppStorage(OptionKey.minOpen) private var minOpen = 30
+    @AppStorage(OptionKey.endScore) private var endScore = 100
+    @AppStorage(OptionKey.difficulty) private var difficulty = Difficulty.standard.rawValue
+    @AppStorage(OptionKey.displaySize) private var displaySize = DisplaySize.standard.rawValue
+    @AppStorage(OptionKey.cardBack) private var cardBack = CardBackStyle.standard.rawValue
     @Environment(\.openURL) private var openURL
+
+    private var setup: GameSetup {
+        GameSetup(opponents: opponents, minOpen: minOpen, endScore: endScore,
+                  difficulty: Difficulty(rawValue: difficulty) ?? .standard)
+    }
 
     var body: some View {
         NavigationStack {
@@ -18,20 +24,23 @@ struct SetupView: View {
                 Section {
                     Text(L.setupIntro)
                 }
-                Section(L.settings) {
+                Section {
                     Picker(L.opponents, selection: $opponents) {
                         ForEach(1...3, id: \.self) { Text("\($0)").tag($0) }
                     }
                     Picker(L.difficulty, selection: $difficulty) {
                         ForEach(Difficulty.allCases) { Text(L.difficultyName($0)).tag($0.rawValue) }
                     }
-                    Picker(L.openFrom, selection: $minOpen) {
-                        ForEach([30, 40, 51], id: \.self) { Text(L.points($0)).tag($0) }
-                    }
-                    Picker(L.gameEndsAt, selection: $endScore) {
-                        Text(L.penaltyLimit(100)).tag(100)
-                        Text(L.penaltyLimit(200)).tag(200)
-                        Text(L.oneRound).tag(0)
+                    NavigationLink {
+                        Form { GameOptionsForm() }
+                            .navigationTitle(L.ruleSet)
+                    } label: {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Label(L.ruleSet, systemImage: "gearshape")
+                            Text(L.optionsSummary(setup))
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
                     }
                 }
                 Section {
@@ -44,19 +53,19 @@ struct SetupView: View {
                 } footer: {
                     Text(L.displaySizeFooter)
                 }
+
                 Section(L.cardBack) {
                     CardBackPicker(selection: $cardBack)
                 }
-                Section {
+
+                Section(L.languageSetting) {
                     Button(L.changeLanguageInSettings) {
                         if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                     }
-                } header: {
-                    Text(L.languageSetting)
                 }
                 Section {
                     Button {
-                        onStart(opponents, minOpen, endScore, Difficulty(rawValue: difficulty) ?? .standard)
+                        onStart(setup)
                     } label: {
                         Text(L.start).bold().frame(maxWidth: .infinity)
                     }

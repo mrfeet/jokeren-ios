@@ -5,6 +5,7 @@ struct ContentView: View {
     @State private var showSetup = true
     @State private var showRules = false
     @State private var showLog = false
+    @State private var showOptions = false
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.scenePhase) private var scenePhase
     /// Huidige taal; als die verandert, wordt de hele tafel opnieuw opgebouwd in de nieuwe taal.
@@ -49,8 +50,9 @@ struct ContentView: View {
         )
         .foregroundStyle(.white)
         .sheet(isPresented: $showSetup) {
-            SetupView { opponents, minOpen, endScore, difficulty in
-                game.newGame(opponents: opponents, minOpen: minOpen, endScore: endScore, difficulty: difficulty)
+            SetupView { setup in
+                game.newGame(opponents: setup.opponents, minOpen: setup.minOpen,
+                             endScore: setup.endScore, difficulty: setup.difficulty)
                 showSetup = false
             }
             .interactiveDismissDisabled(!game.started)
@@ -68,6 +70,7 @@ struct ContentView: View {
         }
         .sheet(isPresented: $showRules) { RulesView(minOpen: game.minOpen) }
         .sheet(isPresented: $showLog) { LogView(entries: game.log) }
+        .sheet(isPresented: $showOptions) { GameOptionsView(gameInProgress: game.started) }
         .dynamicTypeSize(displaySize.typeSize(system: systemTypeSize))
     }
 
@@ -78,12 +81,18 @@ struct ContentView: View {
             Text(L.appTitle)
                 .font(.system(size: 30 * displaySize.cardScale, weight: .bold, design: .serif))
                 .foregroundStyle(Color.gold)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .layoutPriority(1)
             if game.started {
                 Text(L.roundLabel(game.round)).font(.caption).opacity(0.8).padding(.leading, 6)
+                    .lineLimit(1)
+                    .fixedSize()
             }
             Spacer()
             iconButton("list.bullet", label: L.history) { showLog = true }
             iconButton("questionmark.circle", label: L.rulesTitle) { showRules = true }
+            iconButton("gearshape", label: L.ruleSet) { showOptions = true }
             iconButton("arrow.counterclockwise", label: L.newGame) { showSetup = true }
         }
     }
