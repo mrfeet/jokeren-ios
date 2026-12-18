@@ -124,6 +124,13 @@ struct Strings {
     var jokerSwapped: String { t("Joker geruild! Hij zit nu in je hand.", "Joker swapped! It's in your hand now.") }
     var doesNotFit: String { t("Die kaart(en) passen niet bij deze combinatie.",
                                "Those cards don't fit this combination.") }
+    var jokerSwappedMustPlace: String {
+        t("Joker geruild! Leg hem deze beurt weer op tafel.", "Joker swapped! Put it back on the table this turn.")
+    }
+    var mustPlaceSwappedJoker: String {
+        t("Leg eerst de geruilde joker weer op tafel, of draai de ruil terug.",
+          "First put the swapped joker back on the table, or undo the swap.")
+    }
     var addedToTable: String { t("Aangelegd.", "Added.") }
 
     // MARK: Verloop (log)
@@ -161,6 +168,10 @@ struct Strings {
     func swappedJoker(_ name: String, human: Bool) -> String {
         if nl { return "\(name) ruilt een joker in." }
         return human ? "You swap a joker." : "\(name) swaps a joker."
+    }
+    func putJokerBack(_ name: String, human: Bool) -> String {
+        if nl { return "\(name) legt de joker terug." }
+        return human ? "You put the joker back." : "\(name) puts the joker back."
     }
     func addedCards(_ name: String, _ cards: String, human: Bool) -> String {
         if nl { return "\(name) legt \(cards) aan." }
@@ -202,6 +213,7 @@ struct Strings {
     var takeBack: String { t("Terugnemen", "Take back") }
     var discard: String { t("Afleggen", "Discard") }
     var putDiscardBack: String { t("Aflegkaart terug", "Put card back") }
+    var undoSwap: String { t("Ruil terug", "Undo swap") }
     var sort: String { t("Sorteer", "Sort") }
     var bySuit: String { t("Op kleur", "By suit") }
     var byRank: String { t("Op waarde", "By rank") }
@@ -217,13 +229,19 @@ struct Strings {
     }
     var ruleSet: String { t("Regels", "Rules set") }
     var gameSection: String { t("Spel", "Game") }
+    var jokerToHand: String { t("Neem joker op hand", "Take joker into hand") }
+    var jokerToHandFooter: String {
+        t("Aan: een joker die je van tafel ruilt, mag je houden. Uit: je moet hem dezelfde beurt weer op tafel leggen.",
+          "On: a joker you swap from the table is yours to keep. Off: you must put it back on the table the same turn.")
+    }
     var appliesNextGame: String {
         t("Deze opties gelden vanaf het volgende spel.", "These options apply from the next game.")
     }
     /// Korte samenvatting onder de knop Regels bij Nieuw spel.
     func optionsSummary(_ setup: GameSetup) -> String {
         let end = setup.endScore == 0 ? oneRound : penaltyLimit(setup.endScore)
-        return [t("Uitkomen vanaf \(setup.minOpen)", "Go down from \(setup.minOpen)"), end].joined(separator: " · ")
+        let joker = setup.jokerToHand ? t("joker op hand", "joker into hand") : t("joker terug op tafel", "joker back on table")
+        return [t("Uitkomen vanaf \(setup.minOpen)", "Go down from \(setup.minOpen)"), end, joker].joined(separator: " · ")
     }
     var opponents: String { t("Tegenstanders", "Opponents") }
     var difficulty: String { t("Moeilijkheid", "Difficulty") }
@@ -290,14 +308,16 @@ struct Strings {
 
     // MARK: Spelregels
 
-    func rules(minOpen: Int) -> [(title: String, text: String)] {
-        nl ? [
+    func rules(minOpen: Int, jokerToHand: Bool = true) -> [(title: String, text: String)] {
+        let keepNL = jokerToHand ? "De joker neem je op hand." : "De joker moet je nog dezelfde beurt weer op tafel leggen."
+        let keepEN = jokerToHand ? "The joker goes into your hand." : "You must put the joker back on the table the same turn."
+        return nl ? [
             ("Kaarten", "Twee spellen van 52 kaarten plus 4 jokers (108 kaarten). Iedere speler krijgt 13 kaarten; één kaart gaat open op de aflegstapel."),
             ("Je beurt", "Pak de bovenste kaart van de stapel óf de bovenste aflegkaart. Een aflegkaart moet je in dezelfde beurt in een combinatie gebruiken. Daarna mag je kaarten uitleggen en tot slot leg je één kaart af."),
             ("Combinaties", "Een set: 3 of 4 kaarten van dezelfde waarde in verschillende kleuren. Een rij: minstens 3 opeenvolgende kaarten van dezelfde kleur. De aas telt laag (A-2-3) of hoog (V-H-A), niet rond."),
             ("Jokers", "Een joker vervangt elke kaart. Elke combinatie bevat minstens twee echte kaarten."),
             ("Uitkomen", "De eerste keer dat je uitlegt, moeten je combinaties samen minstens \(minOpen) punten waard zijn. Aas 11 (1 in A-2-3), plaatjes 10, overige de kaartwaarde, joker de waarde van de kaart die hij vervangt."),
-            ("Aanleggen en ruilen", "Ben je uitgekomen, dan mag je aanleggen bij alle combinaties op tafel, en een joker ruilen tegen de echte kaart die hij voorstelt: selecteer de kaart en tik op de joker."),
+            ("Aanleggen en ruilen", "Ben je uitgekomen, dan mag je aanleggen bij alle combinaties op tafel, en een joker ruilen tegen de echte kaart die hij voorstelt: selecteer de kaart en tik op de joker. \(keepNL)"),
             ("Punten", "Wie als eerste geen kaarten meer heeft, wint de ronde. De anderen krijgen strafpunten voor hun hand: joker 25, aas 11, plaatjes 10, overige de kaartwaarde. Wie aan het eind de minste strafpunten heeft, wint."),
         ] : [
             ("Cards", "Two decks of 52 cards plus 4 jokers (108 cards). Each player gets 13 cards; one card is turned face up on the discard pile."),
@@ -305,7 +325,7 @@ struct Strings {
             ("Combinations", "A set: 3 or 4 cards of the same rank in different suits. A run: at least 3 consecutive cards of the same suit. The ace counts low (A-2-3) or high (Q-K-A), but not around the corner."),
             ("Jokers", "A joker can replace any card. Every combination contains at least two real cards."),
             ("Going down", "The first time you lay down, your combinations together must be worth at least \(minOpen) points. Ace 11 (1 in A-2-3), face cards 10, other cards their number, a joker the value of the card it replaces."),
-            ("Adding and swapping", "Once you are down, you may add cards to any combination on the table, and swap a joker for the real card it stands for: select the card and tap the joker."),
+            ("Adding and swapping", "Once you are down, you may add cards to any combination on the table, and swap a joker for the real card it stands for: select the card and tap the joker. \(keepEN)"),
             ("Scoring", "The first player with no cards left wins the round. The others get penalty points for their hand: joker 25, ace 11, face cards 10, other cards their number. The player with the fewest penalty points at the end wins."),
         ]
     }

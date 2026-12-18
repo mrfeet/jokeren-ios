@@ -9,13 +9,14 @@ struct SetupView: View {
     @AppStorage(OptionKey.minOpen) private var minOpen = 30
     @AppStorage(OptionKey.endScore) private var endScore = 100
     @AppStorage(OptionKey.difficulty) private var difficulty = Difficulty.standard.rawValue
+    @AppStorage(OptionKey.jokerToHand) private var jokerToHand = true
     @AppStorage(OptionKey.displaySize) private var displaySize = DisplaySize.standard.rawValue
     @AppStorage(OptionKey.cardBack) private var cardBack = CardBackStyle.standard.rawValue
     @Environment(\.openURL) private var openURL
 
     private var setup: GameSetup {
         GameSetup(opponents: opponents, minOpen: minOpen, endScore: endScore,
-                  difficulty: Difficulty(rawValue: difficulty) ?? .standard)
+                  difficulty: Difficulty(rawValue: difficulty) ?? .standard, jokerToHand: jokerToHand)
     }
 
     var body: some View {
@@ -130,6 +131,7 @@ struct RoundResultView: View {
 
 struct RulesView: View {
     let minOpen: Int
+    var jokerToHand = true
     @Environment(\.dismiss) private var dismiss
 
     private struct Rule: Identifiable {
@@ -139,7 +141,7 @@ struct RulesView: View {
     }
 
     private var rules: [Rule] {
-        L.rules(minOpen: minOpen).map { Rule(title: $0.title, text: $0.text) }
+        L.rules(minOpen: minOpen, jokerToHand: jokerToHand).map { Rule(title: $0.title, text: $0.text) }
     }
 
     var body: some View {

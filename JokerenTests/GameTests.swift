@@ -304,3 +304,79 @@ struct GameTests {
         #expect(game.round == 1)
     }
 }
+
+/// De spelregel "Neem joker op hand".
+@MainActor
+@Suite("Joker op hand")
+struct JokerToHandTests {
+    private func swappedGame(jokerToHand: Bool) throws -> Game {
+        let table = meld("5H * 7H", id: 3)
+        let game = makeGame(hands: [cards("6H 2C 9S")], melds: [table], opened: [true], phase: .play)
+        game.jokerToHand = jokerToHand
+        let jokerSlot = try #require(game.melds[0].info.layout.first { $0.card.isJoker })
+        game.select("6H")
+        game.tapMeld(3, slot: jokerSlot)
+        #expect(game.players[0].hand.contains { $0.isJoker })
+        return game
+    }
+
+    @Test func ruleOnLetsYouKeepTheJoker() throws {
+        let game = try swappedGame(jokerToHand: true)
+        #expect(!game.swappedJokerPending)
+        game.select("2C")
+        game.humanDiscard()
+        #expect(game.discard.last?.rank == 2)
+        #expect(game.players[0].hand.contains { $0.isJoker })
+    }
+
+    @Test func ruleOffBlocksDiscardWhileJokerInHand() throws {
+        let game = try swappedGame(jokerToHand: false)
+        #expect(game.swappedJokerPending)
+        game.select("2C")
+        game.humanDiscard()
+        #expect(game.warning)
+        #expect(game.discard.isEmpty)
+        #expect(game.phase == .play)
+    }
+
+    @Test func ruleOffJokerBackOnTableThenDiscard() throws {
+        let game = try swappedGame(jokerToHand: false)
+        // De joker aanleggen bij dezelfde rij (als 8♥).
+        let joker = try #require(game.players[0].hand.first { $0.isJoker })
+        game.selected = [joker.id]
+        game.tapMeld(3, slot: nil)
+        #expect(!game.swappedJokerPending)
+        game.select("2C")
+        game.humanDiscard()
+        #expect(!game.warning)
+        #expect(game.discard.last?.rank == 2)
+    }
+
+    @Test func ruleOffUndoSwapRestoresTable() throws {
+        let game = try swappedGame(jokerToHand: false)
+        game.undoSwaps()
+        #expect(!game.swappedJokerPending)
+        #expect(!game.players[0].hand.contains { $0.isJoker })
+        #expect(game.players[0].hand.contains { $0.rank == 6 && $0.suit == .hearts })
+        #expect(game.melds[0].cards.contains { $0.isJoker })
+        game.select("2C")
+        game.humanDiscard()
+        #expect(game.discard.last?.rank == 2)
+    }
+
+    @Test func computerPutsSwappedJokerBackWhenRuleOff() async {
+        let game = makeGame(
+            hands: [cards("2C"), cards("6H 2S 9D BC", from: 50)],
+            stock: cards("4S", from: 100),
+            discard: cards("3C", from: 110),
+            melds: [meld("5H * 7H", id: 1)],
+            opened: [false, true]
+        )
+        game.jokerToHand = false
+        game.current = 1
+        await game.aiTurn(1)
+        #expect(!game.players[1].hand.contains { $0.isJoker }, "de joker ligt weer op tafel")
+        #expect(game.melds.contains { $0.cards.contains { $0.isJoker } })
+        #expect(!game.discard.contains { $0.isJoker })
+    }
+}

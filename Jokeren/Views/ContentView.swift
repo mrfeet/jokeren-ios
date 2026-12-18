@@ -52,7 +52,8 @@ struct ContentView: View {
         .sheet(isPresented: $showSetup) {
             SetupView { setup in
                 game.newGame(opponents: setup.opponents, minOpen: setup.minOpen,
-                             endScore: setup.endScore, difficulty: setup.difficulty)
+                             endScore: setup.endScore, difficulty: setup.difficulty,
+                             jokerToHand: setup.jokerToHand)
                 showSetup = false
             }
             .interactiveDismissDisabled(!game.started)
@@ -68,7 +69,7 @@ struct ContentView: View {
             }
             .interactiveDismissDisabled()
         }
-        .sheet(isPresented: $showRules) { RulesView(minOpen: game.minOpen) }
+        .sheet(isPresented: $showRules) { RulesView(minOpen: game.minOpen, jokerToHand: game.jokerToHand) }
         .sheet(isPresented: $showLog) { LogView(entries: game.log) }
         .sheet(isPresented: $showOptions) { GameOptionsView(gameInProgress: game.started) }
         .dynamicTypeSize(displaySize.typeSize(system: systemTypeSize))
@@ -259,6 +260,9 @@ struct ContentView: View {
                         .disabled(!game.canPlay || game.selected.count != 1)
                     if game.canPlay && game.tookCardPending {
                         Button(L.putDiscardBack) { game.undoTake() }.buttonStyle(PillButton())
+                    }
+                    if game.canPlay && game.swappedJokerPending {
+                        Button(L.undoSwap) { game.undoSwaps() }.buttonStyle(PillButton())
                     }
                     Menu {
                         Button(L.bySuit) { game.sortHand(bySuit: true) }

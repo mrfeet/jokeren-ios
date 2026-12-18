@@ -15,6 +15,7 @@ enum OptionKey {
     static let opponents = "opponents"
     static let minOpen = "minOpen"
     static let endScore = "endScore"
+    static let jokerToHand = "jokerToHand"
     static let difficulty = Difficulty.settingKey
     static let displaySize = DisplaySize.settingKey
     static let cardBack = CardBackStyle.settingKey
@@ -26,12 +27,14 @@ struct GameSetup: Equatable {
     var minOpen = 30
     var endScore = 100
     var difficulty = Difficulty.standard
+    var jokerToHand = true
 
     static func load(_ defaults: UserDefaults = .standard) -> GameSetup {
         var setup = GameSetup()
         if let n = defaults.object(forKey: OptionKey.opponents) as? Int { setup.opponents = n }
         if let n = defaults.object(forKey: OptionKey.minOpen) as? Int { setup.minOpen = n }
         if let n = defaults.object(forKey: OptionKey.endScore) as? Int { setup.endScore = n }
+        if let b = defaults.object(forKey: OptionKey.jokerToHand) as? Bool { setup.jokerToHand = b }
         if let n = defaults.object(forKey: OptionKey.difficulty) as? Int {
             setup.difficulty = Difficulty(rawValue: n) ?? .standard
         }
@@ -47,6 +50,7 @@ struct GameOptionsForm: View {
 
     @AppStorage(OptionKey.minOpen) private var minOpen = 30
     @AppStorage(OptionKey.endScore) private var endScore = 100
+    @AppStorage(OptionKey.jokerToHand) private var jokerToHand = true
 
     var body: some View {
         // Spel: geldt vanaf het volgende spel.
@@ -59,10 +63,14 @@ struct GameOptionsForm: View {
                 Text(L.penaltyLimit(200)).tag(200)
                 Text(L.oneRound).tag(0)
             }
+            Toggle(L.jokerToHand, isOn: $jokerToHand)
         } header: {
             Text(L.gameSection)
         } footer: {
-            if gameInProgress { Text(L.appliesNextGame) }
+            VStack(alignment: .leading, spacing: 6) {
+                Text(L.jokerToHandFooter)
+                if gameInProgress { Text(L.appliesNextGame) }
+            }
         }
     }
 }
