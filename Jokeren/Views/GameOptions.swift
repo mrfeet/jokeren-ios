@@ -1,15 +1,14 @@
 import SwiftUI
-import UIKit
 
-// MARK: - Spelopties
+// MARK: - Regels
 //
-// De spelopties staan op het scherm Regels, bereikbaar via de tandwielknop in de spelbalk
-// en via Nieuw spel. Aantal tegenstanders en moeilijkheid staan los op Nieuw spel. Een nieuwe optie toevoegen:
-//   1. Geef hem een sleutel in `OptionKey` en een standaardwaarde.
-//   2. Voeg in `GameOptionsForm` een regel toe aan de passende sectie (of een nieuwe sectie).
+// De spelregels (uitkomen vanaf, einde van het spel) staan op het scherm Regels, bereikbaar via
+// de tandwielknop in de spelbalk en via Nieuw spel. Tegenstanders, moeilijkheid, weergave,
+// achterkant en taal staan los op Nieuw spel. Een nieuwe spelregel toevoegen:
+//   1. Geef hem een sleutel in `OptionKey` en een standaardwaarde (ook in `GameSetup` als het spel hem nodig heeft).
+//   2. Voeg in `GameOptionsForm` een regel toe aan de sectie Spel (of een nieuwe sectie).
 //   3. Zet de teksten in Strings.swift.
-// Opties voor het spelverloop gaan in de sectie Spel en gelden vanaf het volgende spel;
-// opties voor het uiterlijk gaan in Weergave en gelden meteen.
+// Regels gelden vanaf het volgende spel.
 
 /// Sleutels in UserDefaults van alle spelopties.
 enum OptionKey {
@@ -40,7 +39,7 @@ struct GameSetup: Equatable {
     }
 }
 
-/// De spelopties (Regels) als secties van een `Form`. Wordt gebruikt in het scherm Regels
+/// De spelregels als secties van een `Form`. Wordt gebruikt in het scherm Regels
 /// en als pagina onder Nieuw spel.
 struct GameOptionsForm: View {
     /// Midden in een spel: dan staat bij de spelregels dat ze pas bij het volgende spel gelden.
@@ -48,9 +47,6 @@ struct GameOptionsForm: View {
 
     @AppStorage(OptionKey.minOpen) private var minOpen = 30
     @AppStorage(OptionKey.endScore) private var endScore = 100
-    @AppStorage(OptionKey.displaySize) private var displaySize = DisplaySize.standard.rawValue
-    @AppStorage(OptionKey.cardBack) private var cardBack = CardBackStyle.standard.rawValue
-    @Environment(\.openURL) private var openURL
 
     var body: some View {
         // Spel: geldt vanaf het volgende spel.
@@ -67,28 +63,6 @@ struct GameOptionsForm: View {
             Text(L.gameSection)
         } footer: {
             if gameInProgress { Text(L.appliesNextGame) }
-        }
-
-        // Weergave: geldt meteen.
-        Section {
-            Picker(L.displaySize, selection: $displaySize) {
-                ForEach(DisplaySize.allCases) { Text(L.displaySizeName($0)).tag($0.rawValue) }
-            }
-            .pickerStyle(.segmented)
-        } header: {
-            Text(L.display)
-        } footer: {
-            Text(L.displaySizeFooter)
-        }
-
-        Section(L.cardBack) {
-            CardBackPicker(selection: $cardBack)
-        }
-
-        Section(L.languageSetting) {
-            Button(L.changeLanguageInSettings) {
-                if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
-            }
         }
     }
 }

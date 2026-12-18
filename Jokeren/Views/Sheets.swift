@@ -1,13 +1,17 @@
 import SwiftUI
+import UIKit
 
 struct SetupView: View {
     var onStart: (GameSetup) -> Void
 
-    // Tegenstanders en moeilijkheid kies je hier; de overige opties staan in `GameOptionsForm` (Regels).
+    // De spelregels zelf staan in `GameOptionsForm` (Regels); hier alleen voor de samenvatting.
     @AppStorage(OptionKey.opponents) private var opponents = 2
     @AppStorage(OptionKey.minOpen) private var minOpen = 30
     @AppStorage(OptionKey.endScore) private var endScore = 100
     @AppStorage(OptionKey.difficulty) private var difficulty = Difficulty.standard.rawValue
+    @AppStorage(OptionKey.displaySize) private var displaySize = DisplaySize.standard.rawValue
+    @AppStorage(OptionKey.cardBack) private var cardBack = CardBackStyle.standard.rawValue
+    @Environment(\.openURL) private var openURL
 
     private var setup: GameSetup {
         GameSetup(opponents: opponents, minOpen: minOpen, endScore: endScore,
@@ -37,6 +41,26 @@ struct SetupView: View {
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                         }
+                    }
+                }
+                Section {
+                    Picker(L.displaySize, selection: $displaySize) {
+                        ForEach(DisplaySize.allCases) { Text(L.displaySizeName($0)).tag($0.rawValue) }
+                    }
+                    .pickerStyle(.segmented)
+                } header: {
+                    Text(L.display)
+                } footer: {
+                    Text(L.displaySizeFooter)
+                }
+
+                Section(L.cardBack) {
+                    CardBackPicker(selection: $cardBack)
+                }
+
+                Section(L.languageSetting) {
+                    Button(L.changeLanguageInSettings) {
+                        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                     }
                 }
                 Section {

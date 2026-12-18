@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Hoe groot kaarten en teksten in beeld staan. Te kiezen bij Regels → Weergave.
+/// Hoe groot kaarten en teksten in beeld staan. Te kiezen bij Nieuw spel → Weergave.
 enum DisplaySize: Int, CaseIterable, Identifiable {
     case normal, large, extraLarge
 
