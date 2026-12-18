@@ -218,7 +218,7 @@ private struct SeededRandom {
     }
 }
 
-/// De keuze van de achterkant bij Nieuw spel.
+/// De keuze van de achterkant bij Spelopties.
 struct CardBackPicker: View {
     @Binding var selection: String
     private let width: CGFloat = 44

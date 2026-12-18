@@ -215,7 +215,19 @@ struct Strings {
         t("Speel Jokeren tegen de computer. Leg sets en rijen, gebruik de jokers slim en probeer als eerste al je kaarten kwijt te raken.",
           "Play Jokeren against the computer. Lay down sets and runs, use the jokers wisely and try to be the first to get rid of all your cards.")
     }
-    var settings: String { t("Instellingen", "Settings") }
+    var gameOptions: String { t("Spelopties", "Game options") }
+    var gameSection: String { t("Spel", "Game") }
+    var appliesNextGame: String {
+        t("Deze opties gelden vanaf het volgende spel.", "These options apply from the next game.")
+    }
+    /// Korte samenvatting onder de knop Spelopties bij Nieuw spel.
+    func optionsSummary(_ setup: GameSetup) -> String {
+        let opponents = setup.opponents == 1 ? t("1 tegenstander", "1 opponent")
+                                             : t("\(setup.opponents) tegenstanders", "\(setup.opponents) opponents")
+        let end = setup.endScore == 0 ? oneRound : penaltyLimit(setup.endScore)
+        return [opponents, difficultyName(setup.difficulty), t("uitkomen vanaf \(setup.minOpen)", "go down from \(setup.minOpen)"), end]
+            .joined(separator: " · ")
+    }
     var opponents: String { t("Tegenstanders", "Opponents") }
     var difficulty: String { t("Moeilijkheid", "Difficulty") }
     func difficultyName(_ level: Difficulty) -> String {
