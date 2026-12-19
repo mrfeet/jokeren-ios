@@ -10,13 +10,15 @@ struct SetupView: View {
     @AppStorage(OptionKey.endScore) private var endScore = 100
     @AppStorage(OptionKey.difficulty) private var difficulty = Difficulty.standard.rawValue
     @AppStorage(OptionKey.jokerToHand) private var jokerToHand = true
+    @AppStorage(OptionKey.exactSetSwap) private var exactSetSwap = false
     @AppStorage(OptionKey.displaySize) private var displaySize = DisplaySize.standard.rawValue
     @AppStorage(OptionKey.cardBack) private var cardBack = CardBackStyle.standard.rawValue
     @Environment(\.openURL) private var openURL
 
     private var setup: GameSetup {
         GameSetup(opponents: opponents, minOpen: minOpen, endScore: endScore,
-                  difficulty: Difficulty(rawValue: difficulty) ?? .standard, jokerToHand: jokerToHand)
+                  difficulty: Difficulty(rawValue: difficulty) ?? .standard, jokerToHand: jokerToHand,
+                  exactSetSwap: exactSetSwap)
     }
 
     var body: some View {
@@ -132,6 +134,7 @@ struct RoundResultView: View {
 struct RulesView: View {
     let minOpen: Int
     var jokerToHand = true
+    var exactSetSwap = false
     @Environment(\.dismiss) private var dismiss
 
     private struct Rule: Identifiable {
@@ -141,7 +144,7 @@ struct RulesView: View {
     }
 
     private var rules: [Rule] {
-        L.rules(minOpen: minOpen, jokerToHand: jokerToHand).map { Rule(title: $0.title, text: $0.text) }
+        L.rules(minOpen: minOpen, jokerToHand: jokerToHand, exactSetSwap: exactSetSwap).map { Rule(title: $0.title, text: $0.text) }
     }
 
     var body: some View {
@@ -172,5 +175,74 @@ struct LogView: View {
             .toolbar { Button(L.done) { dismiss() } }
         }
         .presentationDetents([.medium, .large])
+    }
+}
+
+/// Kiezen welke kaart de joker voorstelt: elke mogelijkheid staat er als complete combinatie,
+/// met de joker als de kaart die hij dan is (paars omrand).
+struct JokerChoiceView: View {
+    let choice: JokerChoice
+    var cardWidth: CGFloat = 46
+    var onChoose: (MeldInfo) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 12) {
+                    ForEach(choice.options.indices, id: \.self) { i in
+                        let info = choice.options[i]
+                        Button { onChoose(info) } label: { JokerOptionRow(info: info, cardWidth: cardWidth) }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(L.jokerOption(info.jokerMeanings.map(\.name), value: info.value))
+                    }
+                }
+                .padding()
+            }
+            .background(LinearGradient(colors: [.felt, .feltDark], startPoint: .top, endPoint: .bottom).ignoresSafeArea())
+            .navigationTitle(L.chooseJokersTitle(choice.options.first?.jokerMeanings.count ?? 1))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { Button(L.cancel) { dismiss() } }
+        }
+        .presentationDetents([.medium, .large])
+    }
+}
+
+/// Eén mogelijkheid in de jokerkeuze: de combinatie zoals hij dan ligt, en de punten.
+struct JokerOptionRow: View {
+    let info: MeldInfo
+    var cardWidth: CGFloat = 46
+
+    var body: some View {
+        HStack(spacing: 12) {
+            // Lange rijen schuiven in elkaar, zodat ze op het scherm passen.
+            HStack(spacing: info.layout.count > 5 ? -cardWidth * 0.45 : 4) {
+                ForEach(info.layout, id: \.card.id) { slot in
+                    if slot.card.isJoker {
+                        CardView(card: Card(id: -1, suit: slot.suit, rank: slot.rank), width: cardWidth)
+                            .overlay(RoundedRectangle(cornerRadius: cardWidth * 0.13)
+                                .stroke(Color.jokerPurple, lineWidth: 3))
+                            .overlay(alignment: .bottom) {
+                                Text(L.jokerLabel)
+                                    .font(.system(size: cardWidth * 0.16, weight: .heavy))
+                                    .foregroundStyle(.white)
+                                    .padding(.horizontal, 3)
+                                    .background(Color.jokerPurple, in: RoundedRectangle(cornerRadius: 3))
+                                    .offset(y: cardWidth * 0.12)
+                            }
+                    } else {
+                        CardView(card: slot.card, width: cardWidth)
+                    }
+                }
+            }
+            .padding(.vertical, cardWidth * 0.15)
+            Spacer(minLength: 0)
+            Text(L.pointsShort(info.value))
+                .font(.headline)
+                .foregroundStyle(Color.gold)
+        }
+        .padding(10)
+        .background(Color.black.opacity(0.2), in: RoundedRectangle(cornerRadius: 12))
+        .contentShape(Rectangle())
     }
 }

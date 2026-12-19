@@ -154,3 +154,104 @@ func analyze(_ cards: [Card]) -> MeldInfo? {
     }
     return best
 }
+
+/// Alle geldige manieren om de kaarten als combinatie te leggen: één per mogelijke betekenis van de jokers.
+/// Bijvoorbeeld ♦A ♠A + joker: de joker is ♥A of ♣A; 6 7 + joker: de joker is 5 of 8.
+/// Geordend van lage naar hoge jokerwaarde; zonder jokers is er hoogstens één mogelijkheid.
+func analyzeAll(_ cards: [Card]) -> [MeldInfo] {
+    guard analyze(cards) != nil else { return [] }
+    let naturals = cards.filter { !$0.isJoker }
+    let jokers = cards.filter { $0.isJoker }
+    var options: [MeldInfo] = []
+
+    if naturals.allSatisfy({ $0.rank == naturals[0].rank }) {
+        // Set: de jokers nemen elk een van de ontbrekende kleuren.
+        let rank = naturals[0].rank
+        let suits = Set(naturals.compactMap(\.suit))
+        let missing = Suit.allCases.filter { !suits.contains($0) }
+        let base = naturals
+            .sorted { ($0.suit?.rawValue ?? 0) < ($1.suit?.rawValue ?? 0) }
+            .map { Slot(card: $0, rank: rank, suit: $0.suit!) }
+        let each = rank == 1 ? 11 : meldValue(ofRank: rank)
+        for chosen in combinations(of: missing, size: jokers.count) {
+            let layout = base + zip(jokers, chosen).map { Slot(card: $0, rank: rank, suit: $1) }
+            options.append(MeldInfo(type: .set, layout: layout, value: each * cards.count))
+        }
+    } else if let suit = naturals[0].suit {
+        // Rij: elk venster van opeenvolgende rangen dat alle echte kaarten bevat.
+        let hasAce = naturals.contains { $0.rank == 1 }
+        let n = cards.count
+        for aceHigh in (hasAce ? [false, true] : [false]) {
+            let ranks = naturals.map { $0.rank == 1 && aceHigh ? 14 : $0.rank }
+            guard Set(ranks).count == ranks.count else { continue }
+            var low = 1, high = 14
+            if hasAce { if aceHigh { low = 2 } else { high = 13 } }
+            let lo = ranks.min()!, hi = ranks.max()!
+            guard hi - lo + 1 <= n else { continue }
+            var byRank: [Int: Card] = [:]
+            for (i, card) in naturals.enumerated() { byRank[ranks[i]] = card }
+            for start in max(low, hi - n + 1)...lo where start + n - 1 <= high {
+                var jokerQueue = jokers[...]
+                var layout: [Slot] = []
+                var value = 0
+                for r in start..<(start + n) {
+                    guard let card = byRank[r] ?? jokerQueue.popFirst() else { break }
+                    layout.append(Slot(card: card, rank: r, suit: suit))
+                    value += meldValue(ofRank: r)
+                }
+                if layout.count == n { options.append(MeldInfo(type: .run, layout: layout, value: value)) }
+            }
+        }
+    }
+
+    // Dubbele mogelijkheden (zelfde kaarten voor de jokers) maar één keer.
+    var seen: Set<[JokerMeaning]> = []
+    return options
+        .filter { seen.insert($0.jokerMeanings).inserted }
+        .sorted { $0.jokerMeanings.lexicographicallyPrecedes($1.jokerMeanings) }
+}
+
+/// De kaart die een joker in een combinatie voorstelt.
+struct JokerMeaning: Hashable, Comparable {
+    let rank: Int
+    let suit: Suit
+
+    static func < (a: JokerMeaning, b: JokerMeaning) -> Bool {
+        (a.rank, a.suit.rawValue) < (b.rank, b.suit.rawValue)
+    }
+
+    var name: String { rankLabel(rank) + suit.symbol }
+}
+
+extension MeldInfo {
+    /// Welke kaarten de jokers voorstellen, gesorteerd.
+    var jokerMeanings: [JokerMeaning] {
+        layout.filter(\.card.isJoker).map { JokerMeaning(rank: $0.rank, suit: $0.suit) }.sorted()
+    }
+}
+
+/// Analyseert de kaarten opnieuw (bijvoorbeeld na aanleggen) en laat de jokers die al in de
+/// combinatie lagen zo veel mogelijk dezelfde kaart voorstellen als in `previous`.
+func analyze(_ cards: [Card], keeping previous: MeldInfo) -> MeldInfo? {
+    let kept = keptOptions(analyzeAll(cards), previous: previous)
+    return kept.max { $0.value < $1.value } ?? analyze(cards)
+}
+
+/// De mogelijkheden waarin elke joker uit `previous` nog dezelfde kaart voorstelt.
+func keptOptions(_ options: [MeldInfo], previous: MeldInfo) -> [MeldInfo] {
+    let old = Dictionary(previous.layout.filter(\.card.isJoker).map { ($0.card.id, $0) },
+                         uniquingKeysWith: { a, _ in a })
+    return options.filter { option in
+        option.layout.allSatisfy { slot in
+            guard let was = old[slot.card.id] else { return true }
+            return was.rank == slot.rank && was.suit == slot.suit
+        }
+    }
+}
+
+private func combinations<T>(of items: [T], size: Int) -> [[T]] {
+    if size == 0 { return [[]] }
+    guard items.count >= size else { return [] }
+    let head = items[0], tail = Array(items.dropFirst())
+    return combinations(of: tail, size: size - 1).map { [head] + $0 } + combinations(of: tail, size: size)
+}

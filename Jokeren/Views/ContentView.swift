@@ -53,7 +53,7 @@ struct ContentView: View {
             SetupView { setup in
                 game.newGame(opponents: setup.opponents, minOpen: setup.minOpen,
                              endScore: setup.endScore, difficulty: setup.difficulty,
-                             jokerToHand: setup.jokerToHand)
+                             jokerToHand: setup.jokerToHand, exactSetSwap: setup.exactSetSwap)
                 showSetup = false
             }
             .interactiveDismissDisabled(!game.started)
@@ -69,9 +69,15 @@ struct ContentView: View {
             }
             .interactiveDismissDisabled()
         }
-        .sheet(isPresented: $showRules) { RulesView(minOpen: game.minOpen, jokerToHand: game.jokerToHand) }
+        .sheet(isPresented: $showRules) { RulesView(minOpen: game.minOpen, jokerToHand: game.jokerToHand,
+                                                    exactSetSwap: game.exactSetSwap) }
         .sheet(isPresented: $showLog) { LogView(entries: game.log) }
         .sheet(isPresented: $showOptions) { GameOptionsView(gameInProgress: game.started) }
+        .sheet(item: $game.jokerChoice) { choice in
+            JokerChoiceView(choice: choice, cardWidth: cardWidth) { info in
+                game.resolveJokerChoice(choice, with: info)
+            }
+        }
         .dynamicTypeSize(displaySize.typeSize(system: systemTypeSize))
     }
 
@@ -224,10 +230,8 @@ struct ContentView: View {
                     HStack(spacing: 8) {
                         // Itereer over de combinaties zelf, niet over indexen: als de lijst leegloopt
                         // (uitkomen of terugnemen) mag SwiftUI geen verouderde index meer gebruiken.
-                        ForEach(game.staged, id: \.first?.id) { cards in
-                            if let info = analyze(cards) {
-                                MeldView(title: L.stagedTitle(info.value), info: info, cardWidth: cardWidth * 0.7)
-                            }
+                        ForEach(game.stagedInfo, id: \.layout.first?.card.id) { info in
+                            MeldView(title: L.stagedTitle(info.value), info: info, cardWidth: cardWidth * 0.7)
                         }
                         Text(L.stagedTotal(game.stagedTotal, game.minOpen)).bold()
                     }
