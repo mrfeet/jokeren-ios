@@ -83,6 +83,8 @@ struct SetupView: View {
 struct RoundResultView: View {
     let result: RoundResult
     var onContinue: () -> Void
+    /// Alleen aan het eind van het spel: terug naar het overzicht van spellen.
+    var onShowGames: (() -> Void)? = nil
 
     private var headline: String {
         guard let name = result.winnerName else { return L.outOfCards }
@@ -120,8 +122,13 @@ struct RoundResultView: View {
                 Text(championLine).font(.title2.bold()).foregroundStyle(Color.gold)
             }
 
-            Button(result.gameOver ? L.newGame : L.nextRound, action: onContinue)
-                .buttonStyle(PillButton(primary: true))
+            HStack(spacing: 10) {
+                if let onShowGames {
+                    Button(L.backToGames, action: onShowGames).buttonStyle(PillButton())
+                }
+                Button(result.gameOver ? L.newGame : L.nextRound, action: onContinue)
+                    .buttonStyle(PillButton(primary: true))
+            }
         }
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

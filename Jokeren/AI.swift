@@ -82,7 +82,7 @@ func findMelds(in hand: [Card]) -> [Candidate] {
 // MARK: - Moeilijkheidsgraad
 
 /// Hoe sterk de computertegenstanders spelen.
-enum Difficulty: Int, CaseIterable, Identifiable {
+enum Difficulty: Int, CaseIterable, Identifiable, Codable {
     /// Pakt nooit van de aflegstapel, legt een willekeurige kaart af, ruilt geen jokers
     /// en legt per beurt hooguit één kaart aan.
     case easy

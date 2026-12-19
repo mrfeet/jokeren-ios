@@ -31,6 +31,9 @@ enum Language: Hashable {
         }
     }
 
+    /// Voor datums en tijden in de taal van de app.
+    var locale: Locale { Locale(identifier: self == .dutch ? "nl_NL" : "en_US") }
+
     /// Nederlands als de eerste voorkeurstaal Nederlands is (`nl`, `nl-NL`, `nl-BE`, ...), anders Engels.
     static func fromPreferredLanguages(_ languages: [String]) -> Language {
         guard let first = languages.first?.lowercased() else { return .english }
@@ -236,6 +239,35 @@ struct Strings {
     var done: String { t("Klaar", "Done") }
     var languageSetting: String { t("Taal", "Language") }
     var changeLanguageInSettings: String { t("Taal wijzigen in Instellingen", "Change language in Settings") }
+
+    // MARK: Overzicht van spellen
+
+    var gamesTitle: String { t("Spellen", "Games") }
+    var runningGames: String { t("Lopende spellen", "Games in progress") }
+    var finishedGames: String { t("Afgelopen spellen", "Finished games") }
+    var noGamesYet: String {
+        t("Je hebt nog geen spellen. Begin een nieuw spel tegen de computer.",
+          "You don't have any games yet. Start a new game against the computer.")
+    }
+    var yourTurn: String { t("Jij bent aan de beurt", "Your turn") }
+    func waitingFor(_ name: String) -> String { t("\(name) is aan de beurt", "\(name)'s turn") }
+    var youWon: String { t("Gewonnen", "Won") }
+    var youLost: String { t("Verloren", "Lost") }
+    /// "Tegen Anna en Bram" / "Against Anna and Bram".
+    func against(_ names: [String]) -> String {
+        let and = t(" en ", " and ")
+        let list = names.count <= 1 ? (names.first ?? "")
+            : names.dropLast().joined(separator: ", ") + and + names.last!
+        return t("Tegen \(list)", "Against \(list)")
+    }
+    func startedOn(_ date: String) -> String { t("begonnen \(date)", "started \(date)") }
+    var delete: String { t("Verwijder", "Delete") }
+    var backToGames: String { t("Naar overzicht", "All games") }
+    var finalStandings: String { t("Eindstand", "Final standings") }
+    var penaltyPointsHeader: String { t("Strafpunten", "Penalty points") }
+    var finishedGameFooter: String {
+        t("Dit spel is afgelopen en kan niet verder gespeeld worden.", "This game is over and can't be continued.")
+    }
 
     // MARK: Nieuw spel
 

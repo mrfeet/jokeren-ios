@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-struct Player: Identifiable {
+struct Player: Identifiable, Codable {
     let id: Int
     /// Naam in de huidige taal ("Jij" / "You" voor speler 0), zodat een taalwissel direct zichtbaar is.
     var name: String { L.playerNames[id] }
@@ -13,10 +13,10 @@ struct Player: Identifiable {
     var score = 0
 }
 
-enum Phase { case draw, play, roundOver }
+enum Phase: String, Codable { case draw, play, roundOver }
 
 /// Een joker die deze beurt van tafel is geruild tegen een echte kaart.
-struct JokerSwap: Equatable {
+struct JokerSwap: Equatable, Codable {
     let meldID: Int
     let jokerID: Int
     let cardID: Int
@@ -38,14 +38,14 @@ struct JokerChoice: Identifiable {
     let options: [MeldInfo]
 }
 
-struct RoundResult: Identifiable {
-    struct Row: Identifiable {
+struct RoundResult: Identifiable, Codable {
+    struct Row: Identifiable, Codable {
         let id: Int
         let name: String
         let points: Int
         let total: Int
     }
-    let id = UUID()
+    var id = UUID()
     let winnerName: String?
     let humanWon: Bool
     let rows: [Row]
@@ -59,6 +59,15 @@ struct RoundResult: Identifiable {
 @Observable
 final class Game {
     static var names: [String] { L.playerNames }
+
+    /// Vast kenmerk van dit spel in het overzicht (en in de bestandsnaam waaronder het bewaard wordt).
+    let id: UUID
+    /// Wanneer het spel begon.
+    var createdAt = Date()
+    /// Wanneer er voor het laatst iets gebeurde (voor de volgorde in het overzicht).
+    var updatedAt = Date()
+    /// Het spel is uit: de eindstand is bereikt. Een afgelopen spel speel je niet verder.
+    var finished = false
 
     var players: [Player] = []
     var stock: [Card] = []
@@ -102,6 +111,15 @@ final class Game {
     @ObservationIgnored var rng = SeededGenerator(seed: UInt64.random(in: .min ... .max))
     /// Vermenigvuldiger voor de denkpauzes van de computer. 0 = geen pauze (voor tests).
     @ObservationIgnored var aiPauseScale: Double = 1
+    /// Wordt aangeroepen als het spel in een rustige toestand is die bewaard kan worden:
+    /// aan het begin van elke beurt, na elke actie van jou en aan het eind van een ronde.
+    /// Midden in een beurt van de computer wordt nooit bewaard, zodat die beurt na het laden
+    /// gewoon opnieuw begint.
+    @ObservationIgnored var onSave: ((Game) -> Void)?
+
+    init(id: UUID = UUID()) {
+        self.id = id
+    }
 
     // MARK: - Afgeleide waarden
 
@@ -131,6 +149,8 @@ final class Game {
         dealer = Int.random(in: 0...opponents, using: &rng)
         round = 0
         log = []
+        finished = false
+        createdAt = Date()
         started = true
         newRound()
     }
@@ -169,10 +189,42 @@ final class Game {
         let player = players[current]
         if player.isHuman {
             say(player.opened ? L.drawEitherPile : L.drawToOpen(minOpen))
+            save()
         } else {
+            save()
             let index = current
             aiTask = Task { await self.aiTurn(index) }
         }
+    }
+
+    /// Bewaart het spel (via `onSave`) als het in een rustige toestand is.
+    private func save() {
+        updatedAt = Date()
+        onSave?(self)
+    }
+
+    /// Het spel staat stil tot jij iets doet: het is jouw beurt of de ronde is voorbij.
+    /// Alleen dan is de huidige toestand veilig te bewaren.
+    var isStable: Bool { !started || current == 0 || phase == .roundOver }
+
+    /// Bewaart het spel als dat veilig kan, bijvoorbeeld als de app naar de achtergrond gaat.
+    func saveIfStable() {
+        guard isStable else { return }
+        onSave?(self)
+    }
+
+    /// Stopt een lopende beurt van de computer (als het spel uit het overzicht verdwijnt).
+    func stop() {
+        aiTask?.cancel()
+        aiTask = nil
+    }
+
+    /// Na het laden: is de computer aan de beurt, dan begint die zijn beurt (opnieuw).
+    func resume() {
+        guard started, !finished, phase != .roundOver, aiTask == nil,
+              players.indices.contains(current), !players[current].isHuman else { return }
+        let index = current
+        aiTask = Task { await self.aiTurn(index) }
     }
 
     private func nextTurn() {
@@ -285,6 +337,7 @@ final class Game {
             addLog(L.wentOutAndWon(players[winner].name, round: round, human: players[winner].isHuman))
         }
         let over = endScore == 0 || players.contains { $0.score >= endScore }
+        finished = over
         let lowest = players.map(\.score).min() ?? 0
         roundResult = RoundResult(
             winnerName: winner.map { players[$0].name },
@@ -294,6 +347,7 @@ final class Game {
             champions: over ? players.filter { $0.score == lowest }.map(\.name) : [],
             humanSoleChampion: over && players.filter { $0.score == lowest }.map(\.id) == [0]
         )
+        save()
     }
 
     // MARK: - Jouw acties
@@ -333,6 +387,7 @@ final class Game {
         newID = card.id
         phase = .play
         selected = []
+        save()
     }
 
     func humanMeld() {
@@ -367,6 +422,7 @@ final class Game {
             let total = stagedTotal
             say(total >= minOpen ? L.stagedEnough(total) : L.stagedProgress(total, minOpen))
         }
+        save()
     }
 
     func humanOpen() {
@@ -385,7 +441,7 @@ final class Game {
         players[0].opened = true
         addLog(L.wentDown(L.you, total, human: true))
         say(L.openedMessage)
-        _ = checkOut(0)
+        if !checkOut(0) { save() }
     }
 
     func unstage() {
@@ -431,6 +487,7 @@ final class Game {
         selected = []
         addLog(L.youPutBack)
         say(L.drawACard)
+        save()
     }
 
     /// Zonder de regel "Neem joker op hand": leg de geruilde jokers terug en neem de echte kaarten weer op hand.
@@ -442,6 +499,7 @@ final class Game {
         selected = []
         addLog(L.putJokerBack(L.you, human: true))
         say(L.playOrDiscard)
+        save()
     }
 
     /// Tik op een combinatie op tafel: aanleggen, of een joker ruilen als je op de joker tikt.
@@ -461,6 +519,7 @@ final class Game {
             selected = [slot.card.id]
             addLog(L.swappedJoker(L.you, human: true))
             say(jokerToHand ? L.jokerSwapped : L.jokerSwappedMustPlace)
+            save()
             return
         }
         let all = analyzeAll(melds[mi].cards + cards)
@@ -485,6 +544,7 @@ final class Game {
         selected = []
         if checkOut(0) { return }
         say(L.addedToTable)
+        save()
     }
 
     /// De speler heeft gekozen welke kaart de joker voorstelt: leg de combinatie of leg aan.
@@ -668,5 +728,83 @@ final class Game {
             if score < bestScore { bestScore = score; best = c }
         }
         return best
+    }
+}
+
+// MARK: - Bewaren en laden
+
+extension Game {
+    /// Alles wat nodig is om een spel te bewaren en later verder te spelen.
+    /// Een openstaande jokerkeuze en je selectie horen er niet bij: die kies je na het laden opnieuw.
+    struct Snapshot: Codable {
+        /// Versie van het formaat, voor als er later velden bijkomen.
+        var version = 1
+        var id: UUID
+        var createdAt: Date
+        var updatedAt: Date
+        var finished: Bool
+        var players: [Player]
+        var stock: [Card]
+        var discard: [Card]
+        var melds: [Meld]
+        var staged: [[Card]]
+        var stagedInfo: [MeldInfo]
+        var current: Int
+        var phase: Phase
+        var tookID: Int?
+        var newID: Int?
+        var message: String
+        var warning: Bool
+        var log: [String]
+        var round: Int
+        var minOpen: Int
+        var endScore: Int
+        var jokerToHand: Bool
+        var exactSetSwap: Bool
+        var swaps: [JokerSwap]
+        var roundResult: RoundResult?
+        var started: Bool
+        var dealer: Int
+        var meldCounter: Int
+    }
+
+    var snapshot: Snapshot {
+        Snapshot(id: id, createdAt: createdAt, updatedAt: updatedAt, finished: finished, players: players,
+                 stock: stock, discard: discard, melds: melds, staged: staged, stagedInfo: stagedInfo,
+                 current: current, phase: phase, tookID: tookID, newID: newID, message: message,
+                 warning: warning, log: log, round: round, minOpen: minOpen, endScore: endScore,
+                 jokerToHand: jokerToHand, exactSetSwap: exactSetSwap, swaps: swaps,
+                 roundResult: roundResult, started: started, dealer: dealer, meldCounter: meldCounter)
+    }
+
+    /// Een spel zoals het bewaard was. Roep daarna `resume()` aan om de computer verder te laten spelen.
+    convenience init(snapshot s: Snapshot) {
+        self.init(id: s.id)
+        createdAt = s.createdAt
+        updatedAt = s.updatedAt
+        finished = s.finished
+        players = s.players
+        stock = s.stock
+        discard = s.discard
+        melds = s.melds
+        staged = s.staged
+        stagedInfo = s.stagedInfo
+        current = s.current
+        phase = s.phase
+        tookID = s.tookID
+        newID = s.newID
+        message = s.message
+        warning = s.warning
+        log = s.log
+        round = s.round
+        minOpen = s.minOpen
+        endScore = s.endScore
+        jokerToHand = s.jokerToHand
+        exactSetSwap = s.exactSetSwap
+        swaps = s.swaps
+        roundResult = s.roundResult
+        started = s.started
+        dealer = s.dealer
+        meldCounter = s.meldCounter
     }
 }
