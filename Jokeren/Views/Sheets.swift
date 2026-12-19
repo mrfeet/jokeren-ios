@@ -1,6 +1,8 @@
 import SwiftUI
 import UIKit
 
+/// Een nieuw spel: tegenstanders, moeilijkheid en spelregels. Weergave, achterkant en taal
+/// gelden voor alle spellen en staan in `AppSettingsView`.
 struct SetupView: View {
     var onStart: (GameSetup) -> Void
 
@@ -11,9 +13,6 @@ struct SetupView: View {
     @AppStorage(OptionKey.difficulty) private var difficulty = Difficulty.standard.rawValue
     @AppStorage(OptionKey.jokerToHand) private var jokerToHand = true
     @AppStorage(OptionKey.exactSetSwap) private var exactSetSwap = false
-    @AppStorage(OptionKey.displaySize) private var displaySize = DisplaySize.standard.rawValue
-    @AppStorage(OptionKey.cardBack) private var cardBack = CardBackStyle.standard.rawValue
-    @Environment(\.openURL) private var openURL
 
     private var setup: GameSetup {
         GameSetup(opponents: opponents, minOpen: minOpen, endScore: endScore,
@@ -44,26 +43,6 @@ struct SetupView: View {
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                         }
-                    }
-                }
-                Section {
-                    Picker(L.displaySize, selection: $displaySize) {
-                        ForEach(DisplaySize.allCases) { Text(L.displaySizeName($0)).tag($0.rawValue) }
-                    }
-                    .pickerStyle(.segmented)
-                } header: {
-                    Text(L.display)
-                } footer: {
-                    Text(L.displaySizeFooter)
-                }
-
-                Section(L.cardBack) {
-                    CardBackPicker(selection: $cardBack)
-                }
-
-                Section(L.languageSetting) {
-                    Button(L.changeLanguageInSettings) {
-                        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                     }
                 }
                 Section {
@@ -251,5 +230,56 @@ struct JokerOptionRow: View {
         .padding(10)
         .background(Color.black.opacity(0.2), in: RoundedRectangle(cornerRadius: 12))
         .contentShape(Rectangle())
+    }
+}
+
+/// Instellingen voor de hele app (alle spellen): grootte van kaarten en tekst, achterkant en taal.
+/// Te openen met het tandwiel in het overzicht en in de spelbalk.
+struct AppSettingsView: View {
+    @AppStorage(OptionKey.displaySize) private var displaySize = DisplaySize.standard.rawValue
+    @AppStorage(OptionKey.cardBack) private var cardBack = CardBackStyle.standard.rawValue
+    @Environment(\.openURL) private var openURL
+    @Environment(\.dismiss) private var dismiss
+    /// Midden in een spel: dan staat er ook een link naar de spelregels.
+    var gameInProgress = false
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Picker(L.displaySize, selection: $displaySize) {
+                        ForEach(DisplaySize.allCases) { Text(L.displaySizeName($0)).tag($0.rawValue) }
+                    }
+                    .pickerStyle(.segmented)
+                } header: {
+                    Text(L.display)
+                } footer: {
+                    Text(L.displaySizeFooter)
+                }
+
+                Section(L.cardBack) {
+                    CardBackPicker(selection: $cardBack)
+                }
+
+                Section(L.languageSetting) {
+                    Button(L.changeLanguageInSettings) {
+                        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                    }
+                }
+
+                Section {
+                    NavigationLink {
+                        Form { GameOptionsForm(gameInProgress: gameInProgress) }
+                            .navigationTitle(L.ruleSet)
+                    } label: {
+                        Label(L.ruleSet, systemImage: "list.bullet.rectangle")
+                    }
+                }
+            }
+            .navigationTitle(L.settings)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { Button(L.done) { dismiss() } }
+        }
+        .presentationDetents([.medium, .large])
     }
 }

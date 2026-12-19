@@ -327,6 +327,7 @@ struct Strings {
     var oneRound: String { t("1 ronde", "1 round") }
     var start: String { "Start" }
     var display: String { t("Weergave", "Display") }
+    var settings: String { t("Instellingen", "Settings") }
     var displaySize: String { t("Grootte van kaarten en tekst", "Card and text size") }
     func displaySizeName(_ size: DisplaySize) -> String {
         switch size {
@@ -336,8 +337,8 @@ struct Strings {
         }
     }
     var displaySizeFooter: String {
-        t("Maakt de kaarten en teksten groter. Je kunt dit ook midden in een spel aanpassen.",
-          "Makes cards and text bigger. You can also change this in the middle of a game.")
+        t("Maakt de kaarten en teksten groter. Geldt voor alle spellen; je kunt het ook midden in een spel aanpassen.",
+          "Makes cards and text bigger. Applies to all games; you can also change it in the middle of a game.")
     }
     var cardBack: String { t("Achterkant van de kaarten", "Card back") }
     func cardBackName(_ style: CardBackStyle) -> String {

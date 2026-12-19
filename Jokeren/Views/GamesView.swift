@@ -6,6 +6,7 @@ struct RootView: View {
     /// Het spel dat open staat (leeg = het overzicht).
     @State private var path: [UUID] = []
     @State private var showSetup = false
+    @State private var showSettings = false
     /// Een afgelopen spel waarvan je de eindstand bekijkt.
     @State private var finishedGame: GameSummary?
     @State private var language = Language.current
@@ -17,7 +18,8 @@ struct RootView: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            GamesListView(store: store, onOpen: open, onNewGame: { showSetup = true })
+            GamesListView(store: store, onOpen: open, onNewGame: { showSetup = true },
+                          onSettings: { showSettings = true })
                 .id(language)
                 .navigationDestination(for: UUID.self) { id in
                     if let game = store.game(id) {
@@ -32,6 +34,7 @@ struct RootView: View {
         .sheet(isPresented: $showSetup) {
             SetupView { setup in startGame(setup) }
         }
+        .sheet(isPresented: $showSettings) { AppSettingsView() }
         .sheet(item: $finishedGame) { summary in
             FinishedGameView(summary: summary, log: store.game(summary.id)?.log ?? []) {
                 finishedGame = nil
@@ -68,6 +71,7 @@ struct GamesListView: View {
     let store: GameStore
     var onOpen: (GameSummary) -> Void
     var onNewGame: () -> Void
+    var onSettings: () -> Void = {}
 
     var body: some View {
         List {
@@ -101,8 +105,14 @@ struct GamesListView: View {
         .foregroundStyle(.white)
         .navigationTitle(L.appTitle)
         .toolbar {
-            Button(action: onNewGame) { Image(systemName: "plus") }
-                .accessibilityLabel(L.newGame)
+            ToolbarItem(placement: .topBarLeading) {
+                Button(action: onSettings) { Image(systemName: "gearshape") }
+                    .accessibilityLabel(L.settings)
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button(action: onNewGame) { Image(systemName: "plus") }
+                    .accessibilityLabel(L.newGame)
+            }
         }
     }
 

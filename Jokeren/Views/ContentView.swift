@@ -73,7 +73,7 @@ struct ContentView: View {
         .sheet(isPresented: $showRules) { RulesView(minOpen: game.minOpen, jokerToHand: game.jokerToHand,
                                                     exactSetSwap: game.exactSetSwap) }
         .sheet(isPresented: $showLog) { LogView(entries: game.log) }
-        .sheet(isPresented: $showOptions) { GameOptionsView(gameInProgress: game.started) }
+        .sheet(isPresented: $showOptions) { AppSettingsView(gameInProgress: game.started) }
         .sheet(item: $game.jokerChoice) { choice in
             JokerChoiceView(choice: choice, cardWidth: cardWidth) { info in
                 game.resolveJokerChoice(choice, with: info)
@@ -102,7 +102,7 @@ struct ContentView: View {
             Spacer()
             iconButton("list.bullet", label: L.history) { showLog = true }
             iconButton("questionmark.circle", label: L.rulesTitle) { showRules = true }
-            iconButton("gearshape", label: L.ruleSet) { showOptions = true }
+            iconButton("gearshape", label: L.settings) { showOptions = true }
             iconButton("arrow.counterclockwise", label: L.newGame) { showSetup = true }
         }
     }
