@@ -86,7 +86,7 @@ final class Game {
     /// Spelregel "Neem joker op hand": een geruilde joker mag je houden.
     /// Staat de regel uit, dan moet de joker aan het eind van de beurt weer op tafel liggen.
     var jokerToHand = true
-    /// Spelregel "Setjoker alleen tegen gekozen kleur": een joker in een set ruil je alleen tegen de kaart
+    /// Spelregel "Zet joker alleen tegen gekozen kleur in": een joker in een set ruil je alleen tegen de kaart
     /// die hij voorstelt. Staat de regel uit, dan mag het met elke kleur die nog in de set ontbreekt.
     var exactSetSwap = false
     /// De jokers die deze beurt zijn geruild.

@@ -250,7 +250,7 @@ struct Strings {
         t("Aan: een joker die je van tafel ruilt, mag je houden. Uit: je moet hem dezelfde beurt weer op tafel leggen.",
           "On: a joker you swap from the table is yours to keep. Off: you must put it back on the table the same turn.")
     }
-    var exactSetSwap: String { t("Setjoker alleen tegen gekozen kleur", "Set joker only for chosen suit") }
+    var exactSetSwap: String { t("Zet joker alleen tegen gekozen kleur in", "Use joker only for chosen suit") }
     var exactSetSwapFooter: String {
         t("Aan: een joker in een set ruil je alleen tegen de kaart die hij voorstelt. Uit: elke kleur die nog in de set ontbreekt, mag.",
           "On: a joker in a set can only be swapped for the card it stands for. Off: any suit still missing from the set will do.")
