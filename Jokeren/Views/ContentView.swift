@@ -73,20 +73,10 @@ struct ContentView: View {
                                                     exactSetSwap: game.exactSetSwap) }
         .sheet(isPresented: $showLog) { LogView(entries: game.log) }
         .sheet(isPresented: $showOptions) { GameOptionsView(gameInProgress: game.started) }
-        .confirmationDialog(
-            L.chooseJokersTitle(game.jokerChoice?.options.first?.jokerMeanings.count ?? 1),
-            isPresented: Binding(get: { game.jokerChoice != nil },
-                                 set: { if !$0 { game.jokerChoice = nil } }),
-            titleVisibility: .visible,
-            presenting: game.jokerChoice
-        ) { choice in
-            ForEach(choice.options.indices, id: \.self) { i in
-                let info = choice.options[i]
-                Button(L.jokerOption(info.jokerMeanings.map(\.name), value: info.value)) {
-                    game.resolveJokerChoice(choice, with: info)
-                }
+        .sheet(item: $game.jokerChoice) { choice in
+            JokerChoiceView(choice: choice, cardWidth: cardWidth) { info in
+                game.resolveJokerChoice(choice, with: info)
             }
-            Button(L.cancel, role: .cancel) {}
         }
         .dynamicTypeSize(displaySize.typeSize(system: systemTypeSize))
     }

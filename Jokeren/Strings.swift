@@ -220,6 +220,7 @@ struct Strings {
         return head + t(" · \(value) p.", " · \(value) pts")
     }
     var cancel: String { t("Annuleer", "Cancel") }
+    func pointsShort(_ value: Int) -> String { t("\(value) p.", "\(value) pts") }
 
     // MARK: Knoppen
 
