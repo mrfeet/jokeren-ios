@@ -53,7 +53,7 @@ struct ContentView: View {
             SetupView { setup in
                 game.newGame(opponents: setup.opponents, minOpen: setup.minOpen,
                              endScore: setup.endScore, difficulty: setup.difficulty,
-                             jokerToHand: setup.jokerToHand)
+                             jokerToHand: setup.jokerToHand, exactSetSwap: setup.exactSetSwap)
                 showSetup = false
             }
             .interactiveDismissDisabled(!game.started)
@@ -69,7 +69,8 @@ struct ContentView: View {
             }
             .interactiveDismissDisabled()
         }
-        .sheet(isPresented: $showRules) { RulesView(minOpen: game.minOpen, jokerToHand: game.jokerToHand) }
+        .sheet(isPresented: $showRules) { RulesView(minOpen: game.minOpen, jokerToHand: game.jokerToHand,
+                                                    exactSetSwap: game.exactSetSwap) }
         .sheet(isPresented: $showLog) { LogView(entries: game.log) }
         .sheet(isPresented: $showOptions) { GameOptionsView(gameInProgress: game.started) }
         .confirmationDialog(

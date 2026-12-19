@@ -249,6 +249,11 @@ struct Strings {
         t("Aan: een joker die je van tafel ruilt, mag je houden. Uit: je moet hem dezelfde beurt weer op tafel leggen.",
           "On: a joker you swap from the table is yours to keep. Off: you must put it back on the table the same turn.")
     }
+    var exactSetSwap: String { t("Setjoker alleen tegen gekozen kleur", "Set joker only for chosen suit") }
+    var exactSetSwapFooter: String {
+        t("Aan: een joker in een set ruil je alleen tegen de kaart die hij voorstelt. Uit: elke kleur die nog in de set ontbreekt, mag.",
+          "On: a joker in a set can only be swapped for the card it stands for. Off: any suit still missing from the set will do.")
+    }
     var appliesNextGame: String {
         t("Deze opties gelden vanaf het volgende spel.", "These options apply from the next game.")
     }
@@ -256,7 +261,9 @@ struct Strings {
     func optionsSummary(_ setup: GameSetup) -> String {
         let end = setup.endScore == 0 ? oneRound : penaltyLimit(setup.endScore)
         let joker = setup.jokerToHand ? t("joker op hand", "joker into hand") : t("joker terug op tafel", "joker back on table")
-        return [t("Uitkomen vanaf \(setup.minOpen)", "Go down from \(setup.minOpen)"), end, joker].joined(separator: " · ")
+        var parts = [t("Uitkomen vanaf \(setup.minOpen)", "Go down from \(setup.minOpen)"), end, joker]
+        if setup.exactSetSwap { parts.append(t("setjoker gekozen kleur", "set joker chosen suit")) }
+        return parts.joined(separator: " · ")
     }
     var opponents: String { t("Tegenstanders", "Opponents") }
     var difficulty: String { t("Moeilijkheid", "Difficulty") }
@@ -323,9 +330,13 @@ struct Strings {
 
     // MARK: Spelregels
 
-    func rules(minOpen: Int, jokerToHand: Bool = true) -> [(title: String, text: String)] {
-        let keepNL = jokerToHand ? "De joker neem je op hand." : "De joker moet je nog dezelfde beurt weer op tafel leggen."
-        let keepEN = jokerToHand ? "The joker goes into your hand." : "You must put the joker back on the table the same turn."
+    func rules(minOpen: Int, jokerToHand: Bool = true, exactSetSwap: Bool = false) -> [(title: String, text: String)] {
+        var keepNL = jokerToHand ? "De joker neem je op hand." : "De joker moet je nog dezelfde beurt weer op tafel leggen."
+        var keepEN = jokerToHand ? "The joker goes into your hand." : "You must put the joker back on the table the same turn."
+        keepNL += exactSetSwap ? " Een joker in een set ruil je alleen tegen de kleur die hij voorstelt."
+            : " Een joker in een set ruil je tegen elke kleur die nog in de set ontbreekt."
+        keepEN += exactSetSwap ? " A joker in a set can only be swapped for the suit it stands for."
+            : " A joker in a set can be swapped for any suit still missing from the set."
         return nl ? [
             ("Kaarten", "Twee spellen van 52 kaarten plus 4 jokers (108 kaarten). Iedere speler krijgt 13 kaarten; één kaart gaat open op de aflegstapel."),
             ("Je beurt", "Pak de bovenste kaart van de stapel óf de bovenste aflegkaart. Een aflegkaart moet je in dezelfde beurt in een combinatie gebruiken. Daarna mag je kaarten uitleggen en tot slot leg je één kaart af."),

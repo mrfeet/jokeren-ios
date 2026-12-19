@@ -86,6 +86,9 @@ final class Game {
     /// Spelregel "Neem joker op hand": een geruilde joker mag je houden.
     /// Staat de regel uit, dan moet de joker aan het eind van de beurt weer op tafel liggen.
     var jokerToHand = true
+    /// Spelregel "Setjoker alleen tegen gekozen kleur": een joker in een set ruil je alleen tegen de kaart
+    /// die hij voorstelt. Staat de regel uit, dan mag het met elke kleur die nog in de set ontbreekt.
+    var exactSetSwap = false
     /// De jokers die deze beurt zijn geruild.
     var swaps: [JokerSwap] = []
     var roundResult: RoundResult?
@@ -118,12 +121,13 @@ final class Game {
     // MARK: - Spelverloop
 
     func newGame(opponents: Int, minOpen: Int, endScore: Int, difficulty: Difficulty = .standard,
-                 jokerToHand: Bool = true) {
+                 jokerToHand: Bool = true, exactSetSwap: Bool = false) {
         aiTask?.cancel()
         players = (0...opponents).map { Player(id: $0, isHuman: $0 == 0, difficulty: difficulty) }
         self.minOpen = minOpen
         self.endScore = endScore
         self.jokerToHand = jokerToHand
+        self.exactSetSwap = exactSetSwap
         dealer = Int.random(in: 0...opponents, using: &rng)
         round = 0
         log = []
@@ -216,7 +220,7 @@ final class Game {
     func canSwap(_ meld: Meld, _ slot: Slot, with card: Card) -> Bool {
         guard !card.isJoker, slot.card.isJoker else { return false }
         if meld.info.type == .set {
-            guard card.rank == slot.rank, card.suit == slot.suit,
+            guard card.rank == slot.rank, !exactSetSwap || card.suit == slot.suit,
                   !meld.cards.contains(where: { !$0.isJoker && $0.suit == card.suit }) else { return false }
         } else {
             guard card.suit == slot.suit, card.rank == (slot.rank == 14 ? 1 : slot.rank) else { return false }

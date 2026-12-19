@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import Jokeren
 
@@ -89,8 +90,9 @@ struct JokerChoiceGameTests {
         #expect(game.melds[0].info.layout.map(\.rank) == [5, 6, 7])
     }
 
-    @Test func chosenSuitDecidesSwap() throws {
+    @Test func ruleOnChosenSuitDecidesSwap() throws {
         let game = makeGame(hands: [cards("AD AS * AH AC 2C")], opened: [true], phase: .play)
+        game.exactSetSwap = true
         game.select("AD AS *")
         game.humanMeld()
         let choice = try #require(game.jokerChoice)
@@ -99,6 +101,28 @@ struct JokerChoiceGameTests {
         let slot = try #require(game.melds[0].info.layout.first { $0.card.isJoker })
         #expect(!game.canSwap(game.melds[0], slot, with: game.players[0].hand.first { $0.suit == .clubs }!))
         #expect(game.canSwap(game.melds[0], slot, with: game.players[0].hand.first { $0.suit == .hearts }!))
+    }
+
+    @Test func ruleOffAnyMissingSuitMaySwap() throws {
+        let game = makeGame(hands: [cards("AD AS * AH AC 2C")], opened: [true], phase: .play)
+        #expect(!game.exactSetSwap)
+        game.select("AD AS *")
+        game.humanMeld()
+        let choice = try #require(game.jokerChoice)
+        let hearts = try #require(choice.options.first { $0.jokerMeanings.first?.suit == .hearts })
+        game.resolveJokerChoice(choice, with: hearts)
+        let slot = try #require(game.melds[0].info.layout.first { $0.card.isJoker })
+        #expect(game.canSwap(game.melds[0], slot, with: game.players[0].hand.first { $0.suit == .clubs }!))
+        #expect(game.canSwap(game.melds[0], slot, with: game.players[0].hand.first { $0.suit == .hearts }!))
+    }
+
+    @Test func exactSetSwapOptionIsOffByDefault() throws {
+        let defaults = try #require(UserDefaults(suiteName: "JokerenTests.\(UUID().uuidString)"))
+        #expect(!GameSetup.load(defaults).exactSetSwap)
+        defaults.set(true, forKey: OptionKey.exactSetSwap)
+        #expect(GameSetup.load(defaults).exactSetSwap)
+        #expect(Strings(language: .dutch).optionsSummary(GameSetup(exactSetSwap: true))
+                == "Uitkomen vanaf 30 · 100 strafpunten · joker op hand · setjoker gekozen kleur")
     }
 
     @Test func jokerKeepsMeaningWhenAddingCards() throws {
