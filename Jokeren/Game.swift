@@ -15,6 +15,13 @@ struct Player: Identifiable {
 
 enum Phase { case draw, play, roundOver }
 
+/// Een joker die deze beurt van tafel is geruild tegen een echte kaart.
+struct JokerSwap: Equatable {
+    let meldID: Int
+    let jokerID: Int
+    let cardID: Int
+}
+
 struct RoundResult: Identifiable {
     struct Row: Identifiable {
         let id: Int
@@ -56,6 +63,11 @@ final class Game {
     var minOpen = 30
     /// 0 betekent: één ronde.
     var endScore = 100
+    /// Spelregel "Neem joker op hand": een geruilde joker mag je houden.
+    /// Staat de regel uit, dan moet de joker aan het eind van de beurt weer op tafel liggen.
+    var jokerToHand = true
+    /// De jokers die deze beurt zijn geruild.
+    var swaps: [JokerSwap] = []
     var roundResult: RoundResult?
     var started = false
 
@@ -76,6 +88,8 @@ final class Game {
     var selectedCards: [Card] { players.isEmpty ? [] : players[0].hand.filter { selected.contains($0.id) } }
     var selectionInfo: MeldInfo? { selectedCards.count >= 3 ? analyze(selectedCards) : nil }
     var stagedTotal: Int { staged.reduce(0) { $0 + (analyze($1)?.value ?? 0) } }
+    /// Speler 0 heeft een geruilde joker in de hand die (zonder de regel "Neem joker op hand") nog op tafel moet.
+    var swappedJokerPending: Bool { !pendingSwaps(0).isEmpty }
     var tookCardPending: Bool {
         guard let t = tookID else { return false }
         return players[0].hand.contains { $0.id == t } || staged.contains { $0.contains { $0.id == t } }
@@ -83,11 +97,13 @@ final class Game {
 
     // MARK: - Spelverloop
 
-    func newGame(opponents: Int, minOpen: Int, endScore: Int, difficulty: Difficulty = .standard) {
+    func newGame(opponents: Int, minOpen: Int, endScore: Int, difficulty: Difficulty = .standard,
+                 jokerToHand: Bool = true) {
         aiTask?.cancel()
         players = (0...opponents).map { Player(id: $0, isHuman: $0 == 0, difficulty: difficulty) }
         self.minOpen = minOpen
         self.endScore = endScore
+        self.jokerToHand = jokerToHand
         dealer = Int.random(in: 0...opponents, using: &rng)
         round = 0
         log = []
@@ -104,6 +120,7 @@ final class Game {
         staged = []
         tookID = nil
         newID = nil
+        swaps = []
         selected = []
         roundResult = nil
         for i in players.indices {
@@ -122,6 +139,7 @@ final class Game {
     private func startTurn() {
         phase = .draw
         tookID = nil
+        swaps = []
         let player = players[current]
         if player.isHuman {
             say(player.opened ? L.drawEitherPile : L.drawToOpen(minOpen))
@@ -189,6 +207,27 @@ final class Game {
         if let info = analyze(melds[mi].cards) { melds[mi].info = info }
         players[pi].hand.removeAll { $0.id == card.id }
         players[pi].hand.append(slot.card)
+        swaps.append(JokerSwap(meldID: melds[mi].id, jokerID: slot.card.id, cardID: card.id))
+    }
+
+    /// Geruilde jokers die nog in de hand van speler `pi` zitten terwijl ze terug op tafel moeten.
+    private func pendingSwaps(_ pi: Int) -> [JokerSwap] {
+        guard !jokerToHand, players.indices.contains(pi) else { return [] }
+        return swaps.filter { swap in players[pi].hand.contains { $0.id == swap.jokerID } }
+    }
+
+    /// Draait een ruil terug: de joker gaat weer in de combinatie, de echte kaart terug in de hand.
+    private func reverseSwap(_ pi: Int, _ swap: JokerSwap) {
+        guard let mi = melds.firstIndex(where: { $0.id == swap.meldID }),
+              let card = melds[mi].cards.first(where: { $0.id == swap.cardID }),
+              let joker = players[pi].hand.first(where: { $0.id == swap.jokerID }) else { return }
+        let restored = melds[mi].cards.map { $0.id == card.id ? joker : $0 }
+        guard let info = analyze(restored) else { return }
+        melds[mi].cards = restored
+        melds[mi].info = info
+        players[pi].hand.removeAll { $0.id == joker.id }
+        players[pi].hand.append(card)
+        swaps.removeAll { $0 == swap }
     }
 
     /// Eindigt de ronde als de speler geen kaarten meer heeft.
@@ -327,6 +366,10 @@ final class Game {
             say(L.mustUseTakenCard, warn: true)
             return
         }
+        if swappedJokerPending {
+            say(L.mustPlaceSwappedJoker, warn: true)
+            return
+        }
         if !staged.isEmpty { unstage() }
         players[0].hand.removeAll { $0.id == card.id }
         discard.append(card)
@@ -350,6 +393,17 @@ final class Game {
         say(L.drawACard)
     }
 
+    /// Zonder de regel "Neem joker op hand": leg de geruilde jokers terug en neem de echte kaarten weer op hand.
+    func undoSwaps() {
+        guard canPlay else { return }
+        let pending = pendingSwaps(0)
+        guard !pending.isEmpty else { return }
+        for swap in pending.reversed() { reverseSwap(0, swap) }
+        selected = []
+        addLog(L.putJokerBack(L.you, human: true))
+        say(L.playOrDiscard)
+    }
+
     /// Tik op een combinatie op tafel: aanleggen, of een joker ruilen als je op de joker tikt.
     func tapMeld(_ meldID: Int, slot: Slot?) {
         guard canPlay, let mi = melds.firstIndex(where: { $0.id == meldID }) else { return }
@@ -366,7 +420,7 @@ final class Game {
             swapJoker(0, meld: mi, slot, with: cards[0])
             selected = [slot.card.id]
             addLog(L.swappedJoker(L.you, human: true))
-            say(L.jokerSwapped)
+            say(jokerToHand ? L.jokerSwapped : L.jokerSwappedMustPlace)
             return
         }
         guard analyze(melds[mi].cards + cards) != nil else {
@@ -486,6 +540,18 @@ final class Game {
                 }
 
                 if !changed || players[pi].hand.isEmpty { break }
+            }
+        }
+        // Zonder de regel "Neem joker op hand" moet een geruilde joker terug op tafel;
+        // past hij nergens, dan draait de computer de ruil terug.
+        for swap in pendingSwaps(pi) {
+            guard let joker = players[pi].hand.first(where: { $0.id == swap.jokerID }) else { continue }
+            if let mi = melds.firstIndex(where: { analyze($0.cards + [joker]) != nil }) {
+                addTo(pi, meld: mi, [joker])
+                addLog(L.addedCards(players[pi].name, joker.name, human: false))
+            } else {
+                reverseSwap(pi, swap)
+                addLog(L.putJokerBack(players[pi].name, human: false))
             }
         }
         if mustUse, players[pi].hand.contains(card),
