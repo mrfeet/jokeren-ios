@@ -206,6 +206,21 @@ struct Strings {
     func stagedTotal(_ total: Int, _ minOpen: Int) -> String { t("Totaal \(total) / \(minOpen)", "Total \(total) / \(minOpen)") }
     func meldTitle(_ owner: String, _ type: MeldType) -> String { "\(owner) · \(meldType(type))" }
 
+    // MARK: Jokerkeuze
+
+    var chooseJokerTitle: String { t("Welke kaart is de joker?", "Which card is the joker?") }
+    func chooseJokersTitle(_ count: Int) -> String {
+        count == 1 ? chooseJokerTitle : t("Welke kaarten zijn de jokers?", "Which cards are the jokers?")
+    }
+    /// Een keuze in de dialoog, bijvoorbeeld "Joker als A♥ · 33 p." of "Jokers als 4♠ en 5♠ · 26 p.".
+    func jokerOption(_ cards: [String], value: Int) -> String {
+        let list = cards.count <= 1 ? (cards.first ?? "")
+            : cards.dropLast().joined(separator: ", ") + t(" en ", " and ") + cards.last!
+        let head = cards.count == 1 ? jokerAs(list) : t("Jokers als \(list)", "Jokers as \(list)")
+        return head + t(" · \(value) p.", " · \(value) pts")
+    }
+    var cancel: String { t("Annuleer", "Cancel") }
+
     // MARK: Knoppen
 
     var layMeld: String { t("Leg combinatie", "Lay down") }

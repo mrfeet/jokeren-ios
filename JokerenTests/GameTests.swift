@@ -207,9 +207,11 @@ struct GameTests {
 
     @Test func swapJokerInSet() throws {
         let table = meld("9S 9H *", id: 3)
-        let game = makeGame(hands: [cards("9C 2C")], melds: [table], opened: [true], phase: .play)
+        // De joker stelt ♦9 voor; alleen die kaart mag hem vervangen.
+        let game = makeGame(hands: [cards("9D 2C")], melds: [table], opened: [true], phase: .play)
         let jokerSlot = try #require(game.melds[0].info.layout.first { $0.card.isJoker })
-        game.select("9C")
+        #expect(jokerSlot.suit == .diamonds)
+        game.select("9D")
         game.tapMeld(3, slot: jokerSlot)
         #expect(game.players[0].hand.contains { $0.isJoker })
         #expect(game.melds[0].cards.count == 3)
@@ -345,6 +347,10 @@ struct JokerToHandTests {
         let joker = try #require(game.players[0].hand.first { $0.isJoker })
         game.selected = [joker.id]
         game.tapMeld(3, slot: nil)
+        // De joker kan 4♥ of 8♥ zijn: kies 8♥.
+        let choice = try #require(game.jokerChoice)
+        let eight = try #require(choice.options.first { $0.jokerMeanings.map(\.rank) == [8] })
+        game.resolveJokerChoice(choice, with: eight)
         #expect(!game.swappedJokerPending)
         game.select("2C")
         game.humanDiscard()

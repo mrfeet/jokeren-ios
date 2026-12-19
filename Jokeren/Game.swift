@@ -22,6 +22,22 @@ struct JokerSwap: Equatable {
     let cardID: Int
 }
 
+/// Een joker die meerdere kaarten kan voorstellen: de speler kiest welke.
+struct JokerChoice: Identifiable {
+    enum Target: Equatable {
+        /// Een nieuwe combinatie uit de hand.
+        case newMeld
+        /// Aanleggen bij de combinatie op tafel met dit id.
+        case addTo(meldID: Int)
+    }
+    let id = UUID()
+    let target: Target
+    /// De gekozen kaarten uit de hand.
+    let cardIDs: [Int]
+    /// De mogelijke combinaties, één per betekenis van de joker(s).
+    let options: [MeldInfo]
+}
+
 struct RoundResult: Identifiable {
     struct Row: Identifiable {
         let id: Int
@@ -50,6 +66,10 @@ final class Game {
     var melds: [Meld] = []
     /// Combinaties die je klaarlegt voordat je uitkomt.
     var staged: [[Card]] = []
+    /// Hoe elke klaargelegde combinatie ligt (welke kaart elke joker voorstelt), in dezelfde volgorde als `staged`.
+    var stagedInfo: [MeldInfo] = []
+    /// Een openstaande vraag welke kaart de joker voorstelt.
+    var jokerChoice: JokerChoice?
     var selected: Set<Int> = []
     var current = 0
     var phase: Phase = .draw
@@ -87,7 +107,7 @@ final class Game {
     var canPlay: Bool { isMyTurn && phase == .play }
     var selectedCards: [Card] { players.isEmpty ? [] : players[0].hand.filter { selected.contains($0.id) } }
     var selectionInfo: MeldInfo? { selectedCards.count >= 3 ? analyze(selectedCards) : nil }
-    var stagedTotal: Int { staged.reduce(0) { $0 + (analyze($1)?.value ?? 0) } }
+    var stagedTotal: Int { stagedInfo.reduce(0) { $0 + $1.value } }
     /// Speler 0 heeft een geruilde joker in de hand die (zonder de regel "Neem joker op hand") nog op tafel moet.
     var swappedJokerPending: Bool { !pendingSwaps(0).isEmpty }
     var tookCardPending: Bool {
@@ -118,6 +138,8 @@ final class Game {
         var deck = makeDeck(using: &rng)
         melds = []
         staged = []
+        stagedInfo = []
+        jokerChoice = nil
         tookID = nil
         newID = nil
         swaps = []
@@ -175,8 +197,8 @@ final class Game {
     }
 
     @discardableResult
-    private func placeMeld(_ pi: Int, _ cards: [Card]) -> Bool {
-        guard let info = analyze(cards) else { return false }
+    private func placeMeld(_ pi: Int, _ cards: [Card], as chosen: MeldInfo? = nil) -> Bool {
+        guard let info = chosen ?? analyze(cards) else { return false }
         let ids = Set(cards.map(\.id))
         players[pi].hand.removeAll { ids.contains($0.id) }
         melds.append(Meld(id: meldCounter, ownerID: pi, cards: cards, info: info))
@@ -184,9 +206,9 @@ final class Game {
         return true
     }
 
-    private func addTo(_ pi: Int, meld mi: Int, _ cards: [Card]) {
+    private func addTo(_ pi: Int, meld mi: Int, _ cards: [Card], as chosen: MeldInfo? = nil) {
         melds[mi].cards += cards
-        if let info = analyze(melds[mi].cards) { melds[mi].info = info }
+        if let info = chosen ?? analyze(melds[mi].cards, keeping: melds[mi].info) { melds[mi].info = info }
         let ids = Set(cards.map(\.id))
         players[pi].hand.removeAll { ids.contains($0.id) }
     }
@@ -194,7 +216,7 @@ final class Game {
     func canSwap(_ meld: Meld, _ slot: Slot, with card: Card) -> Bool {
         guard !card.isJoker, slot.card.isJoker else { return false }
         if meld.info.type == .set {
-            guard card.rank == slot.rank,
+            guard card.rank == slot.rank, card.suit == slot.suit,
                   !meld.cards.contains(where: { !$0.isJoker && $0.suit == card.suit }) else { return false }
         } else {
             guard card.suit == slot.suit, card.rank == (slot.rank == 14 ? 1 : slot.rank) else { return false }
@@ -204,7 +226,9 @@ final class Game {
 
     private func swapJoker(_ pi: Int, meld mi: Int, _ slot: Slot, with card: Card) {
         melds[mi].cards = melds[mi].cards.map { $0.id == slot.card.id ? card : $0 }
-        if let info = analyze(melds[mi].cards) { melds[mi].info = info }
+        // De echte kaart neemt precies de plek van de joker in; de andere jokers blijven wat ze waren.
+        let layout = melds[mi].info.layout.map { $0.card.id == slot.card.id ? Slot(card: card, rank: $0.rank, suit: $0.suit) : $0 }
+        melds[mi].info = MeldInfo(type: melds[mi].info.type, layout: layout, value: melds[mi].info.value)
         players[pi].hand.removeAll { $0.id == card.id }
         players[pi].hand.append(slot.card)
         swaps.append(JokerSwap(meldID: melds[mi].id, jokerID: slot.card.id, cardID: card.id))
@@ -222,9 +246,10 @@ final class Game {
               let card = melds[mi].cards.first(where: { $0.id == swap.cardID }),
               let joker = players[pi].hand.first(where: { $0.id == swap.jokerID }) else { return }
         let restored = melds[mi].cards.map { $0.id == card.id ? joker : $0 }
-        guard let info = analyze(restored) else { return }
+        let old = melds[mi].info
+        let layout = old.layout.map { $0.card.id == card.id ? Slot(card: joker, rank: $0.rank, suit: $0.suit) : $0 }
         melds[mi].cards = restored
-        melds[mi].info = info
+        melds[mi].info = MeldInfo(type: old.type, layout: layout, value: old.value)
         players[pi].hand.removeAll { $0.id == joker.id }
         players[pi].hand.append(card)
         swaps.removeAll { $0 == swap }
@@ -309,12 +334,22 @@ final class Game {
     func humanMeld() {
         guard canPlay else { return }
         let cards = selectedCards
-        guard let info = analyze(cards) else {
+        let options = analyzeAll(cards)
+        guard let first = options.first else {
             say(L.invalidMeld, warn: true)
             return
         }
+        if options.count > 1 {
+            jokerChoice = JokerChoice(target: .newMeld, cardIDs: cards.map(\.id), options: options)
+            return
+        }
+        layMeld(cards, as: first)
+    }
+
+    /// Legt de kaarten als combinatie, met de jokers zoals in `info`.
+    private func layMeld(_ cards: [Card], as info: MeldInfo) {
         if players[0].opened {
-            placeMeld(0, cards)
+            placeMeld(0, cards, as: info)
             addLog(L.youLaidMeld(info.type, info.value))
             selected = []
             if checkOut(0) { return }
@@ -323,6 +358,7 @@ final class Game {
             let ids = Set(cards.map(\.id))
             players[0].hand.removeAll { ids.contains($0.id) }
             staged.append(cards)
+            stagedInfo.append(info)
             selected = []
             let total = stagedTotal
             say(total >= minOpen ? L.stagedEnough(total) : L.stagedProgress(total, minOpen))
@@ -336,13 +372,12 @@ final class Game {
             say(L.needPointsToOpen(minOpen), warn: true)
             return
         }
-        for cards in staged {
-            if let info = analyze(cards) {
-                melds.append(Meld(id: meldCounter, ownerID: 0, cards: cards, info: info))
-                meldCounter += 1
-            }
+        for (cards, info) in zip(staged, stagedInfo) {
+            melds.append(Meld(id: meldCounter, ownerID: 0, cards: cards, info: info))
+            meldCounter += 1
         }
         staged = []
+        stagedInfo = []
         players[0].opened = true
         addLog(L.wentDown(L.you, total, human: true))
         say(L.openedMessage)
@@ -352,6 +387,7 @@ final class Game {
     func unstage() {
         for cards in staged { players[0].hand.append(contentsOf: cards) }
         staged = []
+        stagedInfo = []
         say(L.cardsTakenBack)
     }
 
@@ -423,15 +459,45 @@ final class Game {
             say(jokerToHand ? L.jokerSwapped : L.jokerSwappedMustPlace)
             return
         }
-        guard analyze(melds[mi].cards + cards) != nil else {
+        let all = analyzeAll(melds[mi].cards + cards)
+        guard !all.isEmpty else {
             say(L.doesNotFit, warn: true)
             return
         }
-        addTo(0, meld: mi, cards)
+        // Leg je een joker aan die meerdere kaarten kan voorstellen, dan kies je welke.
+        // Jokers die al op tafel lagen, houden zo mogelijk hun betekenis.
+        let kept = keptOptions(all, previous: melds[mi].info)
+        if cards.contains(where: \.isJoker), kept.count > 1 {
+            jokerChoice = JokerChoice(target: .addTo(meldID: meldID), cardIDs: cards.map(\.id), options: kept)
+            return
+        }
+        layOff(cards, onMeld: mi, as: kept.count == 1 ? kept[0] : nil)
+    }
+
+    /// Legt kaarten aan bij combinatie `mi` (met de jokers zoals in `info`, of zoals ze het best passen).
+    private func layOff(_ cards: [Card], onMeld mi: Int, as info: MeldInfo?) {
+        addTo(0, meld: mi, cards, as: info)
         addLog(L.addedCards(L.you, cards.map(\.name).joined(separator: ", "), human: true))
         selected = []
         if checkOut(0) { return }
         say(L.addedToTable)
+    }
+
+    /// De speler heeft gekozen welke kaart de joker voorstelt: leg de combinatie of leg aan.
+    func resolveJokerChoice(_ choice: JokerChoice, with info: MeldInfo) {
+        jokerChoice = nil
+        guard canPlay else { return }
+        let hand = players[0].hand
+        let cards = choice.cardIDs.compactMap { id in hand.first { $0.id == id } }
+        guard cards.count == choice.cardIDs.count else { return }
+        switch choice.target {
+        case .newMeld:
+            layMeld(cards, as: info)
+        case .addTo(let meldID):
+            guard let mi = melds.firstIndex(where: { $0.id == meldID }),
+                  Set(info.layout.map(\.card.id)) == Set((melds[mi].cards + cards).map(\.id)) else { return }
+            layOff(cards, onMeld: mi, as: info)
+        }
     }
 
     func sortHand(bySuit: Bool) {

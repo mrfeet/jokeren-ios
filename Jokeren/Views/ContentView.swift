@@ -72,6 +72,21 @@ struct ContentView: View {
         .sheet(isPresented: $showRules) { RulesView(minOpen: game.minOpen, jokerToHand: game.jokerToHand) }
         .sheet(isPresented: $showLog) { LogView(entries: game.log) }
         .sheet(isPresented: $showOptions) { GameOptionsView(gameInProgress: game.started) }
+        .confirmationDialog(
+            L.chooseJokersTitle(game.jokerChoice?.options.first?.jokerMeanings.count ?? 1),
+            isPresented: Binding(get: { game.jokerChoice != nil },
+                                 set: { if !$0 { game.jokerChoice = nil } }),
+            titleVisibility: .visible,
+            presenting: game.jokerChoice
+        ) { choice in
+            ForEach(choice.options.indices, id: \.self) { i in
+                let info = choice.options[i]
+                Button(L.jokerOption(info.jokerMeanings.map(\.name), value: info.value)) {
+                    game.resolveJokerChoice(choice, with: info)
+                }
+            }
+            Button(L.cancel, role: .cancel) {}
+        }
         .dynamicTypeSize(displaySize.typeSize(system: systemTypeSize))
     }
 
@@ -224,10 +239,8 @@ struct ContentView: View {
                     HStack(spacing: 8) {
                         // Itereer over de combinaties zelf, niet over indexen: als de lijst leegloopt
                         // (uitkomen of terugnemen) mag SwiftUI geen verouderde index meer gebruiken.
-                        ForEach(game.staged, id: \.first?.id) { cards in
-                            if let info = analyze(cards) {
-                                MeldView(title: L.stagedTitle(info.value), info: info, cardWidth: cardWidth * 0.7)
-                            }
+                        ForEach(game.stagedInfo, id: \.layout.first?.card.id) { info in
+                            MeldView(title: L.stagedTitle(info.value), info: info, cardWidth: cardWidth * 0.7)
                         }
                         Text(L.stagedTotal(game.stagedTotal, game.minOpen)).bold()
                     }
