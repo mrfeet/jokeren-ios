@@ -207,7 +207,7 @@ struct GameTests {
 
     @Test func swapJokerInSet() throws {
         let table = meld("9S 9H *", id: 3)
-        // De joker stelt ♦9 voor, maar zonder de regel "Setjoker alleen tegen gekozen kleur" mag ♣9 ook.
+        // De joker stelt ♦9 voor, maar zonder de regel "Zet joker alleen tegen gekozen kleur in" mag ♣9 ook.
         let game = makeGame(hands: [cards("9C 2C")], melds: [table], opened: [true], phase: .play)
         let jokerSlot = try #require(game.melds[0].info.layout.first { $0.card.isJoker })
         #expect(jokerSlot.suit == .diamonds)
