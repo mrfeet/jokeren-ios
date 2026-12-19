@@ -255,6 +255,19 @@ struct Strings {
         t("Aan: een joker in een set ruil je alleen tegen de kaart die hij voorstelt. Uit: elke kleur die nog in de set ontbreekt, mag.",
           "On: a joker in a set can only be swapped for the card it stands for. Off: any suit still missing from the set will do.")
     }
+    var savedRuleSets: String { t("Opgeslagen sets", "Saved rule sets") }
+    var savedRuleSetsFooter: String {
+        t("Tik op een set om die regels te gebruiken. Veeg naar links om een set te verwijderen.",
+          "Tap a set to use its rules. Swipe left to delete a set.")
+    }
+    var saveRuleSet: String { t("Huidige regels opslaan…", "Save current rules…") }
+    var saveRuleSetTitle: String { t("Regels opslaan", "Save rules") }
+    var saveRuleSetMessage: String {
+        t("Geef deze regels een naam. Een set met dezelfde naam wordt vervangen.",
+          "Give these rules a name. A set with the same name is replaced.")
+    }
+    var ruleSetName: String { t("Naam", "Name") }
+    var save: String { t("Opslaan", "Save") }
     var appliesNextGame: String {
         t("Deze opties gelden vanaf het volgende spel.", "These options apply from the next game.")
     }
