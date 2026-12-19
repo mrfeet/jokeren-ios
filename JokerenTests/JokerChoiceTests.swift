@@ -122,7 +122,7 @@ struct JokerChoiceGameTests {
         defaults.set(true, forKey: OptionKey.exactSetSwap)
         #expect(GameSetup.load(defaults).exactSetSwap)
         #expect(Strings(language: .dutch).optionsSummary(GameSetup(exactSetSwap: true))
-                == "Uitkomen vanaf 30 · 100 strafpunten · joker op hand · setjoker gekozen kleur")
+                == "Uitkomen vanaf 30 · 100 strafpunten · joker op hand · joker alleen gekozen kleur")
     }
 
     @Test func jokerKeepsMeaningWhenAddingCards() throws {

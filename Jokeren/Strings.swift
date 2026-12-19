@@ -276,7 +276,7 @@ struct Strings {
         let end = setup.endScore == 0 ? oneRound : penaltyLimit(setup.endScore)
         let joker = setup.jokerToHand ? t("joker op hand", "joker into hand") : t("joker terug op tafel", "joker back on table")
         var parts = [t("Uitkomen vanaf \(setup.minOpen)", "Go down from \(setup.minOpen)"), end, joker]
-        if setup.exactSetSwap { parts.append(t("setjoker gekozen kleur", "set joker chosen suit")) }
+        if setup.exactSetSwap { parts.append(t("joker alleen gekozen kleur", "joker only chosen suit")) }
         return parts.joined(separator: " · ")
     }
     var opponents: String { t("Tegenstanders", "Opponents") }
