@@ -4,13 +4,18 @@ import Observation
 struct Player: Identifiable {
     let id: Int
     /// Naam in de huidige taal ("Jij" / "You" voor speler 0), zodat een taalwissel direct zichtbaar is.
-    var name: String { L.playerNames[id] }
+    /// Online heeft een tegenstander de naam die hij zelf koos.
+    var name: String { displayName ?? L.playerNames[id] }
     let isHuman: Bool
     /// Hoe sterk deze speler speelt als het een computerspeler is.
     var difficulty: Difficulty = .standard
     var hand: [Card] = []
     var opened = false
     var score = 0
+    /// Online: de naam die de speler zelf koos (nil voor jezelf en offline).
+    var displayName: String?
+    /// Online: of de speler verbonden is of dat de computer voor hem speelt (nil offline).
+    var onlineStatus: OnlineSeatStatus?
 }
 
 enum Phase { case draw, play, roundOver }
@@ -55,6 +60,22 @@ struct RoundResult: Identifiable {
     let humanSoleChampion: Bool
 }
 
+/// Stuurt de zetten van de speler naar een server in plaats van ze zelf uit te voeren (online spel).
+/// De server stuurt daarna de nieuwe toestand terug; zie `OnlineGame`.
+@MainActor
+protocol GameRemote: AnyObject {
+    func draw(fromDiscard: Bool)
+    func undoTake()
+    func open(_ melds: [(cards: [Card], info: MeldInfo)])
+    func meld(_ cards: [Card], info: MeldInfo)
+    func layOff(_ cards: [Card], meldID: Int, info: MeldInfo?)
+    func swap(meldID: Int, jokerID: Int, cardID: Int)
+    func undoSwaps()
+    func discard(_ card: Card)
+    /// Klaar voor de volgende ronde.
+    func ready()
+}
+
 @MainActor
 @Observable
 final class Game {
@@ -93,6 +114,8 @@ final class Game {
     var swaps: [JokerSwap] = []
     var roundResult: RoundResult?
     var started = false
+    /// Online: de server voert de zetten uit. Offline nil.
+    @ObservationIgnored weak var remote: GameRemote?
 
     @ObservationIgnored private var dealer = 0
     @ObservationIgnored private var meldCounter = 0
@@ -136,6 +159,11 @@ final class Game {
     }
 
     func newRound() {
+        if let remote {
+            roundResult = nil
+            remote.ready()
+            return
+        }
         aiTask?.cancel()
         round += 1
         dealer = (dealer + 1) % players.count
@@ -316,6 +344,10 @@ final class Game {
 
     func humanDraw(fromDiscard: Bool) {
         guard isMyTurn, phase == .draw else { return }
+        if let remote {
+            remote.draw(fromDiscard: fromDiscard)
+            return
+        }
         let card: Card
         if fromDiscard {
             guard let top = discard.popLast() else { return }
@@ -353,6 +385,11 @@ final class Game {
     /// Legt de kaarten als combinatie, met de jokers zoals in `info`.
     private func layMeld(_ cards: [Card], as info: MeldInfo) {
         if players[0].opened {
+            if let remote {
+                remote.meld(cards, info: info)
+                selected = []
+                return
+            }
             placeMeld(0, cards, as: info)
             addLog(L.youLaidMeld(info.type, info.value))
             selected = []
@@ -374,6 +411,14 @@ final class Game {
         let total = stagedTotal
         guard !staged.isEmpty, total >= minOpen else {
             say(L.needPointsToOpen(minOpen), warn: true)
+            return
+        }
+        if let remote {
+            remote.open(Array(zip(staged, stagedInfo)).map { (cards: $0.0, info: $0.1) })
+            staged = []
+            stagedInfo = []
+            selected = []
+            say(L.openedMessage)
             return
         }
         for (cards, info) in zip(staged, stagedInfo) {
@@ -411,6 +456,12 @@ final class Game {
             return
         }
         if !staged.isEmpty { unstage() }
+        if let remote {
+            remote.discard(card)
+            selected = []
+            say("")
+            return
+        }
         players[0].hand.removeAll { $0.id == card.id }
         discard.append(card)
         selected = []
@@ -423,6 +474,11 @@ final class Game {
     func undoTake() {
         guard canPlay, let t = tookID else { return }
         if staged.contains(where: { $0.contains { $0.id == t } }) { unstage() }
+        if let remote {
+            remote.undoTake()
+            selected = []
+            return
+        }
         guard let card = players[0].hand.first(where: { $0.id == t }) else { return }
         players[0].hand.removeAll { $0.id == t }
         discard.append(card)
@@ -438,6 +494,11 @@ final class Game {
         guard canPlay else { return }
         let pending = pendingSwaps(0)
         guard !pending.isEmpty else { return }
+        if let remote {
+            remote.undoSwaps()
+            selected = []
+            return
+        }
         for swap in pending.reversed() { reverseSwap(0, swap) }
         selected = []
         addLog(L.putJokerBack(L.you, human: true))
@@ -457,6 +518,12 @@ final class Game {
             return
         }
         if let slot, slot.card.isJoker, cards.count == 1, canSwap(melds[mi], slot, with: cards[0]) {
+            if let remote {
+                remote.swap(meldID: meldID, jokerID: slot.card.id, cardID: cards[0].id)
+                selected = []
+                say(jokerToHand ? L.jokerSwapped : L.jokerSwappedMustPlace)
+                return
+            }
             swapJoker(0, meld: mi, slot, with: cards[0])
             selected = [slot.card.id]
             addLog(L.swappedJoker(L.you, human: true))
@@ -480,6 +547,12 @@ final class Game {
 
     /// Legt kaarten aan bij combinatie `mi` (met de jokers zoals in `info`, of zoals ze het best passen).
     private func layOff(_ cards: [Card], onMeld mi: Int, as info: MeldInfo?) {
+        if let remote {
+            remote.layOff(cards, meldID: melds[mi].id, info: info)
+            selected = []
+            say(L.addedToTable)
+            return
+        }
         addTo(0, meld: mi, cards, as: info)
         addLog(L.addedCards(L.you, cards.map(\.name).joined(separator: ", "), human: true))
         selected = []

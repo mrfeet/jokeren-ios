@@ -342,6 +342,95 @@ struct Strings {
         return t("\(names.first ?? "") wint het spel!", "\(names.first ?? "") wins the game!")
     }
 
+    // MARK: Online spelen
+
+    var playOnline: String { t("Online spelen", "Play online") }
+    var playOnlineFooter: String {
+        t("Speel tegelijk aan één tafel met andere spelers. Valt iemand weg, dan speelt de computer zijn plaats verder tot hij terug is.",
+          "Play at one table together with other players. If someone drops out, the computer plays for them until they're back.")
+    }
+    var yourName: String { t("Je naam", "Your name") }
+    var serverAddress: String { t("Serveradres", "Server address") }
+    var serverFooter: String {
+        t("In de simulator: ws://localhost:8080. Op een iPhone: het adres van de computer waarop de server draait, bijvoorbeeld ws://192.168.1.10:8080.",
+          "In the simulator: ws://localhost:8080. On an iPhone: the address of the computer running the server, for example ws://192.168.1.10:8080.")
+    }
+    var createTable: String { t("Tafel maken", "Create table") }
+    var createTableFooter: String {
+        t("Je krijgt een code van 4 letters die je aan de andere spelers geeft. De regels van dit toestel gelden.",
+          "You get a 4-letter code to give to the other players. The rules on this device apply.")
+    }
+    var joinTable: String { t("Meedoen", "Join") }
+    var tableCode: String { t("Code van de tafel", "Table code") }
+    func rejoinTable(_ code: String) -> String { t("Terug naar tafel \(code)", "Back to table \(code)") }
+    var table: String { t("Tafel", "Table") }
+    func tableCodeLabel(_ code: String) -> String { t("Tafel \(code)", "Table \(code)") }
+    var shareCodeHint: String {
+        t("Geef deze code aan de andere spelers. Zij kiezen Online spelen → Meedoen.",
+          "Give this code to the other players. They choose Play online → Join.")
+    }
+    var playersAtTable: String { t("Spelers aan tafel", "Players at the table") }
+    var addComputers: String { t("Computers erbij", "Add computers") }
+    func waitingForHost(_ name: String) -> String { t("Wachten tot \(name) het spel start…", "Waiting for \(name) to start the game…") }
+    var needTwoPlayers: String { t("Je hebt minstens 2 spelers nodig (mensen of computers).", "You need at least 2 players (people or computers).") }
+    var leaveTable: String { t("Tafel verlaten", "Leave table") }
+    var connecting: String { t("Verbinden…", "Connecting…") }
+    var reconnecting: String { t("Verbinding verbroken. Opnieuw verbinden…", "Connection lost. Reconnecting…") }
+    func cannotConnect(_ detail: String) -> String { t("Geen verbinding met de server: \(detail)", "Can't reach the server: \(detail)") }
+    var hostBadge: String { t("start het spel", "starts the game") }
+    var computerBadge: String { t("computer", "computer") }
+    var awayBadge: String { t("verbinding weg…", "connection lost…") }
+    func computerPlaysFor(_ name: String) -> String { t("Computer speelt voor \(name)", "Computer plays for \(name)") }
+    var computerFinishesYourTurn: String {
+        t("Welkom terug! De computer maakt je beurt af; daarna speel je weer zelf.",
+          "Welcome back! The computer finishes your turn; then it's yours again.")
+    }
+    func turnOf(_ name: String) -> String { t("\(name) is aan de beurt.", "It's \(name)'s turn.") }
+    var waitingForOthers: String { t("Wachten op de andere spelers…", "Waiting for the other players…") }
+
+    // Verloop van een online spel
+    func joinedTable(_ name: String, human: Bool) -> String {
+        if nl { return "\(name) \(human ? "zit" : "komt") aan tafel." }
+        return human ? "You join the table." : "\(name) joins the table."
+    }
+    func lostConnection(_ name: String) -> String {
+        t("\(name) heeft geen verbinding meer.", "\(name) lost the connection.")
+    }
+    func computerTakesOver(_ name: String) -> String {
+        t("De computer speelt voor \(name) tot die terug is.", "The computer plays for \(name) until they're back.")
+    }
+    func playerIsBack(_ name: String, human: Bool) -> String {
+        if nl { return "\(name) \(human ? "bent" : "is") weer terug." }
+        return human ? "You're back." : "\(name) is back."
+    }
+    func laidMeld(_ name: String, _ type: MeldType, _ value: Int) -> String {
+        t("\(name) legt een \(meldType(type)) (\(value) punten).", "\(name) lays down a \(meldType(type)) (\(value) points).")
+    }
+    func putDiscardBackLog(_ name: String) -> String {
+        t("\(name) legt de aflegkaart terug.", "\(name) puts the discard back.")
+    }
+
+    /// Een foutcode van de server als tekst.
+    func onlineError(_ code: String, minOpen: Int) -> String {
+        switch code {
+        case "invalidMeld": return invalidMeld
+        case "needPointsToOpen": return needPointsToOpen(minOpen)
+        case "mustUseTakenCard": return mustUseTakenCard
+        case "mustOpenFirst": return mustOpenFirst(minOpen)
+        case "doesNotFit": return doesNotFit
+        case "mustPlaceSwappedJoker": return mustPlaceSwappedJoker
+        case "selectCardsFirst": return selectCardsFirst
+        case "notYourTurn": return t("Je bent niet aan de beurt.", "It's not your turn.")
+        case "roomNotFound": return t("Geen tafel met deze code.", "No table with this code.")
+        case "roomFull": return t("Deze tafel is vol (4 spelers).", "This table is full (4 players).")
+        case "gameStarted": return t("Het spel aan deze tafel is al begonnen.", "The game at this table has already started.")
+        case "badToken": return t("Je plaats aan deze tafel bestaat niet meer.", "Your seat at this table no longer exists.")
+        case "needTwoPlayers": return needTwoPlayers
+        case "computerPlaying": return computerFinishesYourTurn
+        default: return t("Dat kan nu niet (\(code)).", "You can't do that now (\(code)).")
+        }
+    }
+
     // MARK: Spelregels
 
     func rules(minOpen: Int, jokerToHand: Bool = true, exactSetSwap: Bool = false) -> [(title: String, text: String)] {

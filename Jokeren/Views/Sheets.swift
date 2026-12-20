@@ -3,6 +3,8 @@ import UIKit
 
 struct SetupView: View {
     var onStart: (GameSetup) -> Void
+    /// Online spelen: het spel aan een online tafel is begonnen.
+    var onOnline: ((OnlineGame) -> Void)? = nil
 
     // De spelregels zelf staan in `GameOptionsForm` (Regels); hier alleen voor de samenvatting.
     @AppStorage(OptionKey.opponents) private var opponents = 2
@@ -26,6 +28,20 @@ struct SetupView: View {
             Form {
                 Section {
                     Text(L.setupIntro)
+                }
+                if let onOnline {
+                    Section {
+                        NavigationLink {
+                            OnlineSetupView(onStarted: onOnline)
+                        } label: {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Label(L.playOnline, systemImage: "globe")
+                                Text(L.playOnlineFooter)
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                    }
                 }
                 Section {
                     Picker(L.opponents, selection: $opponents) {

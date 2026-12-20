@@ -1,0 +1,15 @@
+{
+  "name": "jokeren-server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Server voor online Jokeren: kamers, spelregels en de computer die invalt. Geen npm-pakketten nodig.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "node src/server.ts",
+    "bot": "node src/bot.ts",
+    "test": "node --test test/*.test.ts"
+  }
+}

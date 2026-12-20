@@ -85,10 +85,12 @@ struct Meld: Identifiable {
     let id: Int
     /// Index van de speler die de combinatie legde.
     let ownerID: Int
-    /// Naam van die speler in de huidige taal.
-    var owner: String { L.playerNames[ownerID] }
+    /// Naam van die speler in de huidige taal (online: de naam die hij zelf koos).
+    var owner: String { ownerName ?? L.playerNames[ownerID] }
     var cards: [Card]
     var info: MeldInfo
+    /// Online: de naam van een tegenstander. Nil voor jezelf en offline.
+    var ownerName: String? = nil
 }
 
 /// Controleert of kaarten een geldige set of rij vormen.

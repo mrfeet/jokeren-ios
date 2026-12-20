@@ -2,6 +2,10 @@ import SwiftUI
 
 struct ContentView: View {
     @State private var game = Game()
+    /// Online: de verbinding met de server. Nil als je offline tegen de computer speelt.
+    @State private var online: OnlineGame?
+    /// Het offline spel, bewaard terwijl je online speelt.
+    @State private var offlineGame: Game?
     @State private var showSetup = true
     @State private var showRules = false
     @State private var showLog = false
@@ -40,6 +44,7 @@ struct ContentView: View {
         .padding(.bottom, 6)
         .onChange(of: scenePhase) { _, phase in
             // Terug uit de Instellingen-app: misschien is de taal gewijzigd.
+            if phase == .active { online?.reconnectIfNeeded() }
             guard phase == .active, Language.reload() else { return }
             language = Language.current
             game.refreshMessage()
@@ -50,18 +55,28 @@ struct ContentView: View {
         )
         .foregroundStyle(.white)
         .sheet(isPresented: $showSetup) {
-            SetupView { setup in
+            SetupView(onStart: { setup in
+                if online != nil { leaveOnline() }
                 game.newGame(opponents: setup.opponents, minOpen: setup.minOpen,
                              endScore: setup.endScore, difficulty: setup.difficulty,
                              jokerToHand: setup.jokerToHand, exactSetSwap: setup.exactSetSwap)
                 showSetup = false
-            }
+            }, onOnline: { newOnline in
+                if online !== newOnline {
+                    online?.leave()
+                    if online == nil { offlineGame = game }
+                    online = newOnline
+                    game = newOnline.game
+                }
+                showSetup = false
+            })
             .interactiveDismissDisabled(!game.started)
         }
         .sheet(item: $game.roundResult) { result in
             RoundResultView(result: result) {
                 if result.gameOver {
                     game.roundResult = nil
+                    if online != nil { leaveOnline() }
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { showSetup = true }
                 } else {
                     game.newRound()
@@ -78,7 +93,19 @@ struct ContentView: View {
                 game.resolveJokerChoice(choice, with: info)
             }
         }
+        .overlay {
+            // Midden op tafel, zodat de namen van de tegenstanders zichtbaar blijven.
+            if let online { OnlineBanner(online: online).padding(.horizontal, 12).offset(y: -40) }
+        }
         .dynamicTypeSize(displaySize.typeSize(system: systemTypeSize))
+    }
+
+    /// Van de online tafel af en terug naar je offline spel.
+    private func leaveOnline() {
+        online?.leave()
+        online = nil
+        game = offlineGame ?? Game()
+        offlineGame = nil
     }
 
     // MARK: - Onderdelen
@@ -89,13 +116,27 @@ struct ContentView: View {
                 .font(.system(size: 30 * displaySize.cardScale, weight: .bold, design: .serif))
                 .foregroundStyle(Color.gold)
                 .lineLimit(1)
-                .minimumScaleFactor(0.6)
+                .minimumScaleFactor(0.5)
                 .layoutPriority(1)
-            if game.started {
-                Text(L.roundLabel(game.round)).font(.caption).opacity(0.8).padding(.leading, 6)
-                    .lineLimit(1)
-                    .fixedSize()
+            // Online staat de code van de tafel onder de ronde, zodat de titel niet hoeft te krimpen.
+            VStack(alignment: .leading, spacing: 0) {
+                if game.started {
+                    Text(L.roundLabel(game.round)).font(.caption).opacity(0.8)
+                        .lineLimit(1)
+                        .fixedSize()
+                }
+                if let code = online?.code {
+                    // Zonder verbinding staat er een rood icoon voor de code.
+                    Label(code, systemImage: "wifi.exclamationmark")
+                        .font(.caption.bold())
+                        .foregroundStyle(online?.connection == .connected ? Color.gold : .red)
+                        .labelStyle(OnlineCodeLabelStyle(showIcon: online?.connection != .connected))
+                        .lineLimit(1)
+                        .fixedSize()
+                        .accessibilityLabel(L.tableCodeLabel(code))
+                }
             }
+            .padding(.leading, 6)
             Spacer()
             iconButton("list.bullet", label: L.history) { showLog = true }
             iconButton("questionmark.circle", label: L.rulesTitle) { showRules = true }
@@ -117,9 +158,10 @@ struct ContentView: View {
                 let active = game.current == player.id && game.phase != .roundOver
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 4) {
-                        Text(player.name).bold()
+                        Text(player.name).bold().lineLimit(1)
                         if player.opened { OpenedBadge() }
                     }
+                    SeatStatusLabel(player: player)
                     Text(L.cardsAndPenalty(player.hand.count, player.score))
                         .font(.caption2)
                         .opacity(0.85)
