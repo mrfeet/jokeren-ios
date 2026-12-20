@@ -1,7 +1,7 @@
 import Foundation
 
 /// De vier kleuren van een kaartspel.
-enum Suit: Int, CaseIterable, Hashable {
+enum Suit: Int, CaseIterable, Hashable, Codable {
     case spades, hearts, diamonds, clubs
 
     var symbol: String { ["♠", "♥", "♦", "♣"][rawValue] }
@@ -9,7 +9,7 @@ enum Suit: Int, CaseIterable, Hashable {
 }
 
 /// Een speelkaart. Een joker heeft geen kleur (`suit == nil`) en rang 0.
-struct Card: Identifiable, Hashable {
+struct Card: Identifiable, Hashable, Codable {
     let id: Int
     let suit: Suit?
     let rank: Int
@@ -66,22 +66,22 @@ func makeDeck<G: RandomNumberGenerator>(using rng: inout G) -> [Card] {
 
 // MARK: - Combinaties
 
-enum MeldType { case set, run }
+enum MeldType: String, Codable { case set, run }
 
 /// Een plek in een combinatie: welke kaart ligt er en welke kaart stelt hij voor.
-struct Slot: Hashable {
+struct Slot: Hashable, Codable {
     let card: Card
     let rank: Int
     let suit: Suit
 }
 
-struct MeldInfo {
+struct MeldInfo: Codable {
     let type: MeldType
     let layout: [Slot]
     let value: Int
 }
 
-struct Meld: Identifiable {
+struct Meld: Identifiable, Codable {
     let id: Int
     /// Index van de speler die de combinatie legde.
     let ownerID: Int

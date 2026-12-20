@@ -1,15 +1,19 @@
 import SwiftUI
 
+/// De speltafel van één spel. Welk spel dat is, bepaalt het overzicht (`RootView`).
 struct ContentView: View {
-    @State private var game = Game()
-    @State private var showSetup = true
+    @Bindable var game: Game
+    /// De taal van de app; verandert hij, dan wordt de tafel opnieuw opgebouwd.
+    var language = Language.current
+    /// Begin een nieuw spel; de app schakelt daarna direct naar dat spel.
+    var onNewGame: (GameSetup) -> Void = { _ in }
+    /// Terug naar het overzicht van spellen.
+    var onShowGames: () -> Void = {}
+    @State private var showSetup = false
     @State private var showRules = false
     @State private var showLog = false
     @State private var showOptions = false
     @Environment(\.horizontalSizeClass) private var sizeClass
-    @Environment(\.scenePhase) private var scenePhase
-    /// Huidige taal; als die verandert, wordt de hele tafel opnieuw opgebouwd in de nieuwe taal.
-    @State private var language = Language.current
     @AppStorage(DisplaySize.settingKey) private var displaySizeRaw = DisplaySize.standard.rawValue
     @Environment(\.dynamicTypeSize) private var systemTypeSize
 
@@ -19,6 +23,9 @@ struct ContentView: View {
     var body: some View {
         VStack(spacing: 8) {
             header
+            if game.finished && game.roundResult == nil {
+                finishedBanner
+            }
             if game.started {
                 opponents
                 HStack(alignment: .top, spacing: 12) {
@@ -38,12 +45,6 @@ struct ContentView: View {
         .id(language)
         .padding(.horizontal, 10)
         .padding(.bottom, 6)
-        .onChange(of: scenePhase) { _, phase in
-            // Terug uit de Instellingen-app: misschien is de taal gewijzigd.
-            guard phase == .active, Language.reload() else { return }
-            language = Language.current
-            game.refreshMessage()
-        }
         .background(
             LinearGradient(colors: [.felt, .feltDark], startPoint: .top, endPoint: .bottom)
                 .ignoresSafeArea()
@@ -51,28 +52,28 @@ struct ContentView: View {
         .foregroundStyle(.white)
         .sheet(isPresented: $showSetup) {
             SetupView { setup in
-                game.newGame(opponents: setup.opponents, minOpen: setup.minOpen,
-                             endScore: setup.endScore, difficulty: setup.difficulty,
-                             jokerToHand: setup.jokerToHand, exactSetSwap: setup.exactSetSwap)
                 showSetup = false
+                onNewGame(setup)
             }
-            .interactiveDismissDisabled(!game.started)
         }
         .sheet(item: $game.roundResult) { result in
-            RoundResultView(result: result) {
+            RoundResultView(result: result, onContinue: {
                 if result.gameOver {
                     game.roundResult = nil
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { showSetup = true }
                 } else {
                     game.newRound()
                 }
-            }
+            }, onShowGames: result.gameOver ? {
+                game.roundResult = nil
+                onShowGames()
+            } : nil)
             .interactiveDismissDisabled()
         }
         .sheet(isPresented: $showRules) { RulesView(minOpen: game.minOpen, jokerToHand: game.jokerToHand,
                                                     exactSetSwap: game.exactSetSwap) }
         .sheet(isPresented: $showLog) { LogView(entries: game.log) }
-        .sheet(isPresented: $showOptions) { GameOptionsView(gameInProgress: game.started) }
+        .sheet(isPresented: $showOptions) { AppSettingsView(gameInProgress: game.started) }
         .sheet(item: $game.jokerChoice) { choice in
             JokerChoiceView(choice: choice, cardWidth: cardWidth) { info in
                 game.resolveJokerChoice(choice, with: info)
@@ -85,11 +86,13 @@ struct ContentView: View {
 
     private var header: some View {
         HStack(spacing: 4) {
+            iconButton("chevron.left", label: L.backToGames) { onShowGames() }
+                .padding(.leading, -10)
             Text(L.appTitle)
                 .font(.system(size: 30 * displaySize.cardScale, weight: .bold, design: .serif))
                 .foregroundStyle(Color.gold)
                 .lineLimit(1)
-                .minimumScaleFactor(0.6)
+                .minimumScaleFactor(0.4)
                 .layoutPriority(1)
             if game.started {
                 Text(L.roundLabel(game.round)).font(.caption).opacity(0.8).padding(.leading, 6)
@@ -99,16 +102,28 @@ struct ContentView: View {
             Spacer()
             iconButton("list.bullet", label: L.history) { showLog = true }
             iconButton("questionmark.circle", label: L.rulesTitle) { showRules = true }
-            iconButton("gearshape", label: L.ruleSet) { showOptions = true }
+            iconButton("gearshape", label: L.settings) { showOptions = true }
             iconButton("arrow.counterclockwise", label: L.newGame) { showSetup = true }
         }
     }
 
     private func iconButton(_ name: String, label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: name).font(.title3).frame(width: 44, height: 44)
+            Image(systemName: name).font(.title3).frame(width: 40, height: 44)
         }
         .accessibilityLabel(label)
+    }
+
+    /// Een afgelopen spel speel je niet verder: alleen terug naar het overzicht of een nieuw spel.
+    private var finishedBanner: some View {
+        HStack(spacing: 8) {
+            Text(L.gameOver).bold().foregroundStyle(Color.gold)
+            Spacer()
+            Button(L.backToGames) { onShowGames() }.buttonStyle(PillButton())
+            Button(L.newGame) { showSetup = true }.buttonStyle(PillButton(primary: true))
+        }
+        .padding(8)
+        .background(Color.black.opacity(0.25), in: RoundedRectangle(cornerRadius: 12))
     }
 
     private var opponents: some View {
@@ -304,5 +319,7 @@ struct ContentView: View {
 }
 
 #Preview {
-    ContentView()
+    let game = Game()
+    game.newGame(opponents: 2, minOpen: 30, endScore: 100)
+    return ContentView(game: game)
 }

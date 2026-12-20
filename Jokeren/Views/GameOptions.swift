@@ -230,19 +230,3 @@ struct GameOptionsForm: View {
         }
     }
 }
-
-/// Het scherm Regels, geopend met de tandwielknop in de spelbalk.
-struct GameOptionsView: View {
-    var gameInProgress = false
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        NavigationStack {
-            Form { GameOptionsForm(gameInProgress: gameInProgress) }
-                .navigationTitle(L.ruleSet)
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar { Button(L.done) { dismiss() } }
-        }
-        .presentationDetents([.medium, .large])
-    }
-}
