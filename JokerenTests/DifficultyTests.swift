@@ -21,10 +21,10 @@ struct DifficultyTests {
     }
 
     /// Speelt één heel spel en geeft de index van de winnaar, of nil bij gelijkspel.
-    static func playGame(_ levels: [Difficulty], seed: UInt64) async -> Int? {
+    static func playGame(_ levels: [Difficulty], seed: UInt32) async -> Int? {
         let game = Game()
         game.aiPauseScale = 0
-        game.rng = SeededGenerator(seed: seed)
+        game.nextSeed = seed
         game.players = levels.enumerated().map { Player(id: $0.offset, isHuman: false, difficulty: $0.element) }
         game.minOpen = 30
         game.endScore = 100
@@ -47,13 +47,13 @@ struct DifficultyTests {
         return winners.count == 1 ? winners[0].id : nil
     }
 
-    static func match(_ easier: Difficulty, _ harder: Difficulty) async -> Tally {
+    static func match(_ easier: Difficulty, _ harder: Difficulty, games: Int = games) async -> Tally {
         var tally = Tally()
         for n in 0..<games {
             // Om en om: de moeilijkere speler zit op plaats 0 of 1.
             let harderSeat = n % 2
             let levels = harderSeat == 0 ? [harder, easier] : [easier, harder]
-            let seed = UInt64(1000 + n)
+            let seed = UInt32(1000 + n)
             switch await playGame(levels, seed: seed) {
             case harderSeat: tally.harder += 1
             case nil: tally.draws += 1
@@ -69,8 +69,9 @@ struct DifficultyTests {
         #expect(tally.easier <= tally.harder, "Makkelijk won vaker dan Normaal: \(tally)")
     }
 
+    /// Het verschil is klein (Moeilijk wint ongeveer 53% van 1000 potjes), dus 30 potjes zeggen te weinig.
     @Test func hardBeatsNormal() async {
-        let tally = await Self.match(.normal, .hard)
+        let tally = await Self.match(.normal, .hard, games: 300)
         print("Normaal tegen Moeilijk:", tally)
         #expect(tally.easier <= tally.harder, "Normaal won vaker dan Moeilijk: \(tally)")
     }

@@ -100,7 +100,7 @@ enum Difficulty: Int, CaseIterable, Identifiable, Codable {
 
 /// Voorspelbare toevalsgenerator (SplitMix64), zodat een spel met dezelfde seed
 /// precies hetzelfde verloopt. Dat maakt de tests tussen moeilijkheidsgraden herhaalbaar.
-struct SeededGenerator: RandomNumberGenerator {
+struct SeededGenerator: RandomNumberGenerator, Codable, Equatable {
     private var state: UInt64
 
     init(seed: UInt64) { state = seed }
@@ -111,6 +111,17 @@ struct SeededGenerator: RandomNumberGenerator {
         z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
         z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
         return z ^ (z >> 31)
+    }
+
+    /// Een getal van 0 tot `count`. `count` moet groter dan 0 zijn.
+    mutating func index(below count: Int) -> Int { Int(next() % UInt64(count)) }
+
+    /// Schudt met Fisher-Yates. Bewust niet `shuffled(using:)`: hoe Swift dat doet kan per versie
+    /// verschillen, en dan zou een bewaarde code andere kaarten geven.
+    mutating func shuffled<T>(_ items: [T]) -> [T] {
+        var result = items
+        for i in result.indices.dropFirst().reversed() { result.swapAt(i, index(below: i + 1)) }
+        return result
     }
 }
 

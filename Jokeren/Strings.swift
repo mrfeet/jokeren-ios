@@ -354,6 +354,29 @@ struct Strings {
         }
     }
 
+    #if DEBUG
+    // MARK: Rondecode (alleen in debug-builds)
+
+    func roundCode(_ code: String) -> String { "Code \(code)" }
+    var copyCode: String { t("Kopieer de code", "Copy the code") }
+    var copied: String { t("Gekopieerd", "Copied") }
+    var codeSection: String { t("Code (alleen debug)", "Code (debug only)") }
+    var codePlaceholder: String { t("Leeg = willekeurig", "Empty = random") }
+    var codeFooter: String {
+        t("Vul de code van een ronde in om met dezelfde geschudde kaarten te spelen.",
+          "Enter the code of a round to play with the same shuffled cards.")
+    }
+    var codeInvalid: String {
+        t("Deze code klopt niet. Een code ziet eruit als K7F2QX-3-1.",
+          "This code is not valid. A code looks like K7F2QX-3-1.")
+    }
+    func codeValid(players: Int, starter: Int) -> String {
+        let you = starter == 0
+        return t("\(players) spelers, \(you ? "jij begint" : playerNames[starter] + " begint"). De code bepaalt het aantal tegenstanders.",
+                 "\(players) players, \(you ? "you go" : playerNames[starter] + " goes") first. The code sets the number of opponents.")
+    }
+    #endif
+
     // MARK: Uitslag
 
     var gameOver: String { t("Spel voorbij", "Game over") }
