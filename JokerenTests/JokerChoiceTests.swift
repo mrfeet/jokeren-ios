@@ -147,6 +147,58 @@ struct JokerChoiceGameTests {
         #expect(game.melds[0].info.layout.map(\.rank) == [4, 5, 6, 7])
     }
 
+    @Test func addingJokerToThreeFourFiveAsksTwoOrSix() throws {
+        let game = makeGame(hands: [cards("* 2C")], melds: [meld("3H 4H 5H", id: 3)], opened: [true], phase: .play)
+        game.select("*")
+        game.tapMeld(3, slot: nil)
+        let choice = try #require(game.jokerChoice)
+        #expect(choice.options.map { $0.jokerMeanings.map(\.rank) } == [[2], [6]])
+        #expect(game.melds[0].cards.count == 3)
+        #expect(game.players[0].hand.count == 2)
+        game.resolveJokerChoice(choice, with: choice.options[1])
+        #expect(game.melds[0].info.layout.map(\.rank) == [3, 4, 5, 6])
+        #expect(game.players[0].hand.count == 1)
+    }
+
+    /// Ligt er al een joker in de rij, dan houdt die zijn waarde en kies je alleen voor de nieuwe.
+    @Test(arguments: [0, 1])
+    func addingJokerToRunWithJokerAsks(pick: Int) throws {
+        // Joker op tafel = 5.
+        let table = meld("3H 4H *", id: 3)
+        let oldJoker = try #require(table.cards.first { $0.isJoker })
+        let game = makeGame(hands: [cards("* 2C")], melds: [table], opened: [true], phase: .play)
+        game.select("*")
+        game.tapMeld(3, slot: nil)
+        let choice = try #require(game.jokerChoice)
+        #expect(choice.options.map { $0.jokerMeanings.map(\.rank) } == [[2, 5], [5, 6]])
+        game.resolveJokerChoice(choice, with: choice.options[pick])
+        let layout = game.melds[0].info.layout
+        #expect(layout.map(\.rank) == [[2, 3, 4, 5], [3, 4, 5, 6]][pick])
+        #expect(layout.first { $0.card.id == oldJoker.id }?.rank == 5)
+        #expect(Set(layout.map(\.card.id)).count == 4)
+    }
+
+    @Test func addingJokerToSetWithJokerNeedsNoDialog() throws {
+        let game = makeGame(hands: [cards("* 2C")], melds: [meld("AD AS *", id: 3)], opened: [true], phase: .play)
+        let before = try #require(game.melds[0].info.layout.first { $0.card.isJoker })
+        game.select("*")
+        game.tapMeld(3, slot: nil)
+        #expect(game.jokerChoice == nil)
+        #expect(game.melds[0].cards.count == 4)
+        #expect(game.melds[0].info.layout.contains(before))
+    }
+
+    /// De echte 5 neemt de plek van de joker in: de joker schuift op naar 2 of 6.
+    @Test func addingRealCardOfJokerAsksWhereJokerGoes() throws {
+        let game = makeGame(hands: [cards("5H 2C")], melds: [meld("3H 4H *", id: 3)], opened: [true], phase: .play)
+        game.select("5H")
+        game.tapMeld(3, slot: nil)
+        let choice = try #require(game.jokerChoice)
+        #expect(choice.options.map { $0.jokerMeanings.map(\.rank) } == [[2], [6]])
+        game.resolveJokerChoice(choice, with: choice.options[0])
+        #expect(game.melds[0].info.layout.map(\.rank) == [2, 3, 4, 5])
+    }
+
     @Test func cancelLeavesEverything() throws {
         let game = makeGame(hands: [cards("AD AS * 2C")], opened: [true], phase: .play)
         game.select("AD AS *")

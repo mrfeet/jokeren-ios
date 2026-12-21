@@ -238,14 +238,26 @@ func analyze(_ cards: [Card], keeping previous: MeldInfo) -> MeldInfo? {
 }
 
 /// De mogelijkheden waarin elke joker uit `previous` nog dezelfde kaart voorstelt.
+/// Jokers zijn onderling gelijk: `analyzeAll` verdeelt ze willekeurig over de open plekken, dus hier
+/// krijgt elke oude joker zijn eigen plek terug en vullen de nieuwe jokers de rest.
 func keptOptions(_ options: [MeldInfo], previous: MeldInfo) -> [MeldInfo] {
-    let old = Dictionary(previous.layout.filter(\.card.isJoker).map { ($0.card.id, $0) },
-                         uniquingKeysWith: { a, _ in a })
-    return options.filter { option in
-        option.layout.allSatisfy { slot in
-            guard let was = old[slot.card.id] else { return true }
-            return was.rank == slot.rank && was.suit == slot.suit
+    let old = previous.layout.filter(\.card.isJoker)
+    return options.compactMap { option in
+        var jokers = option.layout.filter(\.card.isJoker).map(\.card)
+        var placed: [JokerMeaning: Card] = [:]
+        for was in old {
+            guard let i = jokers.firstIndex(of: was.card) else { continue }
+            let meaning = JokerMeaning(rank: was.rank, suit: was.suit)
+            guard option.jokerMeanings.contains(meaning) else { return nil }
+            placed[meaning] = jokers.remove(at: i)
         }
+        var rest = jokers[...]
+        let layout = option.layout.map { slot in
+            guard slot.card.isJoker else { return slot }
+            let card = placed[JokerMeaning(rank: slot.rank, suit: slot.suit)] ?? rest.popFirst() ?? slot.card
+            return Slot(card: card, rank: slot.rank, suit: slot.suit)
+        }
+        return MeldInfo(type: option.type, layout: layout, value: option.value)
     }
 }
 
