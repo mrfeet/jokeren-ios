@@ -5,4 +5,13 @@
 // Het vraagteken maakt de include optioneel: zonder Local.xcconfig bouwt het project
 // nog steeds voor de simulator.
 
+// Game Center (online spelen) vraagt een recht dat een gratis Apple-account niet kan geven.
+// In de simulator staat het daarom aan, en op een toestel alleen met deze regel in Local.xcconfig:
+//     JOKEREN_GAME_CENTER = YES
+// Zonder die regel werkt de app op een toestel gewoon, maar dan zonder online spelen.
+JOKEREN_GAME_CENTER = NO
+JOKEREN_GAME_CENTER[sdk=iphonesimulator*] = YES
+JOKEREN_ENTITLEMENTS_NO =
+JOKEREN_ENTITLEMENTS_YES = Config/Jokeren.entitlements
+
 #include? "Local.xcconfig"

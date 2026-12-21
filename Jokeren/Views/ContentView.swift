@@ -5,6 +5,8 @@ struct ContentView: View {
     @Bindable var game: Game
     /// De taal van de app; verandert hij, dan wordt de tafel opnieuw opgebouwd.
     var language = Language.current
+    /// Online spelen: de tafel en de verbinding. Nil bij een spel tegen de computer.
+    var online: OnlineSession?
     /// Begin een nieuw spel; de app schakelt daarna direct naar dat spel.
     var onNewGame: (GameSetup) -> Void = { _ in }
     /// Terug naar het overzicht van spellen.
@@ -13,6 +15,7 @@ struct ContentView: View {
     @State private var showRules = false
     @State private var showLog = false
     @State private var showOptions = false
+    @State private var askLeave = false
     @Environment(\.horizontalSizeClass) private var sizeClass
     @AppStorage(DisplaySize.settingKey) private var displaySizeRaw = DisplaySize.standard.rawValue
     @Environment(\.dynamicTypeSize) private var systemTypeSize
@@ -23,7 +26,7 @@ struct ContentView: View {
     var body: some View {
         VStack(spacing: 8) {
             header
-            if game.finished && game.roundResult == nil {
+            if game.finished && game.roundResult == nil && online == nil {
                 finishedBanner
             }
             if game.started {
@@ -58,16 +61,21 @@ struct ContentView: View {
         }
         .sheet(item: $game.roundResult) { result in
             RoundResultView(result: result, onContinue: {
-                if result.gameOver {
+                if result.gameOver, let online {
+                    game.roundResult = nil
+                    onShowGames()
+                    // Eerst terug naar het overzicht, dan pas de tafel opruimen.
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { online.leave() }
+                } else if result.gameOver {
                     game.roundResult = nil
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { showSetup = true }
                 } else {
                     game.newRound()
                 }
-            }, onShowGames: result.gameOver ? {
+            }, onShowGames: result.gameOver && online == nil ? {
                 game.roundResult = nil
                 onShowGames()
-            } : nil)
+            } : nil, isOnline: online != nil)
             .interactiveDismissDisabled()
         }
         .sheet(isPresented: $showRules) { RulesView(minOpen: game.minOpen, jokerToHand: game.jokerToHand,
@@ -77,6 +85,12 @@ struct ContentView: View {
         .sheet(item: $game.jokerChoice) { choice in
             JokerChoiceView(choice: choice, cardWidth: cardWidth) { info in
                 game.resolveJokerChoice(choice, with: info)
+            }
+        }
+        .overlay {
+            // Midden op tafel, zodat de namen van de andere spelers zichtbaar blijven.
+            if let online, let table = online.table {
+                OnlineBanner(session: online, table: table).padding(.horizontal, 12).offset(y: -40)
             }
         }
         .dynamicTypeSize(displaySize.typeSize(system: systemTypeSize))
@@ -103,7 +117,20 @@ struct ContentView: View {
             iconButton("list.bullet", label: L.history) { showLog = true }
             iconButton("questionmark.circle", label: L.rulesTitle) { showRules = true }
             iconButton("gearshape", label: L.settings) { showOptions = true }
-            iconButton("arrow.counterclockwise", label: L.newGame) { showSetup = true }
+            if let online {
+                iconButton("rectangle.portrait.and.arrow.right", label: L.leaveTable) { askLeave = true }
+                    .confirmationDialog(L.leaveTable, isPresented: $askLeave, titleVisibility: .visible) {
+                        Button(L.leaveTable, role: .destructive) {
+                            onShowGames()
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { online.leave() }
+                        }
+                        Button(L.cancel, role: .cancel) {}
+                    } message: {
+                        Text(L.leaveTableQuestion)
+                    }
+            } else {
+                iconButton("arrow.counterclockwise", label: L.newGame) { showSetup = true }
+            }
         }
     }
 
@@ -132,9 +159,10 @@ struct ContentView: View {
                 let active = game.current == player.id && game.phase != .roundOver
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 4) {
-                        Text(player.name).bold()
+                        Text(player.name).bold().lineLimit(1)
                         if player.opened { OpenedBadge() }
                     }
+                    SeatStatusLabel(player: player)
                     Text(L.cardsAndPenalty(player.hand.count, player.score))
                         .font(.caption2)
                         .opacity(0.85)

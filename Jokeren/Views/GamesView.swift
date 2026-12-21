@@ -7,6 +7,8 @@ struct RootView: View {
     @State private var path: [UUID] = []
     @State private var showSetup = false
     @State private var showSettings = false
+    /// Online spelen via Game Center.
+    @State private var online: OnlineSession
     /// Een afgelopen spel waarvan je de eindstand bekijkt.
     @State private var finishedGame: GameSummary?
     @State private var language = Language.current
@@ -14,15 +16,20 @@ struct RootView: View {
 
     init(store: GameStore? = nil) {
         _store = State(initialValue: store ?? GameStore())
+        _online = State(initialValue: OnlineSession())
     }
 
     var body: some View {
         NavigationStack(path: $path) {
-            GamesListView(store: store, onOpen: open, onNewGame: { showSetup = true },
+            GamesListView(store: store, online: online, onOpen: open, onNewGame: { showSetup = true },
                           onSettings: { showSettings = true })
                 .id(language)
                 .navigationDestination(for: UUID.self) { id in
-                    if let game = store.game(id) {
+                    if let table = online.table, table.game.id == id {
+                        ContentView(game: table.game, language: language, online: online,
+                                    onNewGame: startGame, onShowGames: { path = [] })
+                            .toolbar(.hidden, for: .navigationBar)
+                    } else if let game = store.game(id) {
                         ContentView(game: game, language: language,
                                     onNewGame: startGame,
                                     onShowGames: { path = [] })
@@ -32,7 +39,30 @@ struct RootView: View {
         }
         .environment(\.locale, language.locale)
         .sheet(isPresented: $showSetup) {
-            SetupView { setup in startGame(setup) }
+            SetupView(onStart: startGame, onOnline: {
+                showSetup = false
+                // Pas openen als het andere scherm dicht is.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { online.isShowingSetup = true }
+            })
+        }
+        .sheet(isPresented: $online.isShowingSetup) { OnlineSetupView(session: online) }
+        .onChange(of: online.table?.status, initial: true) { old, new in
+            // Het spel begint (of je bent terug): naar de tafel.
+            guard new == .playing, old != .playing, let table = online.table else { return }
+            online.isShowingSetup = false
+            if path.last != table.game.id { path = [table.game.id] }
+        }
+        .onChange(of: online.table?.game.id) { _, id in
+            // De tafel is weg of vervangen: blijf niet op een oude tafel staan.
+            if let last = path.last, last != id, store.game(last) == nil { path = [] }
+        }
+        .task {
+            // De unit tests draaien in deze app; die hebben Game Center niet nodig.
+            guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
+            #if DEBUG
+            if OnlineDemo.startIfAsked(in: online) { return }
+            #endif
+            online.gameCenter.start()
         }
         .sheet(isPresented: $showSettings) { AppSettingsView() }
         .sheet(item: $finishedGame) { summary in
@@ -47,11 +77,14 @@ struct RootView: View {
             guard phase == .active, Language.reload() else { return }
             language = Language.current
             for game in store.games.values { game.refreshMessage() }
+            online.table?.refreshTexts()
         }
     }
 
     private func open(_ summary: GameSummary) {
-        if summary.status.isFinished {
+        if summary.kind == .online {
+            path = [summary.id]
+        } else if summary.status.isFinished {
             finishedGame = summary
         } else {
             path = [summary.id]
@@ -69,6 +102,7 @@ struct RootView: View {
 /// De lijst met lopende en afgelopen spellen.
 struct GamesListView: View {
     let store: GameStore
+    var online: OnlineSession?
     var onOpen: (GameSummary) -> Void
     var onNewGame: () -> Void
     var onSettings: () -> Void = {}
@@ -84,12 +118,30 @@ struct GamesListView: View {
                 .buttonStyle(PillButton(primary: true))
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
+                if let online {
+                    Button { online.isShowingSetup = true } label: {
+                        Label(L.playOnline, systemImage: "globe")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(PillButton())
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 6, trailing: 0))
+                }
             } footer: {
                 if store.games.isEmpty {
                     Text(L.noGamesYet).foregroundStyle(.white.opacity(0.75))
                 }
             }
 
+            if let table = online?.table, table.game.started {
+                Section(L.onlineTable) {
+                    let summary = table.game.summary(.online)
+                    Button { onOpen(summary) } label: { GameRow(summary: summary) }
+                        .listRowBackground(Color.black.opacity(0.22))
+                        .swipeActions { Button(L.leaveTable, role: .destructive) { online?.leave() } }
+                }
+            }
             if !store.running.isEmpty {
                 Section(L.runningGames) { rows(store.running) }
             }
@@ -150,6 +202,7 @@ struct GameRow: View {
     private var icon: String {
         switch summary.kind {
         case .computer: return "desktopcomputer"
+        case .online: return "globe"
         }
     }
 

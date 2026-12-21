@@ -11,6 +11,8 @@ import Observation
 enum GameKind: String, Codable {
     /// Tegen computerspelers, op dit toestel.
     case computer
+    /// Met andere mensen, via Game Center. Staat niet in `GameStore`.
+    case online
 }
 
 /// Hoe een spel er in het overzicht bij staat.
@@ -53,7 +55,9 @@ struct GameSummary: Identifiable, Equatable {
 
 extension Game {
     /// De samenvatting van dit spel voor het overzicht.
-    var summary: GameSummary {
+    var summary: GameSummary { summary(.computer) }
+
+    func summary(_ kind: GameKind) -> GameSummary {
         let lowest = players.map(\.score).min() ?? 0
         let champions = finished ? players.filter { $0.score == lowest } : []
         let status: GameStatus
@@ -65,9 +69,9 @@ extension Game {
             status = .waiting(player: players[current].name)
         }
         return GameSummary(
-            id: id, kind: .computer, status: status,
+            id: id, kind: kind, status: status,
             opponents: players.dropFirst().map(\.name),
-            difficulty: players.dropFirst().first?.difficulty,
+            difficulty: kind == .computer ? players.dropFirst().first?.difficulty : nil,
             round: round,
             scores: players.map { .init(id: $0.id, name: $0.name, score: $0.score) },
             champions: champions.map(\.name),

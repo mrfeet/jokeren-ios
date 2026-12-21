@@ -375,6 +375,123 @@ struct Strings {
         return t("\(names.first ?? "") wint het spel!", "\(names.first ?? "") wins the game!")
     }
 
+    // MARK: Online spelen
+
+    var playOnline: String { t("Online spelen", "Play online") }
+    var playOnlineFooter: String {
+        t("Speel met 2 tot 4 mensen tegelijk aan één tafel, via Game Center. Valt iemand weg, dan speelt de computer die plaats verder tot die speler terug is.",
+          "Play at one table with 2 to 4 people, through Game Center. If someone drops out, the computer plays for them until they're back.")
+    }
+    var findPlayers: String { t("Spelers uitnodigen of zoeken", "Invite or find players") }
+    var findPlayersFooter: String {
+        t("Is iedereen er, dan is één toestel de gastheer. Die speler kiest de regels en kan lege stoelen met computerspelers vullen.",
+          "Once everyone is here, one device is the host. That player picks the rules and can fill empty seats with computer players.")
+    }
+    var backToTable: String { t("Terug naar tafel", "Back to the table") }
+    var backToTableFooter: String {
+        t("Je was weggevallen bij een spel dat misschien nog loopt. Je kunt ook de nieuwe uitnodiging van Game Center aannemen.",
+          "You dropped out of a game that may still be going. You can also accept the new Game Center invitation.")
+    }
+    var searchingTable: String { t("De tafel zoeken…", "Looking for the table…") }
+    var gameCenterChecking: String { t("Aanmelden bij Game Center…", "Signing in to Game Center…") }
+    var notSignedInTitle: String { t("Niet ingelogd bij Game Center", "Not signed in to Game Center") }
+    var notSignedIn: String {
+        t("Voor online spelen heb je Game Center nodig. Log in via de app Instellingen → Game Center en kom dan hier terug. Tegen de computer spelen kan altijd, ook zonder in te loggen.",
+          "You need Game Center to play online. Sign in via the Settings app → Game Center and come back here. You can always play against the computer without signing in.")
+    }
+    var signIn: String { t("Inloggen bij Game Center", "Sign in to Game Center") }
+    var restrictedTitle: String { t("Online spelen staat uit", "Online play is turned off") }
+    var restricted: String {
+        t("Spelen met anderen is op dit toestel niet toegestaan (Schermtijd → Beperkingen → Game Center).",
+          "Playing with others isn't allowed on this device (Screen Time → Restrictions → Game Center).")
+    }
+    var notInBuildTitle: String { t("Niet beschikbaar in deze versie", "Not available in this version") }
+    var notInBuild: String {
+        t("Deze versie van de app is gemaakt zonder Game Center. Daar is een betaald Apple Developer-account voor nodig; zie de README.",
+          "This version of the app was built without Game Center. That needs a paid Apple Developer account; see the README.")
+    }
+    var inviteMessage: String { t("Doe je mee met een potje Jokeren?", "Fancy a game of Jokeren?") }
+    var comeBackInvite: String { t("Kom terug aan tafel, het spel loopt nog!", "Come back to the table, the game is still on!") }
+    var noMatch: String { t("Er kon geen verbinding met de andere spelers gemaakt worden.", "Couldn't connect to the other players.") }
+    var playersDontMatch: String {
+        t("Game Center herkent de spelers niet op alle toestellen. Log opnieuw in bij Game Center en probeer het nog eens.",
+          "Game Center doesn't recognise the players on every device. Sign in to Game Center again and retry.")
+    }
+    var connecting: String { t("Verbinden met de andere spelers…", "Connecting to the other players…") }
+    var playersAtTable: String { t("Spelers aan tafel", "Players at the table") }
+    var hostBadge: String { t("gastheer", "host") }
+    var addComputers: String { t("Computers erbij", "Add computers") }
+    var hostRulesFooter: String { t("Jouw regels gelden voor iedereen aan tafel.", "Your rules apply to everyone at the table.") }
+    func waitingForHost(_ name: String) -> String {
+        t("Wachten tot \(name) het spel start…", "Waiting for \(name) to start the game…")
+    }
+    var leaveTable: String { t("Tafel verlaten", "Leave table") }
+    var leaveTableQuestion: String { t("De computer speelt dan voor jou verder.", "The computer will play on for you.") }
+    var onlineTable: String { t("Online tafel", "Online table") }
+    var computerBadge: String { t("computer", "computer") }
+    var awayBadge: String { t("verbinding weg…", "connection lost…") }
+    var youAreOffline: String {
+        t("Je hebt geen verbinding met de andere spelers. De computer speelt voor jou tot je terug bent.",
+          "You're not connected to the other players. The computer plays for you until you're back.")
+    }
+    var hostLost: String {
+        t("De gastheer is weg. Een ander toestel neemt het spel over…", "The host is gone. Another device is taking over…")
+    }
+    var hostPaused: String {
+        t("De verbinding van de gastheer hapert. Het spel staat even stil.", "The host's connection is unstable. The game is paused.")
+    }
+    var notConnectedNow: String { t("Dat kan nu niet: er is geen verbinding.", "You can't do that now: there's no connection.") }
+    func computerPlaysFor(_ name: String) -> String { t("Computer speelt voor \(name)", "Computer plays for \(name)") }
+    var computerFinishesYourTurn: String {
+        t("Welkom terug! De computer maakt je beurt af; daarna speel je weer zelf.",
+          "Welcome back! The computer finishes your turn; then it's yours again.")
+    }
+    func turnOf(_ name: String) -> String { t("\(name) is aan de beurt.", "It's \(name)'s turn.") }
+    var waitingForOthers: String { t("Wachten op de andere spelers…", "Waiting for the other players…") }
+
+    // Verloop van een online spel
+    func lostConnection(_ name: String, human: Bool) -> String {
+        if nl { return "\(name) \(human ? "hebt" : "heeft") geen verbinding meer." }
+        return human ? "You lost the connection." : "\(name) lost the connection."
+    }
+    func computerTakesOver(_ name: String, human: Bool) -> String {
+        if human { return t("De computer speelt voor jou.", "The computer plays for you.") }
+        return t("De computer speelt voor \(name).", "The computer plays for \(name).")
+    }
+    func playerIsBack(_ name: String, human: Bool) -> String {
+        if nl { return "\(name) \(human ? "bent" : "is") weer terug." }
+        return human ? "You're back." : "\(name) is back."
+    }
+    func laidMeld(_ name: String, _ type: MeldType, _ value: Int) -> String {
+        t("\(name) legt een \(meldType(type)) (\(value) punten).", "\(name) lays down a \(meldType(type)) (\(value) points).")
+    }
+    func putDiscardBackLog(_ name: String) -> String {
+        t("\(name) legt de aflegkaart terug.", "\(name) puts the discard back.")
+    }
+
+    /// Waarom een zet niet mag.
+    func moveError(_ error: MoveError, minOpen: Int) -> String {
+        switch error {
+        case .invalidMeld: return invalidMeld
+        case .needPointsToOpen: return needPointsToOpen(minOpen)
+        case .mustUseTakenCard: return mustUseTakenCard
+        case .mustOpenFirst: return mustOpenFirst(minOpen)
+        case .doesNotFit: return doesNotFit
+        case .mustPlaceSwappedJoker: return mustPlaceSwappedJoker
+        case .selectCardsFirst: return selectCardsFirst
+        case .notYourTurn: return t("Je bent niet aan de beurt.", "It's not your turn.")
+        case .computerPlaying: return computerFinishesYourTurn
+        case .paused: return hostPaused
+        case .gameStarted: return t("Dit spel is al begonnen zonder jou.", "This game has already started without you.")
+        case .version:
+            return t("Niet iedereen heeft dezelfde versie van Jokeren. Werk de app overal bij.",
+                     "Not everyone has the same version of Jokeren. Update the app on every device.")
+        case .roundOver, .alreadyDrew, .drawFirst, .discardEmpty, .unknownCard, .unknownMeld, .alreadyOpened,
+             .cannotSwap, .nothingToUndo, .notRoundOver:
+            return t("Dat kan nu niet.", "You can't do that now.")
+        }
+    }
+
     // MARK: Spelregels
 
     func rules(minOpen: Int, jokerToHand: Bool = true, exactSetSwap: Bool = false) -> [(title: String, text: String)] {

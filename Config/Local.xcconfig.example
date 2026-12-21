@@ -5,3 +5,7 @@
 // of in Xcode bij Settings → Accounts.
 
 DEVELOPMENT_TEAM = ABCDE12345
+
+// Online spelen via Game Center op een echt toestel. Haal de schuine strepen alleen weg met een betaald
+// Apple Developer-account: met een gratis account (Personal Team) weigert Xcode de app te ondertekenen.
+// JOKEREN_GAME_CENTER = YES

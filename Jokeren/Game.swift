@@ -4,13 +4,18 @@ import Observation
 struct Player: Identifiable, Codable {
     let id: Int
     /// Naam in de huidige taal ("Jij" / "You" voor speler 0), zodat een taalwissel direct zichtbaar is.
-    var name: String { L.playerNames[id] }
-    let isHuman: Bool
+    /// Online heeft een tegenstander zijn eigen naam.
+    var name: String { displayName ?? L.playerNames[id] }
+    var isHuman: Bool
     /// Hoe sterk deze speler speelt als het een computerspeler is.
     var difficulty: Difficulty = .standard
     var hand: [Card] = []
     var opened = false
     var score = 0
+    /// Online: de naam van een andere speler (nil voor jezelf en offline).
+    var displayName: String?
+    /// Online: of de speler verbonden is of dat de computer voor hem speelt (nil offline).
+    var onlineStatus: SeatStatus?
 }
 
 enum Phase: String, Codable { case draw, play, roundOver }
@@ -53,6 +58,8 @@ struct RoundResult: Identifiable, Codable {
     let champions: [String]
     /// De speler (jij) heeft als enige de minste strafpunten.
     let humanSoleChampion: Bool
+    /// Index van de winnaar van de ronde.
+    var winner: Int?
 }
 
 @MainActor
@@ -102,6 +109,10 @@ final class Game {
     var swaps: [JokerSwap] = []
     var roundResult: RoundResult?
     var started = false
+    /// Hetzelfde verloop als `log`, maar als gegevens (de gastheer stuurt dit naar de andere spelers).
+    @ObservationIgnored var events: [GameEvent] = []
+    /// Online: voert jouw zetten uit bij de gastheer. Offline nil.
+    @ObservationIgnored weak var remote: GameRemote?
 
     @ObservationIgnored private var dealer = 0
     @ObservationIgnored private var meldCounter = 0
@@ -116,6 +127,8 @@ final class Game {
     /// Midden in een beurt van de computer wordt nooit bewaard, zodat die beurt na het laden
     /// gewoon opnieuw begint.
     @ObservationIgnored var onSave: ((Game) -> Void)?
+    /// Wordt aangeroepen bij elke stap van een computerbeurt, zodat online spelers die ook zien.
+    @ObservationIgnored var onStep: (() -> Void)?
 
     init(id: UUID = UUID()) {
         self.id = id
@@ -131,17 +144,19 @@ final class Game {
     var stagedTotal: Int { stagedInfo.reduce(0) { $0 + $1.value } }
     /// Speler 0 heeft een geruilde joker in de hand die (zonder de regel "Neem joker op hand") nog op tafel moet.
     var swappedJokerPending: Bool { !pendingSwaps(0).isEmpty }
-    var tookCardPending: Bool {
+    var tookCardPending: Bool { tookCardPending(0) }
+    private func tookCardPending(_ pi: Int) -> Bool {
         guard let t = tookID else { return false }
-        return players[0].hand.contains { $0.id == t } || staged.contains { $0.contains { $0.id == t } }
+        return players[pi].hand.contains { $0.id == t } || (pi == 0 && staged.contains { $0.contains { $0.id == t } })
     }
 
     // MARK: - Spelverloop
 
+    /// `humans` zijn de stoelen die door mensen gespeeld worden: offline alleen jij (stoel 0).
     func newGame(opponents: Int, minOpen: Int, endScore: Int, difficulty: Difficulty = .standard,
-                 jokerToHand: Bool = true, exactSetSwap: Bool = false) {
+                 jokerToHand: Bool = true, exactSetSwap: Bool = false, humans: Set<Int> = [0]) {
         aiTask?.cancel()
-        players = (0...opponents).map { Player(id: $0, isHuman: $0 == 0, difficulty: difficulty) }
+        players = (0...opponents).map { Player(id: $0, isHuman: humans.contains($0), difficulty: difficulty) }
         self.minOpen = minOpen
         self.endScore = endScore
         self.jokerToHand = jokerToHand
@@ -149,6 +164,7 @@ final class Game {
         dealer = Int.random(in: 0...opponents, using: &rng)
         round = 0
         log = []
+        events = []
         finished = false
         createdAt = Date()
         started = true
@@ -156,6 +172,11 @@ final class Game {
     }
 
     func newRound() {
+        if let remote {
+            roundResult = nil
+            remote.send(.ready)
+            return
+        }
         aiTask?.cancel()
         round += 1
         dealer = (dealer + 1) % players.count
@@ -178,7 +199,7 @@ final class Game {
         stock = deck
         sortHand(bySuit: true)
         current = (dealer + 1) % players.count
-        addLog(L.roundStarts(round, players[current].name))
+        addLog(GameEvent(.roundStarts, current, round: round))
         startTurn()
     }
 
@@ -188,6 +209,7 @@ final class Game {
         swaps = []
         let player = players[current]
         if player.isHuman {
+            aiTask = nil
             say(player.opened ? L.drawEitherPile : L.drawToOpen(minOpen))
             save()
         } else {
@@ -237,14 +259,16 @@ final class Game {
             guard let top = discard.popLast() else { return nil }
             stock = discard.shuffled(using: &rng)
             discard = [top]
-            if !stock.isEmpty { addLog(L.reshuffled) }
+            if !stock.isEmpty { addLog(GameEvent(.reshuffled)) }
         }
         return stock.popLast()
     }
 
-    private func addLog(_ text: String) {
-        log.insert(text, at: 0)
+    func addLog(_ event: GameEvent) {
+        log.insert(event.text(you: 0) { players[$0].name }, at: 0)
         if log.count > 80 { log.removeLast() }
+        events.insert(event, at: 0)
+        if events.count > 80 { events.removeLast() }
     }
 
     private func say(_ text: String, warn: Bool = false) {
@@ -320,7 +344,7 @@ final class Game {
 
     /// Beide stapels zijn op: de ronde stopt zonder winnaar.
     private func endRoundNoCards() {
-        addLog(L.outOfCards)
+        addLog(GameEvent(.outOfCards))
         endRound(winner: nil)
     }
 
@@ -334,7 +358,7 @@ final class Game {
             rows.append(.init(id: i, name: players[i].name, points: points, total: players[i].score))
         }
         if let winner {
-            addLog(L.wentOutAndWon(players[winner].name, round: round, human: players[winner].isHuman))
+            addLog(GameEvent(.wentOutAndWon, winner, round: round))
         }
         let over = endScore == 0 || players.contains { $0.score >= endScore }
         finished = over
@@ -345,9 +369,147 @@ final class Game {
             rows: rows,
             gameOver: over,
             champions: over ? players.filter { $0.score == lowest }.map(\.name) : [],
-            humanSoleChampion: over && players.filter { $0.score == lowest }.map(\.id) == [0]
+            humanSoleChampion: over && players.filter { $0.score == lowest }.map(\.id) == [0],
+            winner: winner
         )
         save()
+    }
+
+    // MARK: - Zetten, voor elke stoel
+
+    /// Een gecontroleerde zet: alles wat nodig is om hem uit te voeren.
+    private enum Plan {
+        case draw(fromDiscard: Bool)
+        case undoTake(Card)
+        case open([(cards: [Card], info: MeldInfo)])
+        case meld([Card], MeldInfo)
+        case layOff(Int, [Card], MeldInfo)
+        case swap(Int, Slot, Card)
+        case undoSwaps([JokerSwap])
+        case discard(Card)
+    }
+
+    /// Voert een zet van stoel `pi` uit (de gastheer van een online spel). Een zet die niet mag, geeft een
+    /// `MoveError` en verandert niets.
+    func perform(_ move: GameMove, by pi: Int) throws {
+        carryOut(try check(move, by: pi), by: pi)
+        // Na afleggen begint een nieuwe beurt, die zelf al bewaart; een ronde die uit is ook.
+        if case .discard = move { return }
+        if phase != .roundOver { save() }
+    }
+
+    /// Controleert een zet van stoel `pi` volgens de spelregels, zonder iets te veranderen.
+    private func check(_ move: GameMove, by pi: Int) throws -> Plan {
+        guard started, phase != .roundOver else { throw MoveError.roundOver }
+        guard players.indices.contains(pi), pi == current else { throw MoveError.notYourTurn }
+        if case .draw(let fromDiscard) = move {
+            guard phase == .draw else { throw MoveError.alreadyDrew }
+            if fromDiscard, discard.isEmpty { throw MoveError.discardEmpty }
+            return .draw(fromDiscard: fromDiscard)
+        }
+        guard phase == .play else { throw MoveError.drawFirst }
+
+        func inHand(_ ids: [Int]) throws -> [Card] {
+            guard Set(ids).count == ids.count else { throw MoveError.unknownCard }
+            return try ids.map { id in
+                guard let card = players[pi].hand.first(where: { $0.id == id }) else { throw MoveError.unknownCard }
+                return card
+            }
+        }
+        func newMeld(_ plan: MeldPlan) throws -> (cards: [Card], info: MeldInfo) {
+            let cards = try inHand(plan.cards)
+            guard let info = chooseOption(analyzeAll(cards), jokers: plan.jokers) else { throw MoveError.invalidMeld }
+            return (cards, info)
+        }
+        func meldIndex(_ id: Int) throws -> Int {
+            guard players[pi].opened else { throw MoveError.mustOpenFirst }
+            guard let mi = melds.firstIndex(where: { $0.id == id }) else { throw MoveError.unknownMeld }
+            return mi
+        }
+
+        switch move {
+        case .draw, .ready:
+            throw MoveError.notRoundOver
+        case .undoTake:
+            guard let card = players[pi].hand.first(where: { $0.id == tookID }) else { throw MoveError.nothingToUndo }
+            return .undoTake(card)
+        case .open(let plans):
+            guard !players[pi].opened else { throw MoveError.alreadyOpened }
+            _ = try inHand(plans.flatMap(\.cards)) // elke kaart hooguit één keer
+            let new = try plans.map(newMeld)
+            guard !new.isEmpty, new.reduce(0, { $0 + $1.info.value }) >= minOpen else { throw MoveError.needPointsToOpen }
+            return .open(new)
+        case .meld(let plan):
+            guard players[pi].opened else { throw MoveError.mustOpenFirst }
+            let new = try newMeld(plan)
+            return .meld(new.cards, new.info)
+        case .layOff(let id, let plan):
+            let mi = try meldIndex(id)
+            let cards = try inHand(plan.cards)
+            guard !cards.isEmpty else { throw MoveError.selectCardsFirst }
+            let all = analyzeAll(melds[mi].cards + cards)
+            let kept = keptOptions(all, previous: melds[mi].info)
+            guard let info = chooseOption(kept.isEmpty ? all : kept, jokers: plan.jokers) else { throw MoveError.doesNotFit }
+            return .layOff(mi, cards, info)
+        case .swap(let id, let jokerID, let cardID):
+            let mi = try meldIndex(id)
+            let card = try inHand([cardID])[0]
+            guard let slot = melds[mi].info.layout.first(where: { $0.card.id == jokerID }),
+                  canSwap(melds[mi], slot, with: card) else { throw MoveError.cannotSwap }
+            return .swap(mi, slot, card)
+        case .undoSwaps:
+            let pending = pendingSwaps(pi)
+            guard !pending.isEmpty else { throw MoveError.nothingToUndo }
+            return .undoSwaps(pending)
+        case .discard(let id):
+            let card = try inHand([id])[0]
+            if tookCardPending(pi) || id == tookID { throw MoveError.mustUseTakenCard }
+            if !pendingSwaps(pi).isEmpty { throw MoveError.mustPlaceSwappedJoker }
+            return .discard(card)
+        }
+    }
+
+    private func carryOut(_ plan: Plan, by pi: Int) {
+        switch plan {
+        case .draw(let fromDiscard):
+            guard let card = fromDiscard ? discard.popLast() : drawFromStock() else { endRoundNoCards(); return }
+            if fromDiscard { tookID = card.id }
+            addLog(fromDiscard ? GameEvent(.tookFromDiscard, pi, card: card) : GameEvent(.drewFromStock, pi))
+            players[pi].hand.append(card)
+            newID = card.id
+            phase = .play
+        case .undoTake(let card):
+            players[pi].hand.removeAll { $0.id == card.id }
+            discard.append(card)
+            tookID = nil
+            phase = .draw
+            addLog(GameEvent(.putBack, pi))
+        case .open(let new):
+            for meld in new { placeMeld(pi, meld.cards, as: meld.info) }
+            players[pi].opened = true
+            addLog(GameEvent(.wentDown, pi, total: new.reduce(0) { $0 + $1.info.value }))
+            _ = checkOut(pi)
+        case .meld(let cards, let info):
+            placeMeld(pi, cards, as: info)
+            addLog(GameEvent(.laidMeld, pi, type: info.type, value: info.value))
+            _ = checkOut(pi)
+        case .layOff(let mi, let cards, let info):
+            addTo(pi, meld: mi, cards, as: info)
+            addLog(GameEvent(.addedCards, pi, cards: cards))
+            _ = checkOut(pi)
+        case .swap(let mi, let slot, let card):
+            swapJoker(pi, meld: mi, slot, with: card)
+            addLog(GameEvent(.swappedJoker, pi))
+        case .undoSwaps(let pending):
+            for swap in pending.reversed() { reverseSwap(pi, swap) }
+            addLog(GameEvent(.putJokerBack, pi))
+        case .discard(let card):
+            players[pi].hand.removeAll { $0.id == card.id }
+            discard.append(card)
+            addLog(GameEvent(.discarded, pi, card: card))
+            if checkOut(pi) { return }
+            nextTurn()
+        }
     }
 
     // MARK: - Jouw acties
@@ -368,24 +530,27 @@ final class Game {
         if selected.contains(card.id) { selected.remove(card.id) } else { selected.insert(card.id) }
     }
 
-    func humanDraw(fromDiscard: Bool) {
-        guard isMyTurn, phase == .draw else { return }
-        let card: Card
-        if fromDiscard {
-            guard let top = discard.popLast() else { return }
-            card = top
-            tookID = top.id
-            say(L.useTakenCard)
-            addLog(L.tookFromDiscard(L.you, card.name, human: true))
-        } else {
-            guard let top = drawFromStock() else { endRoundNoCards(); return }
-            card = top
-            say(players[0].opened ? L.playOrDiscard : L.stageOrDiscard)
-            addLog(L.drewFromStock(L.you, human: true))
+    /// Speelt een zet van jou: hier, of online bij de gastheer. Mag de zet niet, dan staat onder je naam waarom.
+    private func play(_ move: GameMove) -> Bool {
+        do {
+            let checked = try check(move, by: 0)
+            if let remote { remote.send(move) } else { carryOut(checked, by: 0) }
+            return true
+        } catch {
+            warn(error)
+            return false
         }
-        players[0].hand.append(card)
-        newID = card.id
-        phase = .play
+    }
+
+    private func warn(_ error: Error) {
+        guard let error = error as? MoveError else { return }
+        say(L.moveError(error, minOpen: minOpen), warn: true)
+    }
+
+    func humanDraw(fromDiscard: Bool) {
+        guard isMyTurn, phase == .draw, !(fromDiscard && discard.isEmpty) else { return }
+        guard play(.draw(fromDiscard: fromDiscard)), remote == nil, phase == .play else { return }
+        say(fromDiscard ? L.useTakenCard : players[0].opened ? L.playOrDiscard : L.stageOrDiscard)
         selected = []
         save()
     }
@@ -408,10 +573,9 @@ final class Game {
     /// Legt de kaarten als combinatie, met de jokers zoals in `info`.
     private func layMeld(_ cards: [Card], as info: MeldInfo) {
         if players[0].opened {
-            placeMeld(0, cards, as: info)
-            addLog(L.youLaidMeld(info.type, info.value))
+            guard play(.meld(MeldPlan(cards, as: info))) else { return }
             selected = []
-            if checkOut(0) { return }
+            if phase == .roundOver { return }
             say(L.laidDown)
         } else {
             let ids = Set(cards.map(\.id))
@@ -432,16 +596,16 @@ final class Game {
             say(L.needPointsToOpen(minOpen), warn: true)
             return
         }
-        for (cards, info) in zip(staged, stagedInfo) {
-            melds.append(Meld(id: meldCounter, ownerID: 0, cards: cards, info: info))
-            meldCounter += 1
-        }
+        let plans = zip(staged, stagedInfo).map { MeldPlan($0, as: $1) }
+        let ids = Set(staged.flatMap { $0 }.map(\.id))
+        for cards in staged { players[0].hand.append(contentsOf: cards) }
         staged = []
         stagedInfo = []
-        players[0].opened = true
-        addLog(L.wentDown(L.you, total, human: true))
         say(L.openedMessage)
-        if !checkOut(0) { save() }
+        guard play(.open(plans)) else { return }
+        // Online: haal de kaarten alvast uit je hand, tot de gastheer de nieuwe toestand stuurt.
+        if remote != nil { players[0].hand.removeAll { ids.contains($0.id) } }
+        if phase != .roundOver { save() }
     }
 
     func unstage() {
@@ -458,46 +622,26 @@ final class Game {
             say(L.selectOneToDiscard, warn: true)
             return
         }
-        if tookCardPending || card.id == tookID {
-            say(L.mustUseTakenCard, warn: true)
-            return
-        }
-        if swappedJokerPending {
-            say(L.mustPlaceSwappedJoker, warn: true)
-            return
-        }
+        do { _ = try check(.discard(card.id), by: 0) } catch { return warn(error) }
         if !staged.isEmpty { unstage() }
-        players[0].hand.removeAll { $0.id == card.id }
-        discard.append(card)
         selected = []
-        addLog(L.discarded(L.you, card.name, human: true))
         say("")
-        if checkOut(0) { return }
-        nextTurn()
+        _ = play(.discard(card.id))
     }
 
     func undoTake() {
         guard canPlay, let t = tookID else { return }
         if staged.contains(where: { $0.contains { $0.id == t } }) { unstage() }
-        guard let card = players[0].hand.first(where: { $0.id == t }) else { return }
-        players[0].hand.removeAll { $0.id == t }
-        discard.append(card)
-        tookID = nil
-        phase = .draw
+        guard players[0].hand.contains(where: { $0.id == t }), play(.undoTake) else { return }
         selected = []
-        addLog(L.youPutBack)
         say(L.drawACard)
         save()
     }
 
     /// Zonder de regel "Neem joker op hand": leg de geruilde jokers terug en neem de echte kaarten weer op hand.
     func undoSwaps() {
-        guard canPlay else { return }
-        let pending = pendingSwaps(0)
-        guard !pending.isEmpty else { return }
-        for swap in pending.reversed() { reverseSwap(0, swap) }
+        guard canPlay, swappedJokerPending, play(.undoSwaps) else { return }
         selected = []
-        addLog(L.putJokerBack(L.you, human: true))
         say(L.playOrDiscard)
         save()
     }
@@ -515,9 +659,8 @@ final class Game {
             return
         }
         if let slot, slot.card.isJoker, cards.count == 1, canSwap(melds[mi], slot, with: cards[0]) {
-            swapJoker(0, meld: mi, slot, with: cards[0])
+            guard play(.swap(meld: meldID, joker: slot.card.id, card: cards[0].id)) else { return }
             selected = [slot.card.id]
-            addLog(L.swappedJoker(L.you, human: true))
             say(jokerToHand ? L.jokerSwapped : L.jokerSwappedMustPlace)
             save()
             return
@@ -541,10 +684,9 @@ final class Game {
 
     /// Legt kaarten aan bij combinatie `mi` (met de jokers zoals in `info`).
     private func layOff(_ cards: [Card], onMeld mi: Int, as info: MeldInfo) {
-        addTo(0, meld: mi, cards, as: info)
-        addLog(L.addedCards(L.you, cards.map(\.name).joined(separator: ", "), human: true))
+        guard play(.layOff(meld: melds[mi].id, MeldPlan(cards, as: info))) else { return }
         selected = []
-        if checkOut(0) { return }
+        if phase == .roundOver { return }
         say(L.addedToTable)
         save()
     }
@@ -583,6 +725,7 @@ final class Game {
     // MARK: - Computerspelers
 
     private func pause(_ ms: Int) async -> Bool {
+        onStep?()
         if aiPauseScale > 0 {
             try? await Task.sleep(nanoseconds: UInt64(Double(ms) * aiPauseScale * 1_000_000))
         } else {
@@ -595,11 +738,15 @@ final class Game {
     func aiTurn(_ pi: Int) async {
         guard await pause(700) else { return }
         let level = players[pi].difficulty
-        
+        // Neemt de computer het online midden in een beurt over, dan gaat een ongebruikte aflegkaart eerst terug.
+        if phase == .play, tookCardPending(pi), let took = players[pi].hand.first(where: { $0.id == tookID }) {
+            carryOut(.undoTake(took), by: pi)
+        }
+
         // 1. Trekken
         var mustUse = false
         var takeDiscard = false
-        if level != .easy, let top = discard.last, !top.isJoker {
+        if phase == .draw, level != .easy, let top = discard.last, !top.isJoker {
             let melds = findMelds(in: players[pi].hand + [top])
             let uses = melds.contains { $0.cards.contains(top) }
             let total = melds.reduce(0) { $0 + $1.value }
@@ -612,15 +759,20 @@ final class Game {
             }
         }
         let card: Card
-        if takeDiscard, let top = discard.popLast() {
-            card = top
-            addLog(L.tookFromDiscard(players[pi].name, card.name, human: false))
+        if phase == .play, let last = players[pi].hand.last {
+            card = last // er was deze beurt al gepakt
         } else {
-            guard let top = drawFromStock() else { endRoundNoCards(); return }
-            card = top
-            addLog(L.drewFromStock(players[pi].name, human: false))
+            if takeDiscard, let top = discard.popLast() {
+                card = top
+                addLog(GameEvent(.tookFromDiscard, pi, card: card))
+            } else {
+                guard let top = drawFromStock() else { endRoundNoCards(); return }
+                card = top
+                addLog(GameEvent(.drewFromStock, pi))
+            }
+            players[pi].hand.append(card)
+            phase = .play
         }
-        players[pi].hand.append(card)
 
         guard await pause(700) else { return }
 
@@ -632,7 +784,7 @@ final class Game {
             if total >= minOpen {
                 for m in found { placeMeld(pi, m.cards) }
                 players[pi].opened = true
-                addLog(L.wentDown(players[pi].name, total, human: false))
+                addLog(GameEvent(.wentDown, pi, total: total))
             }
         }
         if players[pi].opened {
@@ -644,7 +796,7 @@ final class Game {
                     for slot in melds[mi].info.layout where slot.card.isJoker {
                         if let c = players[pi].hand.first(where: { canSwap(melds[mi], slot, with: $0) }) {
                             swapJoker(pi, meld: mi, slot, with: c)
-                            addLog(L.swappedJoker(players[pi].name, human: false))
+                            addLog(GameEvent(.swappedJoker, pi))
                             changed = true
                             break swapSearch
                         }
@@ -654,7 +806,7 @@ final class Game {
                 let found = findMelds(in: players[pi].hand)
                 if !found.isEmpty {
                     for m in found { placeMeld(pi, m.cards) }
-                    addLog(L.laidMelds(players[pi].name, found.count))
+                    addLog(GameEvent(.laidMelds, pi, count: found.count))
                     changed = true
                 }
 
@@ -665,7 +817,7 @@ final class Game {
                     if c.isJoker && players[pi].hand.count > 1 { continue }
                     if let mi = melds.firstIndex(where: { analyze($0.cards + [c]) != nil }) {
                         addTo(pi, meld: mi, [c])
-                        addLog(L.addedCards(players[pi].name, c.name, human: false))
+                        addLog(GameEvent(.addedCards, pi, cards: [c]))
                         laidOff += 1
                         changed = true
                     }
@@ -680,10 +832,10 @@ final class Game {
             guard let joker = players[pi].hand.first(where: { $0.id == swap.jokerID }) else { continue }
             if let mi = melds.firstIndex(where: { analyze($0.cards + [joker]) != nil }) {
                 addTo(pi, meld: mi, [joker])
-                addLog(L.addedCards(players[pi].name, joker.name, human: false))
+                addLog(GameEvent(.addedCards, pi, cards: [joker]))
             } else {
                 reverseSwap(pi, swap)
-                addLog(L.putJokerBack(players[pi].name, human: false))
+                addLog(GameEvent(.putJokerBack, pi))
             }
         }
         if mustUse, players[pi].hand.contains(card),
@@ -698,7 +850,7 @@ final class Game {
         let d = chooseDiscard(pi, avoid: card)
         players[pi].hand.removeAll { $0.id == d.id }
         discard.append(d)
-        addLog(L.discarded(players[pi].name, d.name, human: false))
+        addLog(GameEvent(.discarded, pi, card: d))
         if checkOut(pi) { return }
         nextTurn()
     }
