@@ -43,6 +43,16 @@ Zet daarna je eigen Team ID in `Config/Local.xcconfig` en open het project opnie
 
 Kies het team **niet** in Xcode bij *Signing & Capabilities*: Xcode zet het dan weer in het projectbestand. Gebeurt dat toch, verwijder dan de regels `DEVELOPMENT_TEAM = ...` uit `Jokeren.xcodeproj/project.pbxproj` voordat je commit.
 
+## Een ronde naspelen (alleen debug-builds)
+
+In een debug-build (gewoon starten vanuit Xcode) staat onder de titelbalk de code van de huidige ronde, bijvoorbeeld `K7F2QX-3-1`. Tik erop om hem te kopiëren. Vul je die code in bij *Nieuw spel*, dan begint het spel met dezelfde handen, dezelfde stapel en dezelfde beginner. De delen van de code:
+
+- `K7F2QX`: de seed waarmee geschud is.
+- `3`: het aantal spelers. Dit gaat voor het gekozen aantal tegenstanders.
+- `1`: wie begint (1 = jij, 2 = Anna, 3 = Bram, 4 = Cor).
+
+De spelregels, de moeilijkheid en de stand zitten niet in de code. Kies je die hetzelfde en speel je dezelfde zetten, dan verloopt ook de rest van het spel hetzelfde, inclusief de volgende rondes. Release-builds tonen niets van de code en schudden altijd willekeurig.
+
 ## Bestanden
 
 | Bestand | Inhoud |
@@ -52,6 +62,7 @@ Kies het team **niet** in Xcode bij *Signing & Capabilities*: Xcode zet het dan 
 | `Config/Local.xcconfig.example` | Voorbeeld voor je eigen `Local.xcconfig` met je Team ID |
 | `Jokeren/Cards.swift` | Kaarten, het deck en de controle van sets en rijen (`analyze`) |
 | `Jokeren/AI.swift` | Hoe de computer combinaties in zijn hand zoekt, en de moeilijkheidsgraden |
+| `Jokeren/RoundCode.swift` | De code van een ronde: seed, aantal spelers en beginner |
 | `Jokeren/Game.swift` | Spelverloop, jouw acties, beurten van de computer en de puntentelling |
 | `Jokeren/Strings.swift` | Alle teksten in het Nederlands en het Engels, en de taalkeuze |
 | `Jokeren/Settings.bundle/` | De taalkeuze in de Instellingen-app |
@@ -70,14 +81,15 @@ xcodebuild test -project Jokeren.xcodeproj -scheme Jokeren \
   -destination 'platform=iOS Simulator,name=iPhone 16'
 ```
 
-De 120 tests dekken:
+De tests dekken:
 
 - **Kaarten** (`CardsTests`): het deck van 108 kaarten, strafpunten en kaartnamen.
 - **Combinaties** (`AnalyzeTests`): sets, rijen, aas laag en hoog, niet rond, jokers en hun waarde.
 - **Computer** (`AITests`, `AITurnTests`): combinaties zoeken, uitkomen, aflegkaart pakken, aanleggen, jokers ruilen en uitgaan.
 - **Spelverloop** (`GameTests`): pakken, de aflegkaart-regel, uitkomen met de drempel, aanleggen, joker ruilen, uitgaan, punten en einde van het spel.
 - **Taal** (`LocalizationTests`): taalkeuze via de instelling en de toesteltaal de Engelse en Nederlandse teksten en de keuze van de achterkant.
-- **Moeilijkheidsgraden** (`DifficultyTests`): Makkelijk tegen Normaal, Normaal tegen Moeilijk en Makkelijk tegen Moeilijk spelen elk 30 potjes (hele spellen tot 100 strafpunten, om en om beginnend). De test faalt als de makkelijkere graad vaker wint dan de moeilijkere. Elk potje heeft een vaste seed, dus de uitslag is herhaalbaar.
+- **Moeilijkheidsgraden** (`DifficultyTests`): Makkelijk tegen Normaal, Normaal tegen Moeilijk en Makkelijk tegen Moeilijk spelen elk 30 potjes, en Normaal tegen Moeilijk 300 omdat het verschil daar klein is (hele spellen tot 100 strafpunten, om en om beginnend). De test faalt als de makkelijkere graad vaker wint dan de moeilijkere. Elk potje heeft een vaste seed, dus de uitslag is herhaalbaar.
+- **Code van een ronde** (`RoundCodeTests`): codes lezen en schrijven, dezelfde kaarten bij dezelfde code (ook na opnieuw schudden, in latere rondes en na bewaren) en laden van spellen zonder code.
 - **Simulatie** (`SimulationTests`): twintig volledige rondes tussen vier computerspelers; daarna moeten alle 108 kaarten nog precies één keer bestaan en moet elke combinatie op tafel geldig zijn.
 
 `TestHelpers.swift` heeft een korte notatie voor kaarten: `cards("5H 6H * AS")` (B = boer, V = vrouw, H = heer, `*` = joker).

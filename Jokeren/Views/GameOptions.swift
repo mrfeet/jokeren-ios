@@ -33,6 +33,8 @@ struct GameSetup: Equatable {
     var difficulty = Difficulty.standard
     var jokerToHand = true
     var exactSetSwap = false
+    /// Speel de ronde van deze code na (alleen in te voeren in debug-builds; wordt niet onthouden).
+    var code: RoundCode?
 
     static func load(_ defaults: UserDefaults = .standard) -> GameSetup {
         var setup = GameSetup()
