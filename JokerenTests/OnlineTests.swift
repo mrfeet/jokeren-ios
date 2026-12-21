@@ -78,6 +78,16 @@ private final class Bench {
         return host.seats[host.game.current].status == .human ? tables[id] : nil
     }
 
+    /// Legt van een set van vier maar drie kaarten. Liggen er alleen volle sets en heeft iedereen nog één kaart,
+    /// dan kan volgens de regels niemand meer uitgaan en zou het spel eindeloos doorgaan.
+    private func leavingRoom(_ meld: Candidate) -> (cards: [Card], value: Int) {
+        let three = Array(meld.cards.sorted { !$0.isJoker && $1.isJoker }.prefix(3))
+        guard meld.cards.count == 4, analyze(meld.cards)?.type == .set, let info = analyze(three) else {
+            return (meld.cards, meld.value)
+        }
+        return (three, info.value)
+    }
+
     /// Speelt één beurt via de gewone knoppen van de speltafel.
     func playTurn(_ table: OnlineTable) async {
         let g = table.game
@@ -87,7 +97,7 @@ private final class Bench {
             await settle()
         }
         guard g.canPlay else { return }
-        let found = findMelds(in: g.me.hand)
+        let found = findMelds(in: g.me.hand).map(leavingRoom)
         if !g.me.opened, found.reduce(0, { $0 + $1.value }) >= g.minOpen {
             for meld in found { await lay(meld.cards, table) }
             g.humanOpen()
@@ -97,14 +107,20 @@ private final class Bench {
         }
         if g.canPlay, g.me.opened {
             for card in g.me.hand where !card.isJoker && g.canPlay {
-                guard let meld = g.melds.first(where: { analyze($0.cards + [card]) != nil }) else { continue }
+                // Een set vol leggen alleen om uit te gaan, zie `leavingRoom`.
+                guard let meld = g.melds.first(where: {
+                    analyze($0.cards + [card]) != nil && ($0.info.type == .run || g.me.hand.count <= 2)
+                }) else { continue }
                 g.selected = [card.id]
                 g.tapMeld(meld.id, slot: nil)
                 if let choice = g.jokerChoice { g.resolveJokerChoice(choice, with: choice.options[0]) }
                 await settle()
             }
         }
-        guard g.canPlay, let card = g.me.hand.max(by: { ($0.isJoker ? -1 : $0.penalty) < ($1.isJoker ? -1 : $1.penalty) }) else { return }
+        // Met twee kaarten over: leg de oude weg. Een kaart die nergens past, houdt je anders voor altijd tegen.
+        let old = g.me.hand.count == 2 ? g.me.hand.first { $0.id != g.newID } : nil
+        let highest = g.me.hand.max { ($0.isJoker ? -1 : $0.penalty) < ($1.isJoker ? -1 : $1.penalty) }
+        guard g.canPlay, let card = old ?? highest else { return }
         g.selected = [card.id]
         g.humanDiscard()
         await settle()
@@ -253,6 +269,94 @@ struct OnlineTests {
                 #expect(ids.isDisjoint(with: others))
                 #expect(ids.isDisjoint(with: game.stock.map(\.id)))
             }
+        }
+    }
+
+    /// Uit een rondecode of een toevalsgenerator volgen alle handen. Die staan dus in geen enkel bericht aan een
+    /// gewone speler en op geen enkel toestel op tafel; alleen de reserve krijgt de generatoren.
+    private func checkNothingRevealsTheDeal(_ bench: Bench, reserves: [Int: String],
+                                            _ location: SourceLocation = #_sourceLocation) throws {
+        func keys(_ value: Any) -> Set<String> {
+            if let list = value as? [Any] { return list.reduce(into: []) { $0.formUnion(keys($1)) } }
+            guard let dict = value as? [String: Any] else { return [] }
+            return dict.values.reduce(into: Set(dict.keys)) { $0.formUnion(keys($1)) }
+        }
+        let secret: Set = ["roundCode", "nextSeed", "seed", "starter", "cardRng", "computerRng"]
+        var snapshots = 0
+        for sent in bench.network.sent {
+            let packet = try packet(sent)
+            let found = keys(try JSONSerialization.jsonObject(with: sent.data)).intersection(secret)
+            if case .snapshot(let value) = packet.body {
+                snapshots += 1
+                #expect(sent.to == reserves[packet.epoch], sourceLocation: location)
+                #expect(value.game.roundCode == nil, sourceLocation: location)
+                #expect(value.game.cardRng != nil, "de reserve schudt verder met dezelfde reeks", sourceLocation: location)
+                #expect(found.isSuperset(of: ["cardRng", "computerRng"]), "de controle herkent de namen", sourceLocation: location)
+            } else {
+                #expect(found.isEmpty, "\(found) in een bericht aan \(sent.to)", sourceLocation: location)
+            }
+        }
+        #expect(snapshots > 0, sourceLocation: location)
+        for table in bench.tables.values {
+            #expect(table.game.roundCode == nil, "geen code op tafel, ook niet bij de gastheer", sourceLocation: location)
+            #expect(table.host?.game.roundCode == nil, sourceLocation: location)
+        }
+    }
+
+    @Test func dealStaysSecretAlsoAfterATakeOverAReshuffleAndANewRound() async throws {
+        let bench = await Bench(["A", "B", "C"])
+        bench["A"].start(GameSetup(endScore: 500), bots: 0)
+        await bench.settle()
+        for _ in 0..<3 { if let table = bench.turn { await bench.playTurn(table) } }
+        try checkNothingRevealsTheDeal(bench, reserves: [1: "B"])
+
+        bench["A"].leave()
+        await bench.settle()
+        await bench.pass(1)
+        bench.tables["A"] = nil
+        let host = try #require(bench["B"].host)
+        #expect(bench["C"].hostID == "B")
+        // De computer (A) speelt vanzelf; daarna is een mens aan de beurt en begint met een lege stapel.
+        try #require(host.game.phase == .draw)
+        let table = try #require(bench.turn)
+        host.game.discard = host.game.stock + host.game.discard
+        host.game.stock = []
+        table.game.humanDraw(fromDiscard: false)
+        await bench.settle()
+        #expect(host.game.events.contains { $0.t == .reshuffled })
+        #expect(host.game.stock.count > 1)
+        bench.checkCards()
+
+        // Speel door tot in de volgende ronde, die de nieuwe gastheer schudt en deelt.
+        let round = host.game.round
+        for _ in 0..<2000 where host.game.round == round {
+            if host.game.phase == .roundOver {
+                for table in bench.tables.values where table.game.roundResult != nil { table.game.newRound() }
+                await bench.settle()
+            } else if let table = bench.turn {
+                await bench.playTurn(table)
+            }
+            bench.checkCards()
+        }
+        #expect(host.game.round == round + 1)
+        #expect(bench["C"].game.round == round + 1)
+        try checkNothingRevealsTheDeal(bench, reserves: [1: "B", 2: "C"])
+    }
+
+    @Test func roundsWithoutCodeAreNotDerivedFromTheSeed() {
+        // Zelfde seed, maar online: dan mogen de kaarten er niet uit volgen, ook niet in latere rondes.
+        let games = (0..<2).map { _ in
+            let game = Game()
+            game.aiPauseScale = 0
+            game.usesRoundCode = false
+            game.newGame(opponents: 2, minOpen: 30, endScore: 100, humans: [0, 1, 2],
+                         code: RoundCode(seed: 1, players: 3, starter: 0))
+            return game
+        }
+        for _ in 0..<3 {
+            #expect(games.allSatisfy { $0.roundCode == nil })
+            #expect(games[0].players.map(\.hand) != games[1].players.map(\.hand))
+            games.forEach { $0.newRound() }
         }
     }
 

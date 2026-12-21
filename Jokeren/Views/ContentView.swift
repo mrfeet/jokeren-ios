@@ -26,6 +26,10 @@ struct ContentView: View {
     var body: some View {
         VStack(spacing: 8) {
             header
+            #if DEBUG
+            // Online bestaat er geen code; mocht dat ooit veranderen, dan mag hij hier nog steeds niet staan.
+            if online == nil, let code = game.roundCode { RoundCodeLabel(code: code.text) }
+            #endif
             if game.finished && game.roundResult == nil && online == nil {
                 finishedBanner
             }
@@ -345,6 +349,36 @@ struct ContentView: View {
             .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
 }
+
+#if DEBUG
+/// De code van de huidige ronde, klein onder de titelbalk. Tik om te kopiëren.
+private struct RoundCodeLabel: View {
+    let code: String
+    @State private var copied = false
+
+    var body: some View {
+        Button {
+            UIPasteboard.general.string = code
+            copied = true
+        } label: {
+            Label(copied ? L.copied : L.roundCode(code), systemImage: copied ? "checkmark" : "doc.on.doc")
+                .font(.caption2.monospaced())
+                .opacity(0.8)
+                // Vaste minimale hoogte: het vinkje is lager dan het kopieericoon, anders verspringt de tafel.
+                .frame(maxWidth: .infinity, minHeight: 20, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(L.roundCode(code))
+        .accessibilityHint(L.copyCode)
+        .task(id: copied) {
+            guard copied else { return }
+            try? await Task.sleep(for: .seconds(1.5))
+            copied = false
+        }
+    }
+}
+#endif
 
 #Preview {
     let game = Game()

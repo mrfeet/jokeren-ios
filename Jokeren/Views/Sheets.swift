@@ -16,56 +16,108 @@ struct SetupView: View {
     @AppStorage(OptionKey.jokerToHand) private var jokerToHand = true
     @AppStorage(OptionKey.exactSetSwap) private var exactSetSwap = false
 
+    #if DEBUG
+    @State private var codeText = ""
+    @FocusState private var codeFocused: Bool
+    private var code: RoundCode? { RoundCode(codeText) }
+    private var codeIsInvalid: Bool {
+        code == nil && !codeText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+    #else
+    private let code: RoundCode? = nil
+    private let codeIsInvalid = false
+    #endif
+
+    private static let startID = "start"
+
     private var setup: GameSetup {
         GameSetup(opponents: opponents, minOpen: minOpen, endScore: endScore,
                   difficulty: Difficulty(rawValue: difficulty) ?? .standard, jokerToHand: jokerToHand,
-                  exactSetSwap: exactSetSwap)
+                  exactSetSwap: exactSetSwap, code: code)
     }
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
-                    Text(L.setupIntro)
-                }
-                if let onOnline {
+            ScrollViewReader { proxy in
+                Form {
                     Section {
-                        Button(action: onOnline) { Label(L.playOnline, systemImage: "globe") }
-                    } footer: {
-                        Text(L.playOnlineFooter)
+                        Text(L.setupIntro)
                     }
-                }
-                Section {
-                    Picker(L.opponents, selection: $opponents) {
-                        ForEach(1...3, id: \.self) { Text("\($0)").tag($0) }
-                    }
-                    Picker(L.difficulty, selection: $difficulty) {
-                        ForEach(Difficulty.allCases) { Text(L.difficultyName($0)).tag($0.rawValue) }
-                    }
-                    NavigationLink {
-                        Form { GameOptionsForm() }
-                            .navigationTitle(L.ruleSet)
-                    } label: {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Label(L.ruleSet, systemImage: "gearshape")
-                            Text(L.optionsSummary(setup))
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
+                    if let onOnline {
+                        Section {
+                            Button(action: onOnline) { Label(L.playOnline, systemImage: "globe") }
+                        } footer: {
+                            Text(L.playOnlineFooter)
                         }
                     }
-                }
-                Section {
-                    Button {
-                        onStart(setup)
-                    } label: {
-                        Text(L.start).bold().frame(maxWidth: .infinity)
+                    Section {
+                        Picker(L.opponents, selection: $opponents) {
+                            ForEach(1...3, id: \.self) { Text("\($0)").tag($0) }
+                        }
+                        Picker(L.difficulty, selection: $difficulty) {
+                            ForEach(Difficulty.allCases) { Text(L.difficultyName($0)).tag($0.rawValue) }
+                        }
+                        NavigationLink {
+                            Form { GameOptionsForm() }
+                                .navigationTitle(L.ruleSet)
+                        } label: {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Label(L.ruleSet, systemImage: "gearshape")
+                                Text(L.optionsSummary(setup))
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                    #if DEBUG
+                    codeSection
+                    #endif
+                    Section {
+                        Button {
+                            onStart(setup)
+                        } label: {
+                            Text(L.start).bold().frame(maxWidth: .infinity)
+                        }
+                        .disabled(codeIsInvalid)
+                        .id(Self.startID)
                     }
                 }
+                #if DEBUG
+                .task(id: codeFocused) {
+                    // Schuif door tot en met Start, zodat de melding over de code niet achter het toetsenbord valt.
+                    guard codeFocused, (try? await Task.sleep(for: .seconds(0.5))) != nil else { return }
+                    withAnimation { proxy.scrollTo(Self.startID, anchor: .bottom) }
+                }
+                #endif
             }
             .navigationTitle(L.newGame)
         }
         .presentationDetents([.medium, .large])
     }
+
+    #if DEBUG
+    /// De code van een eerdere ronde, om met dezelfde geschudde kaarten te spelen.
+    private var codeSection: some View {
+        Section {
+            TextField(L.codePlaceholder, text: $codeText)
+                .focused($codeFocused)
+                .font(.body.monospaced())
+                .textInputAutocapitalization(.characters)
+                .autocorrectionDisabled()
+                .accessibilityLabel(L.codeSection)
+        } header: {
+            Text(L.codeSection)
+        } footer: {
+            if let code {
+                Text(L.codeValid(players: code.players, starter: code.starter))
+            } else if codeIsInvalid {
+                Text(L.codeInvalid).foregroundStyle(.red)
+            } else {
+                Text(L.codeFooter)
+            }
+        }
+    }
+    #endif
 }
 
 struct RoundResultView: View {

@@ -117,9 +117,17 @@ final class Game {
     @ObservationIgnored private var dealer = 0
     @ObservationIgnored private var meldCounter = 0
     @ObservationIgnored private var aiTask: Task<Void, Never>?
-    /// Toevalsgenerator voor schudden, de deler en de keuzes van de makkelijke computer.
-    /// Tests zetten een vaste seed, zodat een spel herhaalbaar is.
-    @ObservationIgnored var rng = SeededGenerator(seed: UInt64.random(in: .min ... .max))
+    /// De code waarmee deze ronde na te spelen is; `nil` in een ronde uit een oudere versie van de app en online.
+    private(set) var roundCode: RoundCode?
+    /// Online staat dit uit. Uit een code volgen alle handen en alle latere rondes, en de seed is zo kort
+    /// (30 bits) dat een speler hem met alleen de eigen kaarten kan vinden door alles te proberen.
+    @ObservationIgnored var usesRoundCode = true
+    /// De seed voor de volgende ronde. Tests zetten een vaste seed, zodat een spel herhaalbaar is.
+    @ObservationIgnored var nextSeed = RoundCode.randomSeed()
+    /// Toeval bij het schudden. Begint elke ronde opnieuw vanuit `roundCode`.
+    @ObservationIgnored private var cardRng = SeededGenerator(seed: UInt64.random(in: .min ... .max))
+    /// Toeval in de keuzes van de makkelijke computer, los van het schudden.
+    @ObservationIgnored private var computerRng = SeededGenerator(seed: UInt64.random(in: .min ... .max))
     /// Vermenigvuldiger voor de denkpauzes van de computer. 0 = geen pauze (voor tests).
     @ObservationIgnored var aiPauseScale: Double = 1
     /// Wordt aangeroepen als het spel in een rustige toestand is die bewaard kan worden:
@@ -153,15 +161,21 @@ final class Game {
     // MARK: - Spelverloop
 
     /// `humans` zijn de stoelen die door mensen gespeeld worden: offline alleen jij (stoel 0).
+    /// Met een `code` begint het spel met de ronde van die code; het aantal spelers komt dan uit de code.
     func newGame(opponents: Int, minOpen: Int, endScore: Int, difficulty: Difficulty = .standard,
-                 jokerToHand: Bool = true, exactSetSwap: Bool = false, humans: Set<Int> = [0]) {
+                 jokerToHand: Bool = true, exactSetSwap: Bool = false, humans: Set<Int> = [0],
+                 code: RoundCode? = nil) {
         aiTask?.cancel()
+        let opponents = code.map { $0.players - 1 } ?? opponents
         players = (0...opponents).map { Player(id: $0, isHuman: humans.contains($0), difficulty: difficulty) }
         self.minOpen = minOpen
         self.endScore = endScore
         self.jokerToHand = jokerToHand
         self.exactSetSwap = exactSetSwap
-        dealer = Int.random(in: 0...opponents, using: &rng)
+        nextSeed = code?.seed ?? RoundCode.randomSeed()
+        // `newRound` schuift de deler één plaats op, en de speler na de deler begint.
+        let starter = code?.starter ?? Int.random(in: 0...opponents)
+        dealer = (starter - 2 + 2 * players.count) % players.count
         round = 0
         log = []
         events = []
@@ -180,7 +194,19 @@ final class Game {
         aiTask?.cancel()
         round += 1
         dealer = (dealer + 1) % players.count
-        var deck = makeDeck(using: &rng)
+        current = (dealer + 1) % players.count
+        if usesRoundCode {
+            let code = RoundCode(seed: nextSeed, players: players.count, starter: current)
+            roundCode = code
+            nextSeed = code.nextSeed
+            cardRng = code.cardGenerator
+            computerRng = code.computerGenerator
+        } else {
+            roundCode = nil
+            cardRng = SeededGenerator(seed: UInt64.random(in: .min ... .max))
+            computerRng = SeededGenerator(seed: UInt64.random(in: .min ... .max))
+        }
+        var deck = makeDeck(using: &cardRng)
         melds = []
         staged = []
         stagedInfo = []
@@ -198,7 +224,6 @@ final class Game {
         discard = [deck.removeLast()]
         stock = deck
         sortHand(bySuit: true)
-        current = (dealer + 1) % players.count
         addLog(GameEvent(.roundStarts, current, round: round))
         startTurn()
     }
@@ -257,7 +282,7 @@ final class Game {
     private func drawFromStock() -> Card? {
         if stock.isEmpty {
             guard let top = discard.popLast() else { return nil }
-            stock = discard.shuffled(using: &rng)
+            stock = cardRng.shuffled(discard)
             discard = [top]
             if !stock.isEmpty { addLog(GameEvent(.reshuffled)) }
         }
@@ -860,7 +885,7 @@ final class Game {
         let options = hand.filter { !$0.isJoker && $0.id != avoid.id }
         let pool = options.isEmpty ? hand : options
         let level = players[pi].difficulty
-        if level == .easy { return pool.randomElement(using: &rng) ?? pool[0] }
+        if level == .easy { return pool[computerRng.index(below: pool.count)] }
         let opponents = players.indices.filter { $0 != pi }
         let almostOut = opponents.contains { players[$0].hand.count <= 5 }
         var best = pool[0]
@@ -920,6 +945,10 @@ extension Game {
         var started: Bool
         var dealer: Int
         var meldCounter: Int
+        // Deze ontbreken in spellen uit een oudere versie.
+        var roundCode: RoundCode?
+        var cardRng: SeededGenerator?
+        var computerRng: SeededGenerator?
     }
 
     var snapshot: Snapshot {
@@ -928,7 +957,8 @@ extension Game {
                  current: current, phase: phase, tookID: tookID, newID: newID, message: message,
                  warning: warning, log: log, round: round, minOpen: minOpen, endScore: endScore,
                  jokerToHand: jokerToHand, exactSetSwap: exactSetSwap, swaps: swaps,
-                 roundResult: roundResult, started: started, dealer: dealer, meldCounter: meldCounter)
+                 roundResult: roundResult, started: started, dealer: dealer, meldCounter: meldCounter,
+                 roundCode: roundCode, cardRng: cardRng, computerRng: computerRng)
     }
 
     /// Een spel zoals het bewaard was. Roep daarna `resume()` aan om de computer verder te laten spelen.
@@ -960,5 +990,9 @@ extension Game {
         started = s.started
         dealer = s.dealer
         meldCounter = s.meldCounter
+        roundCode = s.roundCode
+        if let code = s.roundCode { nextSeed = code.nextSeed }
+        if let rng = s.cardRng { cardRng = rng }
+        if let rng = s.computerRng { computerRng = rng }
     }
 }

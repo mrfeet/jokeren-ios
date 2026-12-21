@@ -53,6 +53,7 @@ final class OnlineHost {
         self.clock = clock
         self.send = send
         game.aiPauseScale = aiPauseScale
+        game.usesRoundCode = false // ook na een overname: de volgende ronde mag voor niemand te berekenen zijn
         game.onStep = { [weak self] in self?.broadcast() }
         game.onSave = { [weak self] game in self?.quiet(game) }
     }
