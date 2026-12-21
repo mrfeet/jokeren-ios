@@ -527,18 +527,20 @@ final class Game {
             say(L.doesNotFit, warn: true)
             return
         }
-        // Leg je een joker aan die meerdere kaarten kan voorstellen, dan kies je welke.
-        // Jokers die al op tafel lagen, houden zo mogelijk hun betekenis.
+        // Jokers die al op tafel lagen, houden zo mogelijk hun betekenis. Kan dat niet (je legt de echte
+        // kaart aan die de joker voorstelde), dan schuift de joker op en tellen alle mogelijkheden mee.
+        // Blijft er meer dan één over, dan kies je welke kaart de joker voorstelt.
         let kept = keptOptions(all, previous: melds[mi].info)
-        if cards.contains(where: \.isJoker), kept.count > 1 {
-            jokerChoice = JokerChoice(target: .addTo(meldID: meldID), cardIDs: cards.map(\.id), options: kept)
+        let options = kept.isEmpty ? all : kept
+        if options.count > 1 {
+            jokerChoice = JokerChoice(target: .addTo(meldID: meldID), cardIDs: cards.map(\.id), options: options)
             return
         }
-        layOff(cards, onMeld: mi, as: kept.count == 1 ? kept[0] : nil)
+        layOff(cards, onMeld: mi, as: options[0])
     }
 
-    /// Legt kaarten aan bij combinatie `mi` (met de jokers zoals in `info`, of zoals ze het best passen).
-    private func layOff(_ cards: [Card], onMeld mi: Int, as info: MeldInfo?) {
+    /// Legt kaarten aan bij combinatie `mi` (met de jokers zoals in `info`).
+    private func layOff(_ cards: [Card], onMeld mi: Int, as info: MeldInfo) {
         addTo(0, meld: mi, cards, as: info)
         addLog(L.addedCards(L.you, cards.map(\.name).joined(separator: ", "), human: true))
         selected = []
