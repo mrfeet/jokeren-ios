@@ -561,7 +561,8 @@ final class OnlineTable: GameRemote {
             gameOver: r.gameOver,
             champions: r.champions.map(name),
             humanSoleChampion: r.champions == [s.you],
-            winner: r.winner.map(local))
+            winner: r.winner.map(local),
+            stuck: r.stuck)
     }
 
     private func updateMessage(_ s: Wire.State) {

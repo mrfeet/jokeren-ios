@@ -129,7 +129,7 @@ struct RoundResultView: View {
     var isOnline = false
 
     private var headline: String {
-        guard let name = result.winnerName else { return L.outOfCards }
+        guard let name = result.winnerName else { return result.stuck == true ? L.stuck : L.outOfCards }
         return L.wentOut(name, human: result.humanWon)
     }
 
@@ -143,6 +143,12 @@ struct RoundResultView: View {
                 .font(.system(size: 32, weight: .bold, design: .serif))
                 .foregroundStyle(Color.gold)
             Text(headline).font(.title3.bold())
+            if result.stuck == true {
+                Text(L.stuckExplanation)
+                    .font(.subheadline)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
 
             Grid(alignment: .leading, horizontalSpacing: 24, verticalSpacing: 8) {
                 GridRow {

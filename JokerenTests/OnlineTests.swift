@@ -78,16 +78,6 @@ private final class Bench {
         return host.seats[host.game.current].status == .human ? tables[id] : nil
     }
 
-    /// Legt van een set van vier maar drie kaarten. Liggen er alleen volle sets en heeft iedereen nog één kaart,
-    /// dan kan volgens de regels niemand meer uitgaan en zou het spel eindeloos doorgaan.
-    private func leavingRoom(_ meld: Candidate) -> (cards: [Card], value: Int) {
-        let three = Array(meld.cards.sorted { !$0.isJoker && $1.isJoker }.prefix(3))
-        guard meld.cards.count == 4, analyze(meld.cards)?.type == .set, let info = analyze(three) else {
-            return (meld.cards, meld.value)
-        }
-        return (three, info.value)
-    }
-
     /// Speelt één beurt via de gewone knoppen van de speltafel.
     func playTurn(_ table: OnlineTable) async {
         let g = table.game
@@ -97,7 +87,7 @@ private final class Bench {
             await settle()
         }
         guard g.canPlay else { return }
-        let found = findMelds(in: g.me.hand).map(leavingRoom)
+        let found = findMelds(in: g.me.hand)
         if !g.me.opened, found.reduce(0, { $0 + $1.value }) >= g.minOpen {
             for meld in found { await lay(meld.cards, table) }
             g.humanOpen()
@@ -106,21 +96,17 @@ private final class Bench {
             for meld in found { await lay(meld.cards, table) }
         }
         if g.canPlay, g.me.opened {
-            for card in g.me.hand where !card.isJoker && g.canPlay {
-                // Een set vol leggen alleen om uit te gaan, zie `leavingRoom`.
-                guard let meld = g.melds.first(where: {
-                    analyze($0.cards + [card]) != nil && ($0.info.type == .run || g.me.hand.count <= 2)
-                }) else { continue }
+            for card in g.me.hand where g.canPlay {
+                // Een joker alleen aanleggen om uit te gaan.
+                if card.isJoker, g.me.hand.count > 2 { continue }
+                guard let meld = g.melds.first(where: { analyze($0.cards + [card]) != nil }) else { continue }
                 g.selected = [card.id]
                 g.tapMeld(meld.id, slot: nil)
                 if let choice = g.jokerChoice { g.resolveJokerChoice(choice, with: choice.options[0]) }
                 await settle()
             }
         }
-        // Met twee kaarten over: leg de oude weg. Een kaart die nergens past, houdt je anders voor altijd tegen.
-        let old = g.me.hand.count == 2 ? g.me.hand.first { $0.id != g.newID } : nil
-        let highest = g.me.hand.max { ($0.isJoker ? -1 : $0.penalty) < ($1.isJoker ? -1 : $1.penalty) }
-        guard g.canPlay, let card = old ?? highest else { return }
+        guard g.canPlay, let card = g.me.hand.max(by: { ($0.isJoker ? -1 : $0.penalty) < ($1.isJoker ? -1 : $1.penalty) }) else { return }
         g.selected = [card.id]
         g.humanDiscard()
         await settle()
@@ -358,6 +344,42 @@ struct OnlineTests {
             #expect(games[0].players.map(\.hand) != games[1].players.map(\.hand))
             games.forEach { $0.newRound() }
         }
+    }
+
+    @Test func everyoneSeesTheSameResultWhenNobodyCanGoOut() async throws {
+        let bench = await Bench(["A", "B", "C"])
+        bench["A"].start(GameSetup(endScore: 100), bots: 0)
+        await bench.settle()
+        let host = bench.host, g = host.game
+        // Zet de tafel vlak voor de patstelling: alleen volle sets, en wie aan de beurt is heeft nog twee kaarten.
+        g.melds = [meld("5S 5H 5D 5C", id: 90, from: 500), meld("9S 9H 9D 9C", id: 91, from: 510)]
+        g.stock = cards("2S 3H", from: 520)
+        g.discard = cards("4D", from: 530)
+        for i in g.players.indices { g.players[i].opened = true }
+        g.players[g.current].hand = cards("HS 7C", from: 540)
+        g.players[(g.current + 1) % 3].hand = cards("AH", from: 550)
+        g.players[(g.current + 2) % 3].hand = cards("*", from: 560)
+        g.phase = .play
+        let seat = g.current
+        host.receive(.discard(541), from: ["A", "B", "C"][seat])
+        await bench.settle()
+
+        var points = [0, 0, 0]
+        points[seat] = 10
+        points[(seat + 1) % 3] = 11
+        points[(seat + 2) % 3] = 25
+        for (i, id) in ["A", "B", "C"].enumerated() {
+            let result = try #require(bench[id].game.roundResult)
+            #expect(result.stuck == true && result.winner == nil && result.winnerName == nil && !result.humanWon)
+            // Op elk toestel sta jij bovenaan.
+            #expect(result.rows.map(\.points) == (0..<3).map { points[(i + $0) % 3] })
+            #expect(bench[id].game.log.first == "Niemand kan nog uitgaan.")
+        }
+        for table in bench.tables.values { table.game.newRound() }
+        await bench.settle()
+        #expect(g.round == 2 && g.phase == .draw)
+        bench.checkCards()
+        #expect(bench["C"].game.roundResult == nil)
     }
 
     // MARK: Zetten die niet mogen

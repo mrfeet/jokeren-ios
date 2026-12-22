@@ -337,7 +337,8 @@ final class OnlineHost {
                 Wire.Result(round: game.round, winner: r.winner,
                             rows: r.rows.map { .init(p: $0.id, points: $0.points, total: $0.total) },
                             gameOver: r.gameOver,
-                            champions: r.gameOver ? game.players.filter { $0.score == lowest }.map(\.id) : [])
+                            champions: r.gameOver ? game.players.filter { $0.score == lowest }.map(\.id) : [],
+                            stuck: r.stuck)
             })
     }
 }
