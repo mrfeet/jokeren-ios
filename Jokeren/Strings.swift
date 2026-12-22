@@ -1,6 +1,6 @@
 import Foundation
 
-/// De taal van de app. Te kiezen in de Instellingen-app (Instellingen → Jokeren → Taal):
+/// De taal van de app. Te kiezen in de Instellingen-app (Instellingen → Potje Jokeren → Taal):
 /// Automatisch (Nederlands als het toestel op Nederlands staat, anders Engels), Nederlands of English.
 enum Language: Hashable {
     case dutch, english
@@ -192,7 +192,7 @@ struct Strings {
 
     // MARK: Speltafel
 
-    var appTitle: String { "Jokeren" }
+    var appTitle: String { "Potje Jokeren" }
     func roundLabel(_ round: Int) -> String { t("ronde \(round)", "round \(round)") }
     var newGame: String { t("Nieuw spel", "New game") }
     var history: String { t("Verloop", "History") }
@@ -512,8 +512,8 @@ struct Strings {
         case .paused: return hostPaused
         case .gameStarted: return t("Dit spel is al begonnen zonder jou.", "This game has already started without you.")
         case .version:
-            return t("Niet iedereen heeft dezelfde versie van Jokeren. Werk de app overal bij.",
-                     "Not everyone has the same version of Jokeren. Update the app on every device.")
+            return t("Niet iedereen heeft dezelfde versie van Potje Jokeren. Werk de app overal bij.",
+                     "Not everyone has the same version of Potje Jokeren. Update the app on every device.")
         case .roundOver, .alreadyDrew, .drawFirst, .discardEmpty, .unknownCard, .unknownMeld, .alreadyOpened,
              .cannotSwap, .nothingToUndo, .notRoundOver:
             return t("Dat kan nu niet.", "You can't do that now.")
