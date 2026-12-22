@@ -1,6 +1,6 @@
 # Jokeren voor iOS
 
-Het kaartspel Jokeren als SwiftUI-app voor iPhone en iPad. Je speelt tegen 1 tot 3 computertegenstanders.
+Het kaartspel Jokeren als SwiftUI-app voor iPhone en iPad. Je speelt tegen 1 tot 3 computertegenstanders, of online met 2 tot 4 mensen via Game Center.
 
 ## Talen
 
@@ -22,6 +22,49 @@ Bij *Nieuw spel* kies je onder *Moeilijkheid* hoe sterk de computertegenstanders
 ## Achterkant van de kaarten
 
 Bij *Nieuw spel* kies je onder *Achterkant van de kaarten* uit acht ontwerpen: Bordeaux (standaard), Ruitjes, Jokerster, Zuurstok, Stippen, Art deco, Golven en Sterrennacht. De keuze wordt onthouden en geldt meteen voor de stapel en de kaarten van de tegenstanders.
+
+## Online spelen via Game Center
+
+Met 2 tot 4 mensen tegelijk aan één tafel, rechtstreeks tussen de toestellen (GameKit, `GKMatch`). Er is geen eigen server. Tegen de computer spelen werkt zoals altijd, zonder in te loggen.
+
+1. Kies in het overzicht of bij *Nieuw spel* voor **Online spelen**. Ben je niet ingelogd bij Game Center, dan staat daar hoe dat moet.
+2. **Spelers uitnodigen of zoeken** opent het scherm van Game Center.
+3. Is iedereen verbonden, dan is één toestel de **gastheer**: de speler met het laagste Game Center-kenmerk. Dat hoeft dus niet degene te zijn die uitnodigde. De gastheer kiest de regels, zet er eventueel computerspelers bij en tikt op **Start**.
+
+### Wegvallen en terugkomen
+
+- Valt iemand weg, dan speelt na ongeveer 10 seconden de computer die plaats verder. Iedereen ziet **Computer speelt voor …**.
+- De gastheer stuurt de wegvaller een nieuwe uitnodiging via Game Center. Daarnaast kan de wegvaller **Terug naar tafel** kiezen, op tafel of bij *Online spelen* (ook na een herstart van de app). De plaats hoort bij de Game Center-speler.
+- Valt de gastheer weg, dan neemt een vaste reserve het na ongeveer 5 seconden over. De oude gastheer komt terug als gewone speler.
+- Met drie of meer mensen neemt de reserve het alleen over als een meerderheid de gastheer kwijt is. Ook een gastheer die bijna niemand meer bereikt, stopt. Zo speelt iemand die alleen zelf offline is, niet in zijn eentje verder.
+
+### Bekende beperkingen
+
+- **Nog niet getest met echte toestellen en Game Center-accounts.** De tests gebruiken een netwerk in het geheugen.
+- GameKit heeft geen functie om zelf in een oude match terug te stappen, en automatisch opnieuw uitnodigen (`shouldReinviteDisconnectedPlayer`) werkt alleen met twee spelers. Bij drie of vier spelers gebruikt de app `addPlayers(to:matchRequest:)`. Volgens de documentatie voegt dat spelers aan een lopende match toe, maar terugkeren na wegvallen beschrijft Apple niet.
+- De gastheer en de reserve hebben alle kaarten in het geheugen van hun toestel. De app toont ze niet, maar tegen een aangepaste app beschermt dit niet; daarvoor is een eigen server nodig.
+- Vallen de gastheer en de reserve tegelijk weg, dan kan het spel niet verder.
+- Met twee mensen kunnen na een verbroken verbinding beide toestellen verder spelen tegen de computer. Komen ze weer bij elkaar, dan geldt het spel van de nieuwste gastheer.
+- Een online spel wordt niet bewaard en telt niet mee bij de afgelopen spellen.
+
+### Game Center op een echt toestel
+
+In de simulator staat Game Center aan. Voor een toestel zet je deze regel in `Config/Local.xcconfig`:
+
+```
+JOKEREN_GAME_CENTER = YES
+```
+
+Daar is een betaald Apple Developer-account voor nodig, met Game Center aan voor de app in App Store Connect. Zonder die regel bouwt de app gewoon voor een toestel; *Online spelen* legt dan uit dat het in deze versie niet kan.
+
+### Hoe het in elkaar zit
+
+- **Transport** (`OnlineTransport`): verstuurt berichten en weet wie er verbonden is. `GameKitTransport` is de echte, `MemoryTransport` die voor de tests. Een WebSocket kan er later naast.
+- **Gastheer** (`OnlineHost`): schudt, deelt en controleert elke zet met dezelfde regels uit `Game.swift` als offline. De afzender komt van GameKit, nooit uit het bericht. Elke speler krijgt alleen de eigen hand.
+- **Tafel** (`OnlineTable`): kiest de gastheer, zet de ontvangen toestand in een gewone `Game` (jij bent altijd speler 0) en regelt de overname. Elke nieuwe gastheer krijgt een hoger termijnnummer (`epoch`); berichten uit een oude termijn tellen niet.
+- **Berichten** (`Wire`): JSON met een versienummer, zo dicht mogelijk bij het server-prototype.
+
+Schermen bekijken zonder Game Center kan met een demo-tafel (alleen in Debug-builds): start de app met `-onlineDemo lobby`, `table`, `away`, `computer` of `offline`.
 
 ## Openen en draaien
 
@@ -53,6 +96,8 @@ In een debug-build (gewoon starten vanuit Xcode) staat onder de titelbalk de cod
 
 De spelregels, de moeilijkheid en de stand zitten niet in de code. Kies je die hetzelfde en speel je dezelfde zetten, dan verloopt ook de rest van het spel hetzelfde, inclusief de volgende rondes. Release-builds tonen niets van de code en schudden altijd willekeurig.
 
+Een online spel heeft geen code, ook niet in een debug-build en ook niet bij de gastheer: wie de code kent, kent alle kaarten.
+
 ## Bestanden
 
 | Bestand | Inhoud |
@@ -64,6 +109,10 @@ De spelregels, de moeilijkheid en de stand zitten niet in de code. Kies je die h
 | `Jokeren/AI.swift` | Hoe de computer combinaties in zijn hand zoekt, en de moeilijkheidsgraden |
 | `Jokeren/RoundCode.swift` | De code van een ronde: seed, aantal spelers en beginner |
 | `Jokeren/Game.swift` | Spelverloop, jouw acties, beurten van de computer en de puntentelling |
+| `Jokeren/Moves.swift` | Zetten en regels van het verloop als gegevens |
+| `Jokeren/Online/` | Online spelen: berichten, gastheer, tafel, Game Center en de demo-tafel |
+| `Jokeren/Views/OnlineViews.swift` | Online spelen, de lobby en de meldingen op tafel |
+| `Config/Jokeren.entitlements` | Het recht om Game Center te gebruiken (zie *Game Center op een echt toestel*) |
 | `Jokeren/Strings.swift` | Alle teksten in het Nederlands en het Engels, en de taalkeuze |
 | `Jokeren/Settings.bundle/` | De taalkeuze in de Instellingen-app |
 | `Jokeren/Views/ContentView.swift` | Het speellaken: tegenstanders, stapels, tafel en je hand |
@@ -88,6 +137,7 @@ De tests dekken:
 - **Computer** (`AITests`, `AITurnTests`): combinaties zoeken, uitkomen, aflegkaart pakken, aanleggen, jokers ruilen en uitgaan.
 - **Spelverloop** (`GameTests`): pakken, de aflegkaart-regel, uitkomen met de drempel, aanleggen, joker ruilen, uitgaan, punten en einde van het spel.
 - **Taal** (`LocalizationTests`): taalkeuze via de instelling en de toesteltaal de Engelse en Nederlandse teksten en de keuze van de achterkant.
+- **Online** (`OnlineTests`): volledige spellen met 2 en 4 toestellen op een netwerk in het geheugen, wat er werkelijk verstuurd wordt (nooit andermans kaarten of iets waaruit die te berekenen zijn), geweigerde en vervalste zetten, wegvallen, overname, terugkeer en een nieuwe gastheer.
 - **Moeilijkheidsgraden** (`DifficultyTests`): Makkelijk tegen Normaal, Normaal tegen Moeilijk en Makkelijk tegen Moeilijk spelen elk 30 potjes, en Normaal tegen Moeilijk 300 omdat het verschil daar klein is (hele spellen tot 100 strafpunten, om en om beginnend). De test faalt als de makkelijkere graad vaker wint dan de moeilijkere. Elk potje heeft een vaste seed, dus de uitslag is herhaalbaar.
 - **Code van een ronde** (`RoundCodeTests`): codes lezen en schrijven, dezelfde kaarten bij dezelfde code (ook na opnieuw schudden, in latere rondes en na bewaren) en laden van spellen zonder code.
 - **Simulatie** (`SimulationTests`): twintig volledige rondes tussen vier computerspelers; daarna moeten alle 108 kaarten nog precies één keer bestaan en moet elke combinatie op tafel geldig zijn.

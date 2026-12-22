@@ -5,6 +5,8 @@ import UIKit
 /// gelden voor alle spellen en staan in `AppSettingsView`.
 struct SetupView: View {
     var onStart: (GameSetup) -> Void
+    /// Liever online spelen; nil = niet aanbieden.
+    var onOnline: (() -> Void)? = nil
 
     // De spelregels zelf staan in `GameOptionsForm` (Regels); hier alleen voor de samenvatting.
     @AppStorage(OptionKey.opponents) private var opponents = 2
@@ -40,6 +42,13 @@ struct SetupView: View {
                 Form {
                     Section {
                         Text(L.setupIntro)
+                    }
+                    if let onOnline {
+                        Section {
+                            Button(action: onOnline) { Label(L.playOnline, systemImage: "globe") }
+                        } footer: {
+                            Text(L.playOnlineFooter)
+                        }
                     }
                     Section {
                         Picker(L.opponents, selection: $opponents) {
@@ -116,6 +125,8 @@ struct RoundResultView: View {
     var onContinue: () -> Void
     /// Alleen aan het eind van het spel: terug naar het overzicht van spellen.
     var onShowGames: (() -> Void)? = nil
+    /// Online is er na het spel geen knop Nieuw spel, maar ga je terug naar het overzicht.
+    var isOnline = false
 
     private var headline: String {
         guard let name = result.winnerName else { return L.outOfCards }
@@ -157,7 +168,7 @@ struct RoundResultView: View {
                 if let onShowGames {
                     Button(L.backToGames, action: onShowGames).buttonStyle(PillButton())
                 }
-                Button(result.gameOver ? L.newGame : L.nextRound, action: onContinue)
+                Button(!result.gameOver ? L.nextRound : isOnline ? L.backToGames : L.newGame, action: onContinue)
                     .buttonStyle(PillButton(primary: true))
             }
         }
