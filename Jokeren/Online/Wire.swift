@@ -68,6 +68,8 @@ enum Wire {
         let rows: [Row]
         let gameOver: Bool
         let champions: [Int]
+        /// De ronde stopte omdat niemand nog kon uitgaan.
+        var stuck: Bool?
     }
 
     enum Stage: String, Codable { case lobby, draw, play, roundOver, gameOver }

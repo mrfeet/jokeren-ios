@@ -144,6 +144,11 @@ struct Strings {
     var reshuffled: String { t("De aflegstapel is geschud en wordt de nieuwe stapel.",
                                "The discard pile has been shuffled into a new stock.") }
     var outOfCards: String { t("De kaarten zijn op.", "The cards have run out.") }
+    var stuck: String { t("Niemand kan nog uitgaan.", "No one can go out anymore.") }
+    var stuckExplanation: String {
+        t("Iedereen heeft nog één kaart en er past niets meer op tafel. De laatste kaart telt als strafpunten.",
+          "Everyone has one card left and nothing fits on the table anymore. The last card counts as penalty points.")
+    }
     func wentOutAndWon(_ name: String, round: Int, human: Bool) -> String {
         if nl { return "\(name) gaat uit en wint ronde \(round)." }
         return human ? "You go out and win round \(round)." : "\(name) goes out and wins round \(round)."
@@ -531,7 +536,7 @@ struct Strings {
             ("Jokers", "Een joker vervangt elke kaart. Elke combinatie bevat minstens twee echte kaarten."),
             ("Uitkomen", "De eerste keer dat je uitlegt, moeten je combinaties samen minstens \(minOpen) punten waard zijn. Aas 11 (1 in A-2-3), plaatjes 10, overige de kaartwaarde, joker de waarde van de kaart die hij vervangt."),
             ("Aanleggen en ruilen", "Ben je uitgekomen, dan mag je aanleggen bij alle combinaties op tafel, en een joker ruilen tegen de echte kaart die hij voorstelt: selecteer de kaart en tik op de joker. \(keepNL)"),
-            ("Punten", "Wie als eerste geen kaarten meer heeft, wint de ronde. De anderen krijgen strafpunten voor hun hand: joker 25, aas 11, plaatjes 10, overige de kaartwaarde. Wie aan het eind de minste strafpunten heeft, wint."),
+            ("Punten", "Wie als eerste geen kaarten meer heeft, wint de ronde. De anderen krijgen strafpunten voor hun hand: joker 25, aas 11, plaatjes 10, overige de kaartwaarde. Heeft iedereen nog één kaart en past er niets meer op tafel, dan stopt de ronde zonder winnaar en krijgt iedereen strafpunten voor die kaart. Wie aan het eind de minste strafpunten heeft, wint."),
         ] : [
             ("Cards", "Two decks of 52 cards plus 4 jokers (108 cards). Each player gets 13 cards; one card is turned face up on the discard pile."),
             ("Your turn", "Draw the top card of the stock or the top card of the discard pile. A card from the discard pile must be used in a combination the same turn. Then you may lay down cards, and finally you discard one card."),
@@ -539,7 +544,7 @@ struct Strings {
             ("Jokers", "A joker can replace any card. Every combination contains at least two real cards."),
             ("Going down", "The first time you lay down, your combinations together must be worth at least \(minOpen) points. Ace 11 (1 in A-2-3), face cards 10, other cards their number, a joker the value of the card it replaces."),
             ("Adding and swapping", "Once you are down, you may add cards to any combination on the table, and swap a joker for the real card it stands for: select the card and tap the joker. \(keepEN)"),
-            ("Scoring", "The first player with no cards left wins the round. The others get penalty points for their hand: joker 25, ace 11, face cards 10, other cards their number. The player with the fewest penalty points at the end wins."),
+            ("Scoring", "The first player with no cards left wins the round. The others get penalty points for their hand: joker 25, ace 11, face cards 10, other cards their number. If everyone has one card left and nothing fits on the table anymore, the round ends without a winner and everyone gets penalty points for that card. The player with the fewest penalty points at the end wins."),
         ]
     }
 }

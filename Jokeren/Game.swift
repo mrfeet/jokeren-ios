@@ -60,6 +60,8 @@ struct RoundResult: Identifiable, Codable {
     let humanSoleChampion: Bool
     /// Index van de winnaar van de ronde.
     var winner: Int?
+    /// De ronde stopte omdat niemand nog kon uitgaan. Nil bij een andere afloop en in oudere spellen.
+    var stuck: Bool?
 }
 
 @MainActor
@@ -232,6 +234,7 @@ final class Game {
         phase = .draw
         tookID = nil
         swaps = []
+        if isStuck { endRoundStuck(); return }
         let player = players[current]
         if player.isHuman {
             aiTask = nil
@@ -269,7 +272,10 @@ final class Game {
     /// Na het laden: is de computer aan de beurt, dan begint die zijn beurt (opnieuw).
     func resume() {
         guard started, !finished, phase != .roundOver, aiTask == nil,
-              players.indices.contains(current), !players[current].isHuman else { return }
+              players.indices.contains(current) else { return }
+        // Een spel uit een oudere versie kan al vastzitten.
+        if phase == .draw, isStuck { endRoundStuck(); return }
+        guard !players[current].isHuman else { return }
         let index = current
         aiTask = Task { await self.aiTurn(index) }
     }
@@ -373,7 +379,34 @@ final class Game {
         endRound(winner: nil)
     }
 
-    private func endRound(winner: Int?) {
+    /// Niemand kan ooit nog uitgaan (te beoordelen tussen twee beurten).
+    ///
+    /// Aan het eind van een beurt is een hand nooit groter dan aan het begin: pakken en afleggen heffen elkaar op
+    /// en een joker ruilen is één om één. Heeft iedereen nog één kaart, dan heeft een speler er in zijn beurt dus
+    /// hooguit twee. Een nieuwe combinatie vraagt er drie, dus uitgaan kan alleen nog door een kaart aan te leggen.
+    /// Dat houdt op als geen enkele kaart die nog in handen kan komen op tafel past. Twee kaarten tegelijk
+    /// aanleggen helpt niet: past een paar, dan past ook één van beide los.
+    var isStuck: Bool {
+        guard players.count > 1, players.allSatisfy({ $0.hand.count == 1 }) else { return false }
+        var reachable = players.flatMap(\.hand) + stock + discard
+        // Een joker op tafel komt alleen vrij door hem te ruilen. Ruilen maakt nooit een andere ruil of een
+        // nieuwe plek om aan te leggen mogelijk, dus één keer kijken is genoeg.
+        for meld in melds {
+            for slot in meld.info.layout where slot.card.isJoker && reachable.contains(where: { canSwap(meld, slot, with: $0) }) {
+                reachable.append(slot.card)
+            }
+        }
+        return !melds.contains { meld in reachable.contains { analyze(meld.cards + [$0]) != nil } }
+    }
+
+    /// Niemand kan nog uitgaan: de ronde stopt zonder winnaar en ieders laatste kaart telt als strafpunten.
+    private func endRoundStuck() {
+        say("")
+        addLog(GameEvent(.stuck))
+        endRound(winner: nil, stuck: true)
+    }
+
+    private func endRound(winner: Int?, stuck: Bool = false) {
         phase = .roundOver
         selected = []
         var rows: [RoundResult.Row] = []
@@ -395,7 +428,8 @@ final class Game {
             gameOver: over,
             champions: over ? players.filter { $0.score == lowest }.map(\.name) : [],
             humanSoleChampion: over && players.filter { $0.score == lowest }.map(\.id) == [0],
-            winner: winner
+            winner: winner,
+            stuck: stuck ? true : nil
         )
         save()
     }
@@ -839,7 +873,8 @@ final class Game {
                 for c in players[pi].hand {
                     if level == .easy && laidOff >= 1 { break }
                     guard players[pi].hand.contains(c) else { continue }
-                    if c.isJoker && players[pi].hand.count > 1 { continue }
+                    // Een joker bewaart de computer, behalve met nog twee kaarten: aanleggen, de andere afleggen en uit.
+                    if c.isJoker && players[pi].hand.count > 2 { continue }
                     if let mi = melds.firstIndex(where: { analyze($0.cards + [c]) != nil }) {
                         addTo(pi, meld: mi, [c])
                         addLog(GameEvent(.addedCards, pi, cards: [c]))

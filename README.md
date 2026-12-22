@@ -140,6 +140,7 @@ De tests dekken:
 - **Online** (`OnlineTests`): volledige spellen met 2 en 4 toestellen op een netwerk in het geheugen, wat er werkelijk verstuurd wordt (nooit andermans kaarten of iets waaruit die te berekenen zijn), geweigerde en vervalste zetten, wegvallen, overname, terugkeer en een nieuwe gastheer.
 - **Moeilijkheidsgraden** (`DifficultyTests`): Makkelijk tegen Normaal, Normaal tegen Moeilijk en Makkelijk tegen Moeilijk spelen elk 30 potjes, en Normaal tegen Moeilijk 300 omdat het verschil daar klein is (hele spellen tot 100 strafpunten, om en om beginnend). De test faalt als de makkelijkere graad vaker wint dan de moeilijkere. Elk potje heeft een vaste seed, dus de uitslag is herhaalbaar.
 - **Code van een ronde** (`RoundCodeTests`): codes lezen en schrijven, dezelfde kaarten bij dezelfde code (ook na opnieuw schudden, in latere rondes en na bewaren) en laden van spellen zonder code.
+- **Patstelling** (`StuckTests`): de ronde stopt als niemand nog kan uitgaan, en nooit eerder; ook online, in de beurt van de computer en na het laden van een spel.
 - **Simulatie** (`SimulationTests`): twintig volledige rondes tussen vier computerspelers; daarna moeten alle 108 kaarten nog precies één keer bestaan en moet elke combinatie op tafel geldig zijn.
 
 `TestHelpers.swift` heeft een korte notatie voor kaarten: `cards("5H 6H * AS")` (B = boer, V = vrouw, H = heer, `*` = joker).
@@ -152,3 +153,4 @@ De tests dekken:
 - Om uit te komen heb je de eerste keer minstens 30 punten nodig (instelbaar: 30, 40 of 51).
 - Na het uitkomen mag je aanleggen en jokers ruilen.
 - Strafpunten voor kaarten in je hand: joker 25, aas 11, plaatjes 10, overige de kaartwaarde.
+- Heeft iedereen nog één kaart en past er niets meer op tafel, dan kan niemand meer uitgaan. De ronde stopt dan zonder winnaar en iedereen krijgt strafpunten voor de laatste kaart.

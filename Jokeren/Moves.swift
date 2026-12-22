@@ -133,7 +133,7 @@ extension GameMove: Codable {
 /// Welke velden gevuld zijn, hangt af van `t`; `p` is de stoel van de speler.
 struct GameEvent: Codable, Equatable {
     enum Kind: String, Codable {
-        case roundStarts, reshuffled, outOfCards, wentOutAndWon, tookFromDiscard, drewFromStock
+        case roundStarts, reshuffled, outOfCards, stuck, wentOutAndWon, tookFromDiscard, drewFromStock
         case laidMeld, laidMelds, wentDown, discarded, putBack, swappedJoker, putJokerBack, addedCards
         // Alleen online
         case disconnected, computerTakesOver, playerBack
@@ -170,6 +170,7 @@ struct GameEvent: Codable, Equatable {
         case .roundStarts: return L.roundStarts(round ?? 0, who)
         case .reshuffled: return L.reshuffled
         case .outOfCards: return L.outOfCards
+        case .stuck: return L.stuck
         case .wentOutAndWon: return L.wentOutAndWon(who, round: round ?? 0, human: human)
         case .tookFromDiscard: return L.tookFromDiscard(who, card?.name ?? "", human: human)
         case .drewFromStock: return L.drewFromStock(who, human: human)
