@@ -1,10 +1,10 @@
-# Jokeren voor iOS
+# Potje Jokeren voor iOS
 
 Het kaartspel Jokeren als SwiftUI-app voor iPhone en iPad. Je speelt tegen 1 tot 3 computertegenstanders, of online met 2 tot 4 mensen via Game Center.
 
 ## Talen
 
-De app is in het Nederlands en het Engels. Je kiest de taal in de Instellingen-app: **Instellingen → Jokeren → Taal**, of via de knop *Taal wijzigen in Instellingen* bij *Nieuw spel*.
+De app is in het Nederlands en het Engels. Je kiest de taal in de Instellingen-app: **Instellingen → Potje Jokeren → Taal**, of via de knop *Taal wijzigen in Instellingen* bij *Nieuw spel*.
 
 - **Automatisch** (standaard): Nederlands als de eerste voorkeurstaal van het toestel Nederlands is (`nl`, `nl-NL`, `nl-BE`), anders Engels.
 - **Nederlands** of **English**: altijd die taal.
