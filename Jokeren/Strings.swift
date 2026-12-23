@@ -251,8 +251,8 @@ struct Strings {
     var runningGames: String { t("Lopende spellen", "Games in progress") }
     var finishedGames: String { t("Afgelopen spellen", "Finished games") }
     var noGamesYet: String {
-        t("Je hebt nog geen spellen. Begin een nieuw spel tegen de computer.",
-          "You don't have any games yet. Start a new game against the computer.")
+        t("Je hebt nog geen spellen. Begin een nieuw spel tegen de computer of speel online.",
+          "You don't have any games yet. Start a new game against the computer or play online.")
     }
     var yourTurn: String { t("Jij bent aan de beurt", "Your turn") }
     func waitingFor(_ name: String) -> String { t("\(name) is aan de beurt", "\(name)'s turn") }
