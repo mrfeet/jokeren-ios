@@ -46,7 +46,7 @@ enum GameMove: Equatable {
 enum MoveError: String, Error {
     case roundOver, notYourTurn, alreadyDrew, drawFirst, discardEmpty, unknownCard, unknownMeld
     case alreadyOpened, needPointsToOpen, mustOpenFirst, invalidMeld, doesNotFit, selectCardsFirst
-    case cannotSwap, nothingToUndo, mustUseTakenCard, mustPlaceSwappedJoker, notRoundOver
+    case cannotSwap, nothingToUndo, mustUseTakenCard, mustDiscardOther, mustPlaceSwappedJoker, notRoundOver
     // Alleen online
     case computerPlaying, paused, gameStarted, version
 }

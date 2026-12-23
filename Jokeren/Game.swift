@@ -107,6 +107,11 @@ final class Game {
     /// Spelregel "Zet joker alleen tegen gekozen kleur in": een joker in een set ruil je alleen tegen de kaart
     /// die hij voorstelt. Staat de regel uit, dan mag het met elke kleur die nog in de set ontbreekt.
     var exactSetSwap = false
+    /// Spelregel "Losse aflegkaart vrij pakken": zolang er één kaart op de aflegstapel ligt en nog niemand deze ronde
+    /// van de stapel pakte, mag je die kaart pakken zonder hem te gebruiken.
+    var freeSingleDiscard = false
+    /// Of er deze ronde al iemand een kaart van de (gedekte) stapel pakte.
+    var stockDrawn = false
     /// De jokers die deze beurt zijn geruild.
     var swaps: [JokerSwap] = []
     var roundResult: RoundResult?
@@ -154,8 +159,16 @@ final class Game {
     var stagedTotal: Int { stagedInfo.reduce(0) { $0 + $1.value } }
     /// Speler 0 heeft een geruilde joker in de hand die (zonder de regel "Neem joker op hand") nog op tafel moet.
     var swappedJokerPending: Bool { !pendingSwaps(0).isEmpty }
+    /// De losse aflegkaart is vrij: wie hem pakt (of deze beurt pakte), hoeft hem niet te gebruiken.
+    /// Zolang niemand van de stapel pakt, komt er na elke gepakte aflegkaart precies één kaart terug. Het aantal
+    /// kaarten hoeft dus alleen bij het pakken te kloppen; tijdens die beurt is de aflegstapel leeg.
+    var discardIsFree: Bool { freeSingleDiscard && !stockDrawn && discard.count <= 1 }
+    /// Speler 0 moet de gepakte aflegkaart deze beurt nog gebruiken.
     var tookCardPending: Bool { tookCardPending(0) }
-    private func tookCardPending(_ pi: Int) -> Bool {
+    private func tookCardPending(_ pi: Int) -> Bool { !discardIsFree && holdsTakenCard(pi) }
+    /// Speler 0 heeft de gepakte aflegkaart nog niet op tafel en kan hem terugleggen.
+    var canPutDiscardBack: Bool { holdsTakenCard(0) }
+    private func holdsTakenCard(_ pi: Int) -> Bool {
         guard let t = tookID else { return false }
         return players[pi].hand.contains { $0.id == t } || (pi == 0 && staged.contains { $0.contains { $0.id == t } })
     }
@@ -165,7 +178,8 @@ final class Game {
     /// `humans` zijn de stoelen die door mensen gespeeld worden: offline alleen jij (stoel 0).
     /// Met een `code` begint het spel met de ronde van die code; het aantal spelers komt dan uit de code.
     func newGame(opponents: Int, minOpen: Int, endScore: Int, difficulty: Difficulty = .standard,
-                 jokerToHand: Bool = true, exactSetSwap: Bool = false, humans: Set<Int> = [0],
+                 jokerToHand: Bool = true, exactSetSwap: Bool = false, freeSingleDiscard: Bool = false,
+                 humans: Set<Int> = [0],
                  code: RoundCode? = nil) {
         aiTask?.cancel()
         let opponents = code.map { $0.players - 1 } ?? opponents
@@ -174,6 +188,7 @@ final class Game {
         self.endScore = endScore
         self.jokerToHand = jokerToHand
         self.exactSetSwap = exactSetSwap
+        self.freeSingleDiscard = freeSingleDiscard
         nextSeed = code?.seed ?? RoundCode.randomSeed()
         // `newRound` schuift de deler één plaats op, en de speler na de deler begint.
         let starter = code?.starter ?? Int.random(in: 0...opponents)
@@ -224,6 +239,7 @@ final class Game {
             players[i].opened = false
         }
         discard = [deck.removeLast()]
+        stockDrawn = false
         stock = deck
         sortHand(bySuit: true)
         addLog(GameEvent(.roundStarts, current, round: round))
@@ -238,7 +254,7 @@ final class Game {
         let player = players[current]
         if player.isHuman {
             aiTask = nil
-            say(player.opened ? L.drawEitherPile : L.drawToOpen(minOpen))
+            say(drawMessage)
             save()
         } else {
             save()
@@ -286,6 +302,7 @@ final class Game {
     }
 
     private func drawFromStock() -> Card? {
+        stockDrawn = true
         if stock.isEmpty {
             guard let top = discard.popLast() else { return nil }
             stock = cardRng.shuffled(discard)
@@ -300,6 +317,12 @@ final class Game {
         if log.count > 80 { log.removeLast() }
         events.insert(event, at: 0)
         if events.count > 80 { events.removeLast() }
+    }
+
+    /// De melding aan het begin van een beurt.
+    private var drawMessage: String {
+        if discardIsFree, !discard.isEmpty { return L.drawFreeDiscard }
+        return players[current].opened ? L.drawEitherPile : L.drawToOpen(minOpen)
     }
 
     private func say(_ text: String, warn: Bool = false) {
@@ -522,7 +545,10 @@ final class Game {
             return .undoSwaps(pending)
         case .discard(let id):
             let card = try inHand([id])[0]
-            if tookCardPending(pi) || id == tookID { throw MoveError.mustUseTakenCard }
+            if tookCardPending(pi) { throw MoveError.mustUseTakenCard }
+            // Een vrij gepakte aflegkaart leg je niet meteen weer af, tenzij je niets anders meer hebt.
+            let held = players[pi].hand.count + (pi == 0 ? staged.reduce(0) { $0 + $1.count } : 0)
+            if id == tookID, held > 1 { throw MoveError.mustDiscardOther }
             if !pendingSwaps(pi).isEmpty { throw MoveError.mustPlaceSwappedJoker }
             return .discard(card)
         }
@@ -578,7 +604,7 @@ final class Game {
         guard started, !players.isEmpty else { return }
         guard isMyTurn else { message = ""; warning = false; return }
         if phase == .draw {
-            say(players[0].opened ? L.drawEitherPile : L.drawToOpen(minOpen))
+            say(drawMessage)
         } else {
             say(players[0].opened ? L.playOrDiscard : L.stageOrDiscard)
         }
@@ -609,7 +635,7 @@ final class Game {
     func humanDraw(fromDiscard: Bool) {
         guard isMyTurn, phase == .draw, !(fromDiscard && discard.isEmpty) else { return }
         guard play(.draw(fromDiscard: fromDiscard)), remote == nil, phase == .play else { return }
-        say(fromDiscard ? L.useTakenCard : players[0].opened ? L.playOrDiscard : L.stageOrDiscard)
+        say(tookCardPending ? L.useTakenCard : players[0].opened ? L.playOrDiscard : L.stageOrDiscard)
         selected = []
         save()
     }
@@ -805,7 +831,9 @@ final class Game {
         // 1. Trekken
         var mustUse = false
         var takeDiscard = false
-        if phase == .draw, level != .easy, let top = discard.last, !top.isJoker {
+        if phase == .draw, level != .easy, let top = discard.last, discardIsFree, freeCardHelps(pi, top) {
+            takeDiscard = true
+        } else if phase == .draw, level != .easy, let top = discard.last, !top.isJoker {
             let melds = findMelds(in: players[pi].hand + [top])
             let uses = melds.contains { $0.cards.contains(top) }
             let total = melds.reduce(0) { $0 + $1.value }
@@ -818,7 +846,7 @@ final class Game {
             }
         }
         let card: Card
-        if phase == .play, let last = players[pi].hand.last {
+        if phase == .play, let last = players[pi].hand.first(where: { $0.id == tookID }) ?? players[pi].hand.last {
             card = last // er was deze beurt al gepakt
         } else {
             if takeDiscard, let top = discard.popLast() {
@@ -915,6 +943,14 @@ final class Game {
         nextTurn()
     }
 
+    /// Of een vrije aflegkaart (die niet meteen gebruikt hoeft te worden) de hand van de computer beter maakt:
+    /// een joker, of een kaart waarmee er meer punten aan combinaties in de hand zitten.
+    private func freeCardHelps(_ pi: Int, _ card: Card) -> Bool {
+        if card.isJoker { return true }
+        func value(_ hand: [Card]) -> Int { findMelds(in: hand).reduce(0) { $0 + $1.value } }
+        return value(players[pi].hand + [card]) > value(players[pi].hand)
+    }
+
     private func chooseDiscard(_ pi: Int, avoid: Card) -> Card {
         let hand = players[pi].hand
         let options = hand.filter { !$0.isJoker && $0.id != avoid.id }
@@ -984,6 +1020,8 @@ extension Game {
         var roundCode: RoundCode?
         var cardRng: SeededGenerator?
         var computerRng: SeededGenerator?
+        var freeSingleDiscard: Bool?
+        var stockDrawn: Bool?
     }
 
     var snapshot: Snapshot {
@@ -993,7 +1031,8 @@ extension Game {
                  warning: warning, log: log, round: round, minOpen: minOpen, endScore: endScore,
                  jokerToHand: jokerToHand, exactSetSwap: exactSetSwap, swaps: swaps,
                  roundResult: roundResult, started: started, dealer: dealer, meldCounter: meldCounter,
-                 roundCode: roundCode, cardRng: cardRng, computerRng: computerRng)
+                 roundCode: roundCode, cardRng: cardRng, computerRng: computerRng,
+                 freeSingleDiscard: freeSingleDiscard, stockDrawn: stockDrawn)
     }
 
     /// Een spel zoals het bewaard was. Roep daarna `resume()` aan om de computer verder te laten spelen.
@@ -1029,5 +1068,7 @@ extension Game {
         if let code = s.roundCode { nextSeed = code.nextSeed }
         if let rng = s.cardRng { cardRng = rng }
         if let rng = s.computerRng { computerRng = rng }
+        freeSingleDiscard = s.freeSingleDiscard ?? false
+        stockDrawn = s.stockDrawn ?? false
     }
 }

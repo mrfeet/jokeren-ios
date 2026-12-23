@@ -91,12 +91,14 @@ private struct OnlineLobby: View {
     @AppStorage(OptionKey.endScore) private var endScore = 100
     @AppStorage(OptionKey.jokerToHand) private var jokerToHand = true
     @AppStorage(OptionKey.exactSetSwap) private var exactSetSwap = false
+    @AppStorage(OptionKey.freeSingleDiscard) private var freeSingleDiscard = false
     @AppStorage(OptionKey.difficulty) private var difficulty = Difficulty.standard.rawValue
     @State private var bots = 0
 
     private var setup: GameSetup {
         GameSetup(minOpen: minOpen, endScore: endScore, difficulty: Difficulty(rawValue: difficulty) ?? .standard,
-                  jokerToHand: jokerToHand, exactSetSwap: exactSetSwap)
+                  jokerToHand: jokerToHand, exactSetSwap: exactSetSwap,
+                  freeSingleDiscard: freeSingleDiscard)
     }
 
     var body: some View {

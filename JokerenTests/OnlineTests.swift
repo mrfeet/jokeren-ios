@@ -518,6 +518,28 @@ struct OnlineTests {
         bench.checkCards()
     }
 
+    @Test func singleDiscardIsFreeForTheGuestToo() async {
+        let bench = await Bench(["A", "B"])
+        bench["A"].start(GameSetup(freeSingleDiscard: true), bots: 0)
+        await bench.settle()
+        for _ in 0..<2 {
+            guard let table = bench.turn else { Issue.record("niemand aan de beurt"); return }
+            #expect(table.game.discardIsFree)
+            table.game.humanDraw(fromDiscard: true)
+            await bench.settle()
+            #expect(!table.game.tookCardPending)
+            let taken = table.game.tookID
+            table.game.selected = [table.game.me.hand.first { $0.id != taken }!.id]
+            table.game.humanDiscard()
+            await bench.settle()
+        }
+        #expect(!bench.host.game.stockDrawn)
+        await bench.playTurn(bench.turn!)
+        #expect(bench.host.game.stockDrawn)
+        #expect(bench["A"].game.stockDrawn && bench["B"].game.stockDrawn)
+        bench.checkCards()
+    }
+
     @Test func leavingOnPurposeIsImmediateAndNotInvitedBack() async {
         let bench = await Bench(["A", "B", "C"])
         bench["A"].start(GameSetup(), bots: 0)
