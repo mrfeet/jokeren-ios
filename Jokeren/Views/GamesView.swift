@@ -129,7 +129,7 @@ struct GamesListView: View {
                     .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 6, trailing: 0))
                 }
             } footer: {
-                if store.games.isEmpty {
+                if store.games.isEmpty, online?.table?.game.started != true {
                     Text(L.noGamesYet).foregroundStyle(.white.opacity(0.75))
                 }
             }
