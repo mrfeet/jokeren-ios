@@ -131,7 +131,8 @@ final class GameStore {
         attach(game)
         game.newGame(opponents: setup.opponents, minOpen: setup.minOpen, endScore: setup.endScore,
                      difficulty: setup.difficulty, jokerToHand: setup.jokerToHand,
-                     exactSetSwap: setup.exactSetSwap, code: setup.code)
+                     exactSetSwap: setup.exactSetSwap, freeSingleDiscard: setup.freeSingleDiscard,
+                     code: setup.code)
         return game
     }
 

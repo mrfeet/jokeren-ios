@@ -136,6 +136,7 @@ De tests dekken:
 - **Combinaties** (`AnalyzeTests`): sets, rijen, aas laag en hoog, niet rond, jokers en hun waarde.
 - **Computer** (`AITests`, `AITurnTests`): combinaties zoeken, uitkomen, aflegkaart pakken, aanleggen, jokers ruilen en uitgaan.
 - **Spelverloop** (`GameTests`): pakken, de aflegkaart-regel, uitkomen met de drempel, aanleggen, joker ruilen, uitgaan, punten en einde van het spel.
+- **Losse aflegkaart** (`FreeDiscardTests`): de regel *Losse aflegkaart vrij pakken*, ook voor de computer, in regelsets en na bewaren.
 - **Taal** (`LocalizationTests`): taalkeuze via de instelling en de toesteltaal de Engelse en Nederlandse teksten en de keuze van de achterkant.
 - **Online** (`OnlineTests`): volledige spellen met 2 en 4 toestellen op een netwerk in het geheugen, wat er werkelijk verstuurd wordt (nooit andermans kaarten of iets waaruit die te berekenen zijn), geweigerde en vervalste zetten, wegvallen, overname, terugkeer en een nieuwe gastheer.
 - **Moeilijkheidsgraden** (`DifficultyTests`): Makkelijk tegen Normaal, Normaal tegen Moeilijk en Makkelijk tegen Moeilijk spelen elk 30 potjes, en Normaal tegen Moeilijk 300 omdat het verschil daar klein is (hele spellen tot 100 strafpunten, om en om beginnend). De test faalt als de makkelijkere graad vaker wint dan de moeilijkere. Elk potje heeft een vaste seed, dus de uitslag is herhaalbaar.
@@ -149,6 +150,7 @@ De tests dekken:
 
 - Twee spellen van 52 kaarten plus 4 jokers; iedere speler krijgt 13 kaarten.
 - Pak een kaart van de stapel of de aflegstapel. Een aflegkaart moet je in dezelfde beurt in een combinatie gebruiken.
+- Met de regel *Losse aflegkaart vrij pakken* (standaard uit) mag je de aflegkaart houden zonder hem te gebruiken, zolang er één kaart op de aflegstapel ligt. Dat vervalt voor iedereen zodra iemand van de stapel pakt, tot de volgende ronde.
 - Een set is 3–4 gelijke waarden in verschillende kleuren. Een rij is minstens 3 opeenvolgende kaarten van één kleur. De aas telt laag of hoog, niet rond.
 - Om uit te komen heb je de eerste keer minstens 30 punten nodig (instelbaar: 30, 40 of 51).
 - Na het uitkomen mag je aanleggen en jokers ruilen.

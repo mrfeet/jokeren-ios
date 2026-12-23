@@ -69,6 +69,7 @@ final class OnlineHost {
         host.chooseReserve()
         host.game.newGame(opponents: seats.count - 1, minOpen: setup.minOpen, endScore: setup.endScore,
                           difficulty: setup.difficulty, jokerToHand: setup.jokerToHand, exactSetSwap: setup.exactSetSwap,
+                          freeSingleDiscard: setup.freeSingleDiscard,
                           humans: Set(seats.indices.filter { seats[$0].status == .human }))
         return host
     }
@@ -315,7 +316,8 @@ final class OnlineHost {
             phase: stage,
             paused: isPaused,
             options: Wire.Options(GameSetup(minOpen: game.minOpen, endScore: game.endScore,
-                                            jokerToHand: game.jokerToHand, exactSetSwap: game.exactSetSwap)),
+                                            jokerToHand: game.jokerToHand, exactSetSwap: game.exactSetSwap,
+                                            freeSingleDiscard: game.freeSingleDiscard)),
             round: game.round,
             current: game.current,
             players: seats.indices.map { i in
@@ -326,6 +328,7 @@ final class OnlineHost {
             hand: game.players[seat].hand,
             stock: game.stock.count,
             discard: game.discard.suffix(3),
+            stockDrawn: game.stockDrawn,
             melds: game.melds.map {
                 Wire.MeldView(id: $0.id, owner: $0.ownerID, type: $0.info.type, value: $0.info.value, layout: $0.info.layout)
             },

@@ -83,7 +83,8 @@ struct ContentView: View {
             .interactiveDismissDisabled()
         }
         .sheet(isPresented: $showRules) { RulesView(minOpen: game.minOpen, jokerToHand: game.jokerToHand,
-                                                    exactSetSwap: game.exactSetSwap) }
+                                                    exactSetSwap: game.exactSetSwap,
+                                                    freeSingleDiscard: game.freeSingleDiscard) }
         .sheet(isPresented: $showLog) { LogView(entries: game.log) }
         .sheet(isPresented: $showOptions) { AppSettingsView(gameInProgress: game.started) }
         .sheet(item: $game.jokerChoice) { choice in
@@ -309,7 +310,7 @@ struct ContentView: View {
                     Button(L.discard) { game.humanDiscard() }
                         .buttonStyle(PillButton(primary: true))
                         .disabled(!game.canPlay || game.selected.count != 1)
-                    if game.canPlay && game.tookCardPending {
+                    if game.canPlay && game.canPutDiscardBack {
                         Button(L.putDiscardBack) { game.undoTake() }.buttonStyle(PillButton())
                     }
                     if game.canPlay && game.swappedJokerPending {

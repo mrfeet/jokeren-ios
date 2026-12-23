@@ -17,23 +17,26 @@ enum SeatStatus: String, Codable {
 
 enum Wire {
     /// Ophogen als een oudere app de berichten niet meer kan lezen.
-    static let version = 1
+    static let version = 2
 
     struct Options: Codable, Equatable {
         var minOpen: Int
         var endScore: Int
         var jokerToHand: Bool
         var exactSetSwap: Bool
+        var freeSingleDiscard: Bool
 
         init(_ setup: GameSetup) {
             minOpen = setup.minOpen
             endScore = setup.endScore
             jokerToHand = setup.jokerToHand
             exactSetSwap = setup.exactSetSwap
+            freeSingleDiscard = setup.freeSingleDiscard
         }
 
         var setup: GameSetup {
-            GameSetup(minOpen: minOpen, endScore: endScore, jokerToHand: jokerToHand, exactSetSwap: exactSetSwap)
+            GameSetup(minOpen: minOpen, endScore: endScore, jokerToHand: jokerToHand, exactSetSwap: exactSetSwap,
+                      freeSingleDiscard: freeSingleDiscard)
         }
     }
 
@@ -90,6 +93,8 @@ enum Wire {
         var hand: [Card] = []
         var stock = 0
         var discard: [Card] = []
+        /// Of er deze ronde al van de stapel is gepakt (voor de regel "Losse aflegkaart vrij pakken").
+        var stockDrawn = false
         var melds: [MeldView] = []
         var tookID: Int?
         var newID: Int?
