@@ -43,6 +43,12 @@ struct SetupView: View {
                 Form {
                     Section {
                         Text(L.setupIntro)
+                        NavigationLink {
+                            RulesList(minOpen: minOpen, jokerToHand: jokerToHand, exactSetSwap: exactSetSwap,
+                                      freeSingleDiscard: freeSingleDiscard)
+                        } label: {
+                            Label(L.howToPlay, systemImage: "questionmark.circle")
+                        }
                     }
                     if let onOnline {
                         Section {
@@ -184,39 +190,6 @@ struct RoundResultView: View {
         .background(Color.feltDark)
         .foregroundStyle(.white)
         .presentationDetents([.medium, .large])
-    }
-}
-
-struct RulesView: View {
-    let minOpen: Int
-    var jokerToHand = true
-    var exactSetSwap = false
-    var freeSingleDiscard = false
-    @Environment(\.dismiss) private var dismiss
-
-    private struct Rule: Identifiable {
-        let title: String
-        let text: String
-        var id: String { title }
-    }
-
-    private var rules: [Rule] {
-        L.rules(minOpen: minOpen, jokerToHand: jokerToHand, exactSetSwap: exactSetSwap,
-                freeSingleDiscard: freeSingleDiscard).map { Rule(title: $0.title, text: $0.text) }
-    }
-
-    var body: some View {
-        NavigationStack {
-            List(rules) { rule in
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(rule.title).font(.headline)
-                    Text(rule.text)
-                }
-                .padding(.vertical, 4)
-            }
-            .navigationTitle(L.rulesTitle)
-            .toolbar { Button(L.done) { dismiss() } }
-        }
     }
 }
 

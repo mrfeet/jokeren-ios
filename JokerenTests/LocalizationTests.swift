@@ -85,6 +85,21 @@ struct LocalizationTests {
         }
     }
 
+    /// De kaartvoorbeelden bij de spelregels moeten zelf kloppen met de regels.
+    @Test func ruleExamplesFollowTheRules() throws {
+        #expect(analyze(RuleExample.set)?.type == .set)
+        #expect(analyze(RuleExample.run)?.type == .run)
+        #expect(analyze(RuleExample.aroundCorner) == nil)
+        #expect(analyze(RuleExample.sameSuit) == nil)
+        #expect(analyzeAll(RuleExample.withJoker).map(\.jokerMeanings) == [[JokerMeaning(rank: 10, suit: .clubs)]])
+        #expect(RuleExample.penalties.map(\.penalty) == [25, 11, 10, 7])
+        for minOpen in [30, 40, 51] {
+            let melds = try #require(RuleExample.opening(minOpen: minOpen))
+            #expect(melds.count == 2)
+            #expect(melds.reduce(0) { $0 + $1.value } >= minOpen)
+        }
+    }
+
     @Test func translationsDiffer() {
         #expect(dutch.newGame != english.newGame)
         #expect(dutch.invalidMeld != english.invalidMeld)

@@ -115,6 +115,16 @@ struct Strings {
     var openedMessage: String { t("Uitgekomen! Je kunt nu ook aanleggen en jokers ruilen.",
                                   "You're down! You can now add to the table and swap jokers.") }
     var cardsTakenBack: String { t("Kaarten teruggenomen.", "Cards taken back.") }
+    var discardedWithoutOpening: String {
+        t("Je bent niet uitgekomen. Je klaargelegde kaarten zitten weer in je hand.",
+          "You didn't go down. Your prepared cards are back in your hand.")
+    }
+    var openFirstTitle: String { t("Je bent nog niet uitgekomen", "You haven't gone down yet") }
+    func openFirstMessage(_ total: Int) -> String {
+        t("Je hebt \(total) punten klaarliggen, genoeg om uit te komen. Leg je nu af, dan gaan die kaarten terug naar je hand.",
+          "You have \(total) points prepared, enough to go down. If you discard now, those cards go back to your hand.")
+    }
+    var discardAnyway: String { t("Toch afleggen", "Discard anyway") }
     var selectOneToDiscard: String { t("Selecteer precies één kaart om af te leggen.",
                                        "Select exactly one card to discard.") }
     var mustUseTakenCard: String {
@@ -207,7 +217,7 @@ struct Strings {
     func cardsAndPenalty(_ cards: Int, _ score: Int) -> String {
         t("\(cards) kaarten · \(score) strafp.", "\(cards) cards · \(score) pen.")
     }
-    var openedBadge: String { t("uit", "down") }
+    var openedBadge: String { t("uitgekomen", "down") }
     var stock: String { t("Stapel", "Stock") }
     func stockAccessibility(_ count: Int) -> String { t("Stapel, \(count) kaarten", "Stock, \(count) cards") }
     var discardPile: String { t("Aflegstapel", "Discard pile") }
@@ -536,8 +546,23 @@ struct Strings {
 
     // MARK: Spelregels
 
+    /// De link bij Nieuw spel. Niet "Spelregels", want de knop Regels (de opties) staat op hetzelfde scherm.
+    var howToPlay: String { t("Hoe werkt het spel?", "How to play") }
+    var exampleSet: String { t("Set", "Set") }
+    var exampleRun: String { t("Rij", "Run") }
+    var exampleAroundCorner: String { t("Mag niet: de aas gaat niet rond", "Not allowed: the ace doesn't wrap around") }
+    var exampleSameSuit: String { t("Mag niet: twee keer dezelfde kleur", "Not allowed: the same suit twice") }
+    var exampleJoker: String { t("De joker is hier \(rank(10))♣", "The joker is \(rank(10))♣ here") }
+    func exampleOpening(_ values: [Int]) -> String {
+        let sum = values.map(String.init).joined(separator: " + ")
+        return "\(sum) = \(points(values.reduce(0, +)))"
+    }
+    var exampleAdd: String { t("Aanleggen: 8♥ past achter de rij", "Adding: 8♥ fits at the end of the run") }
+    var exampleSwap: String { t("Ruilen: 10♣ voor de joker", "Swapping: 10♣ for the joker") }
+    var examplePenalty: String { t("Strafpunten per kaart", "Penalty points per card") }
+
     func rules(minOpen: Int, jokerToHand: Bool = true, exactSetSwap: Bool = false,
-               freeSingleDiscard: Bool = false) -> [(title: String, text: String)] {
+               freeSingleDiscard: Bool = false) -> [(topic: RuleTopic, title: String, text: String)] {
         var keepNL = jokerToHand ? "De joker neem je op hand." : "De joker moet je nog dezelfde beurt weer op tafel leggen."
         var keepEN = jokerToHand ? "The joker goes into your hand." : "You must put the joker back on the table the same turn."
         keepNL += exactSetSwap ? " Een joker in een set ruil je alleen tegen de kleur die hij voorstelt."
@@ -547,21 +572,21 @@ struct Strings {
         let freeNL = freeSingleDiscard ? " Uitzondering: zolang er één kaart op de aflegstapel ligt en nog niemand deze ronde van de stapel pakte, mag je die kaart pakken zonder hem te gebruiken." : ""
         let freeEN = freeSingleDiscard ? " Exception: while there is a single card on the discard pile and nobody has drawn from the stock this round, you may take that card without using it." : ""
         return nl ? [
-            ("Kaarten", "Twee spellen van 52 kaarten plus 4 jokers (108 kaarten). Iedere speler krijgt 13 kaarten; één kaart gaat open op de aflegstapel."),
-            ("Je beurt", "Pak de bovenste kaart van de stapel óf de bovenste aflegkaart. Een aflegkaart moet je in dezelfde beurt in een combinatie gebruiken.\(freeNL) Daarna mag je kaarten uitleggen en tot slot leg je één kaart af."),
-            ("Combinaties", "Een set: 3 of 4 kaarten van dezelfde waarde in verschillende kleuren. Een rij: minstens 3 opeenvolgende kaarten van dezelfde kleur. De aas telt laag (A-2-3) of hoog (V-H-A), niet rond."),
-            ("Jokers", "Een joker vervangt elke kaart. Elke combinatie bevat minstens twee echte kaarten."),
-            ("Uitkomen", "De eerste keer dat je uitlegt, moeten je combinaties samen minstens \(minOpen) punten waard zijn. Aas 11 (1 in A-2-3), plaatjes 10, overige de kaartwaarde, joker de waarde van de kaart die hij vervangt."),
-            ("Aanleggen en ruilen", "Ben je uitgekomen, dan mag je aanleggen bij alle combinaties op tafel, en een joker ruilen tegen de echte kaart die hij voorstelt: selecteer de kaart en tik op de joker. \(keepNL)"),
-            ("Punten", "Wie als eerste geen kaarten meer heeft, wint de ronde. De anderen krijgen strafpunten voor hun hand: joker 25, aas 11, plaatjes 10, overige de kaartwaarde. Heeft iedereen nog één kaart en past er niets meer op tafel, dan stopt de ronde zonder winnaar en krijgt iedereen strafpunten voor die kaart. Wie aan het eind de minste strafpunten heeft, wint."),
+            (.cards, "Kaarten", "Twee spellen van 52 kaarten plus 4 jokers (108 kaarten). Iedere speler krijgt 13 kaarten; één kaart gaat open op de aflegstapel."),
+            (.turn, "Je beurt", "Pak de bovenste kaart van de stapel óf de bovenste aflegkaart. Een aflegkaart moet je in dezelfde beurt in een combinatie gebruiken.\(freeNL) Daarna mag je kaarten uitleggen en tot slot leg je één kaart af."),
+            (.combinations, "Combinaties", "Een set: 3 of 4 kaarten van dezelfde waarde in verschillende kleuren. Een rij: minstens 3 opeenvolgende kaarten van dezelfde kleur. De aas telt laag (A-2-3) of hoog (V-H-A), niet rond."),
+            (.jokers, "Jokers", "Een joker vervangt elke kaart. Elke combinatie bevat minstens twee echte kaarten."),
+            (.goingDown, "Uitkomen", "De eerste keer dat je uitlegt, moeten je combinaties samen minstens \(minOpen) punten waard zijn. Aas 11 (1 in A-2-3), plaatjes 10, overige de kaartwaarde, joker de waarde van de kaart die hij vervangt. Leg elke combinatie klaar met ‘\(layMeld)’ en tik daarna op ‘\(goDown)’."),
+            (.adding, "Aanleggen en ruilen", "Ben je uitgekomen, dan mag je aanleggen bij alle combinaties op tafel, en een joker ruilen tegen de echte kaart die hij voorstelt: selecteer de kaart en tik op de joker. \(keepNL)"),
+            (.scoring, "Punten", "Wie als eerste geen kaarten meer heeft, wint de ronde. De anderen krijgen strafpunten voor hun hand: joker 25, aas 11, plaatjes 10, overige de kaartwaarde. Heeft iedereen nog één kaart en past er niets meer op tafel, dan stopt de ronde zonder winnaar en krijgt iedereen strafpunten voor die kaart. Wie aan het eind de minste strafpunten heeft, wint."),
         ] : [
-            ("Cards", "Two decks of 52 cards plus 4 jokers (108 cards). Each player gets 13 cards; one card is turned face up on the discard pile."),
-            ("Your turn", "Draw the top card of the stock or the top card of the discard pile. A card from the discard pile must be used in a combination the same turn.\(freeEN) Then you may lay down cards, and finally you discard one card."),
-            ("Combinations", "A set: 3 or 4 cards of the same rank in different suits. A run: at least 3 consecutive cards of the same suit. The ace counts low (A-2-3) or high (Q-K-A), but not around the corner."),
-            ("Jokers", "A joker can replace any card. Every combination contains at least two real cards."),
-            ("Going down", "The first time you lay down, your combinations together must be worth at least \(minOpen) points. Ace 11 (1 in A-2-3), face cards 10, other cards their number, a joker the value of the card it replaces."),
-            ("Adding and swapping", "Once you are down, you may add cards to any combination on the table, and swap a joker for the real card it stands for: select the card and tap the joker. \(keepEN)"),
-            ("Scoring", "The first player with no cards left wins the round. The others get penalty points for their hand: joker 25, ace 11, face cards 10, other cards their number. If everyone has one card left and nothing fits on the table anymore, the round ends without a winner and everyone gets penalty points for that card. The player with the fewest penalty points at the end wins."),
+            (.cards, "Cards", "Two decks of 52 cards plus 4 jokers (108 cards). Each player gets 13 cards; one card is turned face up on the discard pile."),
+            (.turn, "Your turn", "Draw the top card of the stock or the top card of the discard pile. A card from the discard pile must be used in a combination the same turn.\(freeEN) Then you may lay down cards, and finally you discard one card."),
+            (.combinations, "Combinations", "A set: 3 or 4 cards of the same rank in different suits. A run: at least 3 consecutive cards of the same suit. The ace counts low (A-2-3) or high (Q-K-A), but not around the corner."),
+            (.jokers, "Jokers", "A joker can replace any card. Every combination contains at least two real cards."),
+            (.goingDown, "Going down", "The first time you lay down, your combinations together must be worth at least \(minOpen) points. Ace 11 (1 in A-2-3), face cards 10, other cards their number, a joker the value of the card it replaces. Prepare each combination with ‘\(layMeld)’, then tap ‘\(goDown)’."),
+            (.adding, "Adding and swapping", "Once you are down, you may add cards to any combination on the table, and swap a joker for the real card it stands for: select the card and tap the joker. \(keepEN)"),
+            (.scoring, "Scoring", "The first player with no cards left wins the round. The others get penalty points for their hand: joker 25, ace 11, face cards 10, other cards their number. If everyone has one card left and nothing fits on the table anymore, the round ends without a winner and everyone gets penalty points for that card. The player with the fewest penalty points at the end wins."),
         ]
     }
 }

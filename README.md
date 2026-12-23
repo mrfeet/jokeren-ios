@@ -118,7 +118,8 @@ Een online spel heeft geen code, ook niet in een debug-build en ook niet bij de 
 | `Jokeren/Views/ContentView.swift` | Het speellaken: tegenstanders, stapels, tafel en je hand |
 | `Jokeren/Views/CardViews.swift` | Kaarten, combinaties, knoppen en de layout die over meerdere regels loopt |
 | `Jokeren/Views/CardBacks.swift` | De acht achterkanten van de kaarten en de keuze daarvan bij *Nieuw spel* |
-| `Jokeren/Views/Sheets.swift` | Nieuw spel, rondeuitslag, spelregels en verloop |
+| `Jokeren/Views/Sheets.swift` | Nieuw spel, rondeuitslag en verloop |
+| `Jokeren/Views/RulesView.swift` | De spelregels met kaartvoorbeelden, vanaf de tafel en bij *Nieuw spel* |
 | `JokerenTests/` | Unit tests (Swift Testing) voor de spelregels, de computer en het spelverloop |
 
 ## Tests

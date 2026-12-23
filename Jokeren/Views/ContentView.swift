@@ -92,6 +92,17 @@ struct ContentView: View {
                 game.resolveJokerChoice(choice, with: info)
             }
         }
+        .alert(L.openFirstTitle, isPresented: $game.askOpenFirst) {
+            // De gekozen kaart blijft geselecteerd, zodat je na het uitkomen direct kunt afleggen.
+            Button(L.goDown) { game.humanOpen() }
+            // De gepakte aflegkaart ligt klaar: zonder uit te komen mag je dan niet afleggen.
+            if !game.tookCardPending {
+                Button(L.discardAnyway) { game.humanDiscard(withoutOpening: true) }
+            }
+            Button(L.cancel, role: .cancel) {}
+        } message: {
+            Text(L.openFirstMessage(game.stagedTotal))
+        }
         .overlay {
             // Midden op tafel, zodat de namen van de andere spelers zichtbaar blijven.
             if let online, let table = online.table {
@@ -158,14 +169,20 @@ struct ContentView: View {
         .background(Color.black.opacity(0.25), in: RoundedRectangle(cornerRadius: 12))
     }
 
+    @ViewBuilder private func nameAndBadge(_ player: Player) -> some View {
+        Text(player.name).bold().lineLimit(1)
+        if player.opened { OpenedBadge() }
+    }
+
     private var opponents: some View {
-        HStack(spacing: 8) {
+        HStack(alignment: .top, spacing: 8) {
             ForEach(game.players.dropFirst()) { player in
                 let active = game.current == player.id && game.phase != .roundOver
                 VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 4) {
-                        Text(player.name).bold().lineLimit(1)
-                        if player.opened { OpenedBadge() }
+                    // Past het label niet naast de naam (drie tegenstanders op een telefoon), dan komt het eronder.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 4) { nameAndBadge(player) }
+                        VStack(alignment: .leading, spacing: 2) { nameAndBadge(player) }
                     }
                     SeatStatusLabel(player: player)
                     Text(L.cardsAndPenalty(player.hand.count, player.score))
