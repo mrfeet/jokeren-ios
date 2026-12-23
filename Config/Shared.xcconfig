@@ -9,7 +9,7 @@
 // In de simulator staat het daarom aan, en op een toestel alleen met deze regel in Local.xcconfig:
 //     JOKEREN_GAME_CENTER = YES
 // Zonder die regel werkt de app op een toestel gewoon, maar dan zonder online spelen.
-JOKEREN_GAME_CENTER = NO
+JOKEREN_GAME_CENTER = YES
 JOKEREN_GAME_CENTER[sdk=iphonesimulator*] = YES
 JOKEREN_ENTITLEMENTS_NO =
 JOKEREN_ENTITLEMENTS_YES = Config/Jokeren.entitlements
