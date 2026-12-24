@@ -308,6 +308,8 @@ final class OnlineTable: GameRemote {
         host = new
         hostID = localID
         snapshot = nil
+        // De computer wacht ook online tot de kaarten op dit scherm liggen.
+        new.game.waitForAnimations = { [weak self] in await self?.game.waitForAnimations?() }
         new.onMissing = { [weak self] in self?.transport.bringBack($0) }
         // Wie wegviel tussen het lezen van de toestand en nu, telt ook als weg.
         for seat in new.seats {
@@ -506,7 +508,11 @@ final class OnlineTable: GameRemote {
             player.hand = i == 0 ? hand : (0..<p.cards).map { Card(id: -1 - $0, suit: nil, rank: 0) }
             return player
         }
-        if newDeal { g.sortHand(bySuit: true) }
+        if newDeal {
+            g.sortHand(bySuit: true)
+            // Kom je terug in een lopende ronde, dan is er niets uit te delen.
+            g.freshDeal = s.phase == .draw && !s.stockDrawn
+        }
         g.stock = (0..<s.stock).map { Card(id: -1000 - $0, suit: nil, rank: 0) }
         g.discard = s.discard
         g.stockDrawn = s.stockDrawn

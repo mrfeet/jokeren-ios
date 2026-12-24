@@ -36,6 +36,36 @@
 				<string>en</string>
 			</array>
 		</dict>
+		<dict>
+			<key>Type</key>
+			<string>PSGroupSpecifier</string>
+			<key>Title</key>
+			<string>CardAnimations</string>
+			<key>FooterText</key>
+			<string>CardAnimationsFooter</string>
+		</dict>
+		<dict>
+			<key>Type</key>
+			<string>PSMultiValueSpecifier</string>
+			<key>Title</key>
+			<string>CardAnimations</string>
+			<key>Key</key>
+			<string>cardAnimation</string>
+			<key>DefaultValue</key>
+			<string>slow</string>
+			<key>Titles</key>
+			<array>
+				<string>None</string>
+				<string>Slow</string>
+				<string>Fast</string>
+			</array>
+			<key>Values</key>
+			<array>
+				<string>none</string>
+				<string>slow</string>
+				<string>fast</string>
+			</array>
+		</dict>
 	</array>
 </dict>
 </plist>

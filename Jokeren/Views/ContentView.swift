@@ -16,10 +16,16 @@ struct ContentView: View {
     @State private var showLog = false
     @State private var showOptions = false
     @State private var askLeave = false
+    /// De uitslag, zodra de laatste kaart op zijn plek ligt.
+    @State private var shownResult: RoundResult?
+    @State private var animator = CardAnimator()
+    @AppStorage(CardAnimation.settingKey) private var cardAnimationRaw = CardAnimation.standard.rawValue
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.horizontalSizeClass) private var sizeClass
     @AppStorage(DisplaySize.settingKey) private var displaySizeRaw = DisplaySize.standard.rawValue
     @Environment(\.dynamicTypeSize) private var systemTypeSize
 
+    private var cardAnimation: CardAnimation { CardAnimation.from(cardAnimationRaw).effective(reduceMotion: reduceMotion) }
     private var displaySize: DisplaySize { DisplaySize.from(displaySizeRaw) }
     private var cardWidth: CGFloat { (sizeClass == .regular ? 66 : 46) * displaySize.cardScale }
 
@@ -37,8 +43,16 @@ struct ContentView: View {
                 opponents
                 HStack(alignment: .top, spacing: 12) {
                     piles
-                    ScrollView {
-                        tableMelds.frame(maxWidth: .infinity, alignment: .leading)
+                    ScrollViewReader { proxy in
+                        ScrollView {
+                            tableMelds.frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .cardTableArea(animator)
+                        .onChange(of: animator.focus) { _, focus in
+                            // Laat de combinatie zien waar een kaart naartoe gaat.
+                            guard let focus else { return }
+                            withAnimation(.easeInOut(duration: cardAnimation.duration / 2)) { proxy.scrollTo(focus.meld) }
+                        }
                     }
                 }
                 .frame(maxHeight: .infinity)
@@ -57,13 +71,19 @@ struct ContentView: View {
                 .ignoresSafeArea()
         )
         .foregroundStyle(.white)
+        .cardFlights(animator)
+        .onChange(of: game.id, initial: true) { animator.attach(game, speed: cardAnimation) }
+        .onChange(of: game.tableCards) { animator.update(cardAnimation) }
+        .onChange(of: cardAnimation) { _, speed in if speed == .none { animator.cancel() } }
+        .onDisappear { animator.detach() }
+        .onChange(of: game.roundResult?.id, initial: true) { showResult() }
         .sheet(isPresented: $showSetup) {
             SetupView { setup in
                 showSetup = false
                 onNewGame(setup)
             }
         }
-        .sheet(item: $game.roundResult) { result in
+        .sheet(item: $shownResult) { result in
             RoundResultView(result: result, onContinue: {
                 if result.gameOver, let online {
                     game.roundResult = nil
@@ -110,6 +130,20 @@ struct ContentView: View {
             }
         }
         .dynamicTypeSize(displaySize.typeSize(system: systemTypeSize))
+    }
+
+    /// Toont de uitslag van de ronde, of haalt hem weg. Beweegt de laatste kaart nog, dan wacht de uitslag daarop.
+    private func showResult() {
+        guard let result = game.roundResult, cardAnimation != .none else {
+            shownResult = game.roundResult
+            return
+        }
+        Task {
+            // De laatste zet is nog maar net gedaan: geef de kaart de tijd om te vertrekken.
+            try? await Task.sleep(for: .milliseconds(50))
+            await animator.idle()
+            if game.roundResult?.id == result.id { shownResult = result }
+        }
     }
 
     // MARK: - Onderdelen
@@ -178,6 +212,8 @@ struct ContentView: View {
         HStack(alignment: .top, spacing: 8) {
             ForEach(game.players.dropFirst()) { player in
                 let active = game.current == player.id && game.phase != .roundOver
+                let count = max(0, player.hand.count - animator.arriving(atSeat: player.id))
+                let backWidth = 16 * displaySize.cardScale
                 VStack(alignment: .leading, spacing: 3) {
                     // Past het label niet naast de naam (drie tegenstanders op een telefoon), dan komt het eronder.
                     ViewThatFits(in: .horizontal) {
@@ -185,12 +221,15 @@ struct ContentView: View {
                         VStack(alignment: .leading, spacing: 2) { nameAndBadge(player) }
                     }
                     SeatStatusLabel(player: player)
-                    Text(L.cardsAndPenalty(player.hand.count, player.score))
+                    Text(L.cardsAndPenalty(count, player.score))
                         .font(.caption2)
                         .opacity(0.85)
                     HStack(spacing: -11 * displaySize.cardScale) {
-                        ForEach(0..<min(player.hand.count, 13), id: \.self) { _ in CardBack(width: 16 * displaySize.cardScale) }
+                        ForEach(0..<min(count, 13), id: \.self) { _ in CardBack(width: backWidth) }
                     }
+                    // Kaarten komen en gaan aan de rechterkant van de waaier.
+                    .overlay(alignment: .trailing) { Color.clear.frame(width: backWidth).cardSpot(.seat(player.id)) }
+                    .frame(minWidth: backWidth, minHeight: backWidth * 1.42, alignment: .leading)
                 }
                 .padding(8)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -212,6 +251,7 @@ struct ContentView: View {
             Button { game.humanDraw(fromDiscard: false) } label: {
                 VStack(spacing: 2) {
                     CardBack(width: cardWidth)
+                        .cardSpot(.stock)
                         .overlay(Text("\(game.stock.count)").font(.headline).foregroundStyle(.white).shadow(radius: 2))
                         .overlay(RoundedRectangle(cornerRadius: radius).stroke(canDraw ? Color.gold : .clear, lineWidth: 3).padding(-3))
                     Text(L.stock).font(.caption2)
@@ -223,7 +263,8 @@ struct ContentView: View {
             Button { game.humanDraw(fromDiscard: true) } label: {
                 VStack(spacing: 2) {
                     Group {
-                        if let top = game.discard.last {
+                        // Zolang de afgelegde kaart onderweg is, ligt de vorige nog bovenop.
+                        if let top = game.discard.last(where: { !animator.isArriving($0.id, at: .discard) }) {
                             CardView(card: top, width: cardWidth)
                         } else {
                             RoundedRectangle(cornerRadius: radius)
@@ -231,6 +272,7 @@ struct ContentView: View {
                                 .frame(width: cardWidth, height: cardWidth * 1.42)
                         }
                     }
+                    .cardSpot(.discard)
                     .overlay(RoundedRectangle(cornerRadius: radius)
                         .stroke(canDraw && !game.discard.isEmpty ? Color.gold : .clear, lineWidth: 3).padding(-3))
                     Text(L.discardPile).font(.caption2)
@@ -258,6 +300,7 @@ struct ContentView: View {
                             cardWidth: cardWidth * 0.82,
                             highlight: target,
                             swapHighlight: target && game.selected.count == 1,
+                            place: .meld(meld.id),
                             onTapMeld: { game.tapMeld(meld.id, slot: nil) },
                             onTapJoker: { slot in game.tapMeld(meld.id, slot: slot) }
                         )
@@ -296,7 +339,7 @@ struct ContentView: View {
                         // Itereer over de combinaties zelf, niet over indexen: als de lijst leegloopt
                         // (uitkomen of terugnemen) mag SwiftUI geen verouderde index meer gebruiken.
                         ForEach(game.stagedInfo, id: \.layout.first?.card.id) { info in
-                            MeldView(title: L.stagedTitle(info.value), info: info, cardWidth: cardWidth * 0.7)
+                            MeldView(title: L.stagedTitle(info.value), info: info, cardWidth: cardWidth * 0.7, place: .staged)
                         }
                         Text(L.stagedTotal(game.stagedTotal, game.minOpen)).bold()
                     }
@@ -362,6 +405,9 @@ struct ContentView: View {
                 RoundedRectangle(cornerRadius: cardWidth * 0.13)
                     .strokeBorder(color, style: StrokeStyle(lineWidth: 3, dash: isTaken && !isSelected ? [5, 3] : []))
             )
+            .cardSpot(.hand, card: card)
+            // Een kaart die wegvliegt, vervaagt niet ook nog in je hand.
+            .transition(cardAnimation == .none ? .opacity : .identity)
             .offset(y: isSelected ? -8 : 0)
             .onTapGesture { game.toggle(card) }
             .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)

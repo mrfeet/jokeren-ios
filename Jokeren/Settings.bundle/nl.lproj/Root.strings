@@ -3,3 +3,8 @@
 "Nederlands" = "Nederlands";
 "English" = "English";
 "LanguageFooter" = "Automatisch gebruikt Nederlands als je toestel op Nederlands staat, en anders Engels.";
+"CardAnimations" = "Kaartanimaties";
+"None" = "Geen";
+"Slow" = "Langzaam";
+"Fast" = "Snel";
+"CardAnimationsFooter" = "Laat zien hoe kaarten van en naar de stapels, de tafel en de handen gaan. Staat Verminder beweging van iOS aan, dan bewegen de kaarten niet.";

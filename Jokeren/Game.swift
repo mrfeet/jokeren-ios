@@ -146,6 +146,10 @@ final class Game {
     @ObservationIgnored var onSave: ((Game) -> Void)?
     /// Wordt aangeroepen bij elke stap van een computerbeurt, zodat online spelers die ook zien.
     @ObservationIgnored var onStep: (() -> Void)?
+    /// Staat de tafel op het scherm, dan wacht de computer hiermee tot de kaarten van de vorige zet liggen.
+    @ObservationIgnored var waitForAnimations: (@MainActor () async -> Void)?
+    /// Er is net gedeeld en de tafel heeft dat nog niet laten zien. Wordt niet bewaard: een hervat spel deelt niet opnieuw uit.
+    @ObservationIgnored var freshDeal = false
 
     init(id: UUID = UUID()) {
         self.id = id
@@ -245,6 +249,7 @@ final class Game {
         stockDrawn = false
         stock = deck
         sortHand(bySuit: true)
+        freshDeal = true
         addLog(GameEvent(.roundStarts, current, round: round))
         startTurn()
     }
@@ -823,6 +828,7 @@ final class Game {
         onStep?()
         if aiPauseScale > 0 {
             try? await Task.sleep(nanoseconds: UInt64(Double(ms) * aiPauseScale * 1_000_000))
+            await waitForAnimations?()
         } else {
             await Task.yield()
         }

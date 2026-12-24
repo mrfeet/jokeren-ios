@@ -23,6 +23,16 @@ Bij *Nieuw spel* kies je onder *Moeilijkheid* hoe sterk de computertegenstanders
 
 Bij *Nieuw spel* kies je onder *Achterkant van de kaarten* uit acht ontwerpen: Bordeaux (standaard), Ruitjes, Jokerster, Zuurstok, Stippen, Art deco, Golven en Sterrennacht. De keuze wordt onthouden en geldt meteen voor de stapel en de kaarten van de tegenstanders.
 
+## Kaartanimaties
+
+Kaarten gaan zichtbaar van en naar de stapels, de handen en de tafel, ook bij het uitdelen. De snelheid kies je bij *Instellingen* (het tandwiel) of in de Instellingen-app, onder *Kaartanimaties*. De keuze geldt voor alle spellen.
+
+- **Geen**: alles ligt meteen op zijn plek.
+- **Langzaam** (standaard): ongeveer 0,9 seconde per kaart; uitdelen duurt hooguit ongeveer 4 seconden.
+- **Snel**: ongeveer 0,3 seconde per kaart.
+
+Computerspelers wachten tot de vorige kaart ligt. Kaarten die een tegenstander van de gedekte stapel pakt, blijven gesloten. Staat *Verminder beweging* van iOS aan, dan bewegen de kaarten niet.
+
 ## Online spelen via Game Center
 
 Met 2 tot 4 mensen tegelijk aan één tafel, rechtstreeks tussen de toestellen (GameKit, `GKMatch`). Er is geen eigen server. Tegen de computer spelen werkt zoals altijd, zonder in te loggen.
@@ -114,8 +124,12 @@ Een online spel heeft geen code, ook niet in een debug-build en ook niet bij de 
 | `Jokeren/Views/OnlineViews.swift` | Online spelen, de lobby en de meldingen op tafel |
 | `Config/Jokeren.entitlements` | Het recht om Game Center te gebruiken (zie *Game Center op een echt toestel*) |
 | `Jokeren/Strings.swift` | Alle teksten in het Nederlands en het Engels, en de taalkeuze |
-| `Jokeren/Settings.bundle/` | De taalkeuze in de Instellingen-app |
+| `Jokeren/Settings.bundle/` | De taalkeuze en de kaartanimaties in de Instellingen-app |
 | `Jokeren/Views/ContentView.swift` | Het speellaken: tegenstanders, stapels, tafel en je hand |
+| `Jokeren/CardAnimation.swift` | De instelling *Kaartanimaties* en alle tijden daarvan |
+| `Jokeren/CardMoves.swift` | Welke kaarten bewogen: het verschil tussen twee toestanden van de tafel |
+| `Jokeren/CardAnimator.swift` | De kaarten die onderweg zijn, en het wachten van de computer daarop |
+| `Jokeren/Views/CardFlightViews.swift` | De laag met vliegende kaarten boven de tafel |
 | `Jokeren/Views/CardViews.swift` | Kaarten, combinaties, knoppen en de layout die over meerdere regels loopt |
 | `Jokeren/Views/CardBacks.swift` | De acht achterkanten van de kaarten en de keuze daarvan bij *Nieuw spel* |
 | `Jokeren/Views/Sheets.swift` | Nieuw spel, rondeuitslag en verloop |
@@ -138,6 +152,7 @@ De tests dekken:
 - **Computer** (`AITests`, `AITurnTests`): combinaties zoeken, uitkomen, aflegkaart pakken, aanleggen, jokers ruilen en uitgaan.
 - **Spelverloop** (`GameTests`): pakken, de aflegkaart-regel, uitkomen met de drempel, aanleggen, joker ruilen, uitgaan, punten en einde van het spel.
 - **Losse aflegkaart** (`FreeDiscardTests`): de regel *Losse aflegkaart vrij pakken*, ook voor de computer, in regelsets en na bewaren.
+- **Kaartanimaties** (`CardAnimationTests`): de instelling, de tijden, welke kaarten bewegen en het wachten van de computer.
 - **Taal** (`LocalizationTests`): taalkeuze via de instelling en de toesteltaal de Engelse en Nederlandse teksten en de keuze van de achterkant.
 - **Online** (`OnlineTests`): volledige spellen met 2 en 4 toestellen op een netwerk in het geheugen, wat er werkelijk verstuurd wordt (nooit andermans kaarten of iets waaruit die te berekenen zijn), geweigerde en vervalste zetten, wegvallen, overname, terugkeer en een nieuwe gastheer.
 - **Moeilijkheidsgraden** (`DifficultyTests`): Makkelijk tegen Normaal, Normaal tegen Moeilijk en Makkelijk tegen Moeilijk spelen elk 30 potjes, en Normaal tegen Moeilijk 300 omdat het verschil daar klein is (hele spellen tot 100 strafpunten, om en om beginnend). De test faalt als de makkelijkere graad vaker wint dan de moeilijkere. Elk potje heeft een vaste seed, dus de uitslag is herhaalbaar.
