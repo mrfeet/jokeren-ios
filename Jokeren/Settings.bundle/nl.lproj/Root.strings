@@ -8,3 +8,5 @@
 "Slow" = "Langzaam";
 "Fast" = "Snel";
 "CardAnimationsFooter" = "Laat zien hoe kaarten van en naar de stapels, de tafel en de handen gaan. Staat Verminder beweging van iOS aan, dan bewegen de kaarten niet.";
+"SpeechAssistance" = "Spraakassistentie";
+"SpeechAssistanceFooter" = "Leest voor wie er aan de beurt is en wat er boven je kaarten staat, ook als je telefoon op stil staat.";

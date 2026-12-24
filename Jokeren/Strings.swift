@@ -34,6 +34,9 @@ enum Language: Hashable {
     /// Voor datums en tijden in de taal van de app.
     var locale: Locale { Locale(identifier: self == .dutch ? "nl_NL" : "en_US") }
 
+    /// De taal van de stem van Spraakassistentie.
+    var speechCode: String { self == .dutch ? "nl-NL" : "en-US" }
+
     /// Nederlands als de eerste voorkeurstaal Nederlands is (`nl`, `nl-NL`, `nl-BE`, ...), anders Engels.
     static func fromPreferredLanguages(_ languages: [String]) -> Language {
         guard let first = languages.first?.lowercased() else { return .english }
@@ -379,6 +382,26 @@ struct Strings {
     var cardAnimationsFooter: String {
         t("Laat zien hoe kaarten van en naar de stapels, de tafel en de handen gaan. Staat Verminder beweging van iOS aan, dan bewegen de kaarten niet.",
           "Shows cards moving to and from the piles, the table and the hands. Cards don't move when Reduce Motion is on in iOS.")
+    }
+    var speechAssistance: String { t("Spraakassistentie", "Voice assistance") }
+    var speechAssistanceFooter: String {
+        t("Leest voor wie er aan de beurt is en wat er boven je kaarten staat, ook als je telefoon op stil staat.",
+          "Reads aloud whose turn it is and the text above your cards, even when your phone is on silent.")
+    }
+
+    // MARK: Spraakassistentie
+
+    /// Zonder namen: jij, of het nummer van de tegenstander (van links naar rechts).
+    func spokenTurn(seat: Int) -> String {
+        guard seat > 0 else { return t("Jij bent aan de beurt.", "It's your turn.") }
+        let dutchNumbers = ["één", "twee", "drie"], englishNumbers = ["one", "two", "three"]
+        let number = dutchNumbers.indices.contains(seat - 1) ? t(dutchNumbers[seat - 1], englishNumbers[seat - 1]) : "\(seat)"
+        return t("Speler \(number) is aan de beurt.", "It's player \(number)'s turn.")
+    }
+    /// Een tekst van het scherm zoals je hem uitspreekt: "3–4" wordt "3 tot 4" en "kaart(en)" wordt "kaarten".
+    func spoken(_ text: String) -> String {
+        text.replacingOccurrences(of: "(\\d)–(\\d)", with: t("$1 tot $2", "$1 to $2"), options: .regularExpression)
+            .replacingOccurrences(of: "(\\p{L})\\((\\p{L}+)\\)", with: "$1$2", options: .regularExpression)
     }
     var cardBack: String { t("Achterkant van de kaarten", "Card back") }
     func cardBackName(_ style: CardBackStyle) -> String {

@@ -283,12 +283,13 @@ struct JokerOptionRow: View {
     }
 }
 
-/// Instellingen voor de hele app (alle spellen): grootte van kaarten en tekst, kaartanimaties, achterkant en taal.
+/// Instellingen voor de hele app (alle spellen): grootte van kaarten en tekst, kaartanimaties, spraak, achterkant en taal.
 /// Te openen met het tandwiel in het overzicht en in de spelbalk.
 struct AppSettingsView: View {
     @AppStorage(OptionKey.displaySize) private var displaySize = DisplaySize.standard.rawValue
     @AppStorage(OptionKey.cardBack) private var cardBack = CardBackStyle.standard.rawValue
     @AppStorage(OptionKey.cardAnimation) private var cardAnimation = CardAnimation.standard.rawValue
+    @AppStorage(OptionKey.speechAssistance) private var speechAssistance = SpeechAssistance.standard
     @Environment(\.openURL) private var openURL
     @Environment(\.dismiss) private var dismiss
     /// Midden in een spel: dan staat er ook een link naar de spelregels.
@@ -317,6 +318,12 @@ struct AppSettingsView: View {
                     Text(L.cardAnimations)
                 } footer: {
                     Text(L.cardAnimationsFooter)
+                }
+
+                Section {
+                    Toggle(L.speechAssistance, isOn: $speechAssistance)
+                } footer: {
+                    Text(L.speechAssistanceFooter)
                 }
 
                 Section(L.cardBack) {

@@ -8,3 +8,5 @@
 "Slow" = "Slow";
 "Fast" = "Fast";
 "CardAnimationsFooter" = "Shows cards moving to and from the piles, the table and the hands. Cards don't move when Reduce Motion is on in iOS.";
+"SpeechAssistance" = "Voice assistance";
+"SpeechAssistanceFooter" = "Reads aloud whose turn it is and the text above your cards, even when your phone is on silent.";

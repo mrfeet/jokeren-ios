@@ -25,6 +25,7 @@ enum OptionKey {
     static let displaySize = DisplaySize.settingKey
     static let cardBack = CardBackStyle.settingKey
     static let cardAnimation = CardAnimation.settingKey
+    static let speechAssistance = SpeechAssistance.settingKey
 }
 
 /// De opties waarmee een nieuw spel begint, zoals ze in UserDefaults staan.
