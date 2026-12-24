@@ -1,45 +1,45 @@
 import Foundation
 
-/// Een plek waar kaarten liggen, gezien vanaf de stoel van speler 0.
+/// A spot where cards lie, seen from the seat of player 0.
 enum CardPlace: Hashable {
     case stock, discard
-    /// Jouw hand.
+    /// Your hand.
     case hand
-    /// Klaargelegd om uit te komen.
+    /// Staged for going down.
     case staged
-    /// Een combinatie op tafel.
+    /// A meld on the table.
     case meld(Int)
-    /// De gesloten hand van een tegenstander.
+    /// The face-down hand of an opponent.
     case seat(Int)
 }
 
-/// Eén kaart die van plek verandert.
+/// One card that changes spots.
 struct CardMove: Equatable {
-    /// De kaart; nil als jij niet mag weten welke het is.
+    /// The card; nil if you are not allowed to know which one it is.
     let card: Card?
     let from: CardPlace
     let to: CardPlace
 
-    /// De kaart vertrekt gesloten: van de gedekte stapel of uit de hand van een tegenstander.
+    /// The card departs face down: from the draw pile or from an opponent's hand.
     var startsFaceDown: Bool {
         guard card != nil else { return true }
         if case .seat = from { return true }
         return from == .stock
     }
-    /// De kaart komt gesloten aan.
+    /// The card arrives face down.
     var endsFaceDown: Bool { card == nil }
 
-    /// Een zet van jou.
+    /// A move of yours.
     var isMine: Bool { [from, to].contains { $0 == .hand || $0 == .staged } }
 }
 
-/// Wat jij op tafel ziet liggen. De animaties volgen uit het verschil tussen twee van deze toestanden, dus de
-/// spelregels en bewaarde spellen weten niets van animaties, en online werkt het hetzelfde als offline.
-/// Van tegenstanders staat hier alleen het aantal kaarten, zodat een gepakte kaart niet kan uitlekken.
+/// What you see on the table. The animations follow from the difference between two of these states, so the
+/// game rules and saved games know nothing about animations, and online works the same as offline.
+/// For opponents this only holds the number of cards, so that a drawn card cannot leak.
 struct TableCards: Equatable {
     struct Laid: Equatable {
         let id: Int
-        /// Van links naar rechts, zoals ze op tafel liggen.
+        /// From left to right, as they lie on the table.
         let cards: [Card]
     }
 
@@ -51,17 +51,17 @@ struct TableCards: Equatable {
     var discard: [Card]
     var stock: Int
     var melds: [Laid]
-    /// Het aantal kaarten per speler; jijzelf op plek 0.
+    /// The number of cards per player; yourself at index 0.
     var counts: [Int]
 
-    /// Elke kaart die jij ziet, met zijn plek.
+    /// Every card you can see, with its spot.
     private var visible: [(card: Card, place: CardPlace)] {
         hand.map { ($0, .hand) } + staged.map { ($0, .staged) }
             + melds.flatMap { meld in meld.cards.map { ($0, .meld(meld.id)) } }
             + discard.map { ($0, .discard) }
     }
 
-    /// Welke kaarten bewogen om van `old` naar deze toestand te komen. Leeg bij een ander spel of een andere ronde.
+    /// Which cards moved to get from `old` to this state. Empty for a different game or a different round.
     func moves(since old: TableCards) -> [CardMove] {
         guard old != self, old.game == game, old.round == round, old.counts.count == counts.count else { return [] }
         let before = Dictionary(old.visible.map { ($0.card.id, $0.place) }, uniquingKeysWith: { a, _ in a })
@@ -69,14 +69,14 @@ struct TableCards: Equatable {
         let oldTop = old.discard.last?.id
         let stockChanged = old.stock != stock || old.discard.map(\.id) != discard.map(\.id)
         let seats = counts.indices.dropFirst()
-        /// Kaarten die een tegenstander erbij kreeg zonder dat er een zichtbare kaart naar hem toe ging.
+        /// Cards that an opponent received without a visible card going to them.
         var drawn = zip(counts, old.counts).map { $0 - $1 }
         var moves: [CardMove] = []
 
         for (card, place) in visible {
             if var from = before[card.id] {
                 guard from != place else { continue }
-                // Onder de bovenste aflegkaart vandaan kan alleen via opnieuw schudden.
+                // A card can only leave from under the top discard through reshuffling.
                 if from == .discard, card.id != oldTop { from = .stock }
                 moves.append(CardMove(card: card, from: from, to: place))
             } else if place == .hand || place == .staged {
@@ -87,12 +87,12 @@ struct TableCards: Equatable {
                 drawn[seat] += 1
                 moves.append(CardMove(card: card, from: .seat(seat), to: place))
             } else {
-                // Online zijn je kaarten na uitkomen al uit je hand voordat de gastheer ze op tafel legt.
+                // Online, your cards have already left your hand after going down, before the host puts them on the table.
                 moves.append(CardMove(card: card, from: .hand, to: place))
             }
         }
 
-        // Zichtbare kaarten die verdwenen: een tegenstander nam ze op hand.
+        // Visible cards that disappeared: an opponent took them into their hand.
         let taker = old.current != 0 ? old.current : current
         if taker != 0, drawn.indices.contains(taker) {
             for (card, place) in old.visible where !after.contains(card.id) {
@@ -109,8 +109,8 @@ struct TableCards: Equatable {
             moves += Array(repeating: CardMove(card: nil, from: .stock, to: .seat(seat)), count: drawn[seat])
         }
 
-        // Eerst pakken, dan de tafel, dan afleggen. Alleen de bestemming telt, zodat de kaarten van een combinatie
-        // bij elkaar blijven, van links naar rechts.
+        // Drawing first, then the table, then discarding. Only the destination counts, so that the cards of a meld
+        // stay together, from left to right.
         func order(_ move: CardMove) -> Int {
             switch move.to {
             case .stock, .hand, .seat: return 0
@@ -123,8 +123,8 @@ struct TableCards: Equatable {
             .map(\.element)
     }
 
-    /// Het uitdelen van deze ronde, kaart voor kaart langs de spelers en als laatste de eerste aflegkaart.
-    /// Nil als er al gespeeld is: dan valt er niets meer uit te delen.
+    /// The deal of this round, card by card around the players, with the first discard last.
+    /// Nil if play has already begun: then there is nothing left to deal.
     var deal: [CardMove]? {
         guard let size = counts.first, size > 0, counts.allSatisfy({ $0 == size }), hand.count == size,
               melds.isEmpty, staged.isEmpty, discard.count == 1 else { return nil }
@@ -142,7 +142,7 @@ struct TableCards: Equatable {
 
 extension Game {
     var tableCards: TableCards {
-        /// De kaarten zoals ze liggen, van links naar rechts; `cards` staat in de volgorde waarin ze gekozen zijn.
+        /// The cards as they lie, from left to right; `cards` is in the order in which they were chosen.
         func inTableOrder(_ cards: [Card], _ info: MeldInfo?) -> [Card] {
             let laid = info?.layout.map(\.card) ?? []
             return laid.count == cards.count && Set(laid) == Set(cards) ? laid : cards

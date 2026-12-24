@@ -1,27 +1,27 @@
 import Foundation
 import Observation
 
-/// Waar een spel gespeeld wordt.
+/// Where a game is played.
 ///
-/// Nu zijn er alleen spellen tegen de computer, die helemaal op dit toestel lopen. Het overzicht
-/// werkt met `GameSummary` en niet direct met `Game`, zodat er later online spellen bij kunnen
-/// komen: die krijgen een eigen soort, en hun samenvatting komt dan van de server in plaats van
-/// uit een `Game` op dit toestel. Elk spel heeft een eigen id, dus er kunnen er zoveel tegelijk
-/// lopen als je wilt.
+/// For now there are only games against the computer, which run entirely on this device. The overview
+/// works with `GameSummary` and not directly with `Game`, so that online games can be added
+/// later: those get their own kind, and their summary then comes from the server instead of
+/// from a `Game` on this device. Every game has its own id, so as many can run at the same
+/// time as you like.
 enum GameKind: String, Codable {
-    /// Tegen computerspelers, op dit toestel.
+    /// Against computer players, on this device.
     case computer
-    /// Met andere mensen, via Game Center. Staat niet in `GameStore`.
+    /// With other people, through Game Center. Not stored in `GameStore`.
     case online
 }
 
-/// Hoe een spel er in het overzicht bij staat.
+/// The status of a game in the overview.
 enum GameStatus: Equatable {
-    /// Jij bent aan de beurt (of moet de uitslag van de ronde nog bekijken).
+    /// It is your turn (or you still have to view the result of the round).
     case yourTurn
-    /// Een andere speler is aan de beurt.
+    /// It is another player's turn.
     case waiting(player: String)
-    /// Het spel is uit; `won` als jij (eventueel samen met anderen) de minste strafpunten hebt.
+    /// The game is over; `won` if you have the fewest penalty points (possibly together with others).
     case finished(won: Bool)
 
     var isFinished: Bool {
@@ -30,7 +30,7 @@ enum GameStatus: Equatable {
     }
 }
 
-/// Eén regel in het overzicht van spellen.
+/// One row in the overview of games.
 struct GameSummary: Identifiable, Equatable {
     struct Score: Equatable, Identifiable {
         let id: Int
@@ -41,20 +41,20 @@ struct GameSummary: Identifiable, Equatable {
     let id: UUID
     let kind: GameKind
     let status: GameStatus
-    /// Namen van de tegenstanders.
+    /// Names of the opponents.
     let opponents: [String]
     let difficulty: Difficulty?
     let round: Int
-    /// Strafpunten per speler, jij eerst.
+    /// Penalty points per player, you first.
     let scores: [Score]
-    /// Namen van de winnaar(s) als het spel uit is.
+    /// Names of the winner(s) if the game is over.
     let champions: [String]
     let createdAt: Date
     let updatedAt: Date
 }
 
 extension Game {
-    /// De samenvatting van dit spel voor het overzicht.
+    /// The summary of this game for the overview.
     var summary: GameSummary { summary(.computer) }
 
     func summary(_ kind: GameKind) -> GameSummary {
@@ -79,19 +79,19 @@ extension Game {
     }
 }
 
-/// Alle spellen op dit toestel: de lopende en de afgelopen.
+/// All games on this device: the running and the finished ones.
 ///
-/// Elk spel wordt als los JSON-bestand bewaard (`<id>.json`) in de map `Games` van Application Support,
-/// zodat spellen na het afsluiten van de app gewoon verder kunnen.
+/// Every game is saved as a separate JSON file (`<id>.json`) in the `Games` folder of Application Support,
+/// so that games can simply continue after the app has been closed.
 @MainActor
 @Observable
 final class GameStore {
-    /// De spellen tegen de computer die op dit toestel lopen of liepen, op id.
+    /// The games against the computer that are or were running on this device, by id.
     private(set) var games: [UUID: Game] = [:]
 
-    /// Map waarin de spellen bewaard worden; `nil` = niets bewaren (voor tests en previews).
+    /// Folder in which the games are saved; `nil` = save nothing (for tests and previews).
     @ObservationIgnored private let folder: URL?
-    /// Denkpauzes van de computer, doorgegeven aan elk spel (0 in tests).
+    /// The computer's thinking pauses, passed on to every game (0 in tests).
     @ObservationIgnored var aiPauseScale: Double = 1
 
     init(folder: URL? = GameStore.defaultFolder, aiPauseScale: Double = 1) {
@@ -105,14 +105,14 @@ final class GameStore {
             .appendingPathComponent("Games", isDirectory: true)
     }
 
-    // MARK: Overzicht
+    // MARK: Overview
 
-    /// Alle spellen, het laatst gespeelde eerst.
+    /// All games, most recently played first.
     var summaries: [GameSummary] {
         games.values.map(\.summary).sorted { $0.updatedAt > $1.updatedAt }
     }
 
-    /// Spellen die nog bezig zijn: eerst die waarin jij aan de beurt bent.
+    /// Games still in progress: first the ones where it is your turn.
     var running: [GameSummary] {
         let all = summaries.filter { !$0.status.isFinished }
         return all.filter { $0.status == .yourTurn } + all.filter { $0.status != .yourTurn }
@@ -122,9 +122,9 @@ final class GameStore {
 
     func game(_ id: UUID) -> Game? { games[id] }
 
-    // MARK: Spellen beginnen en verwijderen
+    // MARK: Starting and deleting games
 
-    /// Begint een nieuw spel tegen de computer. De andere spellen lopen gewoon door.
+    /// Starts a new game against the computer. The other games simply continue.
     @discardableResult
     func newComputerGame(_ setup: GameSetup) -> Game {
         let game = Game()
@@ -142,12 +142,12 @@ final class GameStore {
         if let url = file(for: id) { try? FileManager.default.removeItem(at: url) }
     }
 
-    /// Bewaart alle spellen die op dit moment veilig te bewaren zijn (als de app naar de achtergrond gaat).
+    /// Saves all games that can safely be saved at this moment (when the app goes to the background).
     func saveAll() {
         for game in games.values { game.saveIfStable() }
     }
 
-    // MARK: Bewaren
+    // MARK: Saving
 
     private func attach(_ game: Game) {
         game.aiPauseScale = aiPauseScale

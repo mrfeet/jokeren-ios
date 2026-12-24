@@ -1,11 +1,11 @@
 #if DEBUG
 import Foundation
 
-/// Een demo-tafel in het geheugen, om de schermen zonder Game Center te bekijken. Alleen in Debug-builds.
-/// Start de app met `-onlineDemo lobby`, `table`, `away`, `computer` of `offline`.
+/// An in-memory demo table, to view the screens without Game Center. Only in Debug builds.
+/// Start the app with `-onlineDemo lobby`, `table`, `away`, `computer` or `offline`.
 @MainActor
 enum OnlineDemo {
-    /// Houdt de nagemaakte andere toestellen vast.
+    /// Keeps the simulated other devices alive.
     private static var others: [OnlineTable] = []
     private static var network: MemoryNetwork?
 
@@ -28,7 +28,7 @@ enum OnlineDemo {
             try? await Task.sleep(for: .seconds(2))
             switch mode {
             case "away": network.isolate("C")
-            case "computer": // na 10 s speelt de computer voor deze speler
+            case "computer": // after 10 s the computer plays for this player
                 network.isolate("C")
             case "offline": network.isolate("A")
             default: break

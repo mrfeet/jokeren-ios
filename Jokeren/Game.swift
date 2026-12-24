@@ -3,43 +3,43 @@ import Observation
 
 struct Player: Identifiable, Codable {
     let id: Int
-    /// Naam in de huidige taal ("Jij" / "You" voor speler 0), zodat een taalwissel direct zichtbaar is.
-    /// Online heeft een tegenstander zijn eigen naam.
+    /// Name in the current language ("Jij" / "You" for player 0), so that a language switch is visible immediately.
+    /// Online, an opponent has their own name.
     var name: String { displayName ?? L.playerNames[id] }
     var isHuman: Bool
-    /// Hoe sterk deze speler speelt als het een computerspeler is.
+    /// How strong this player plays if it is a computer player.
     var difficulty: Difficulty = .standard
     var hand: [Card] = []
     var opened = false
     var score = 0
-    /// Online: de naam van een andere speler (nil voor jezelf en offline).
+    /// Online: the name of another player (nil for yourself and offline).
     var displayName: String?
-    /// Online: of de speler verbonden is of dat de computer voor hem speelt (nil offline).
+    /// Online: whether the player is connected or the computer plays for them (nil offline).
     var onlineStatus: SeatStatus?
 }
 
 enum Phase: String, Codable { case draw, play, roundOver }
 
-/// Een joker die deze beurt van tafel is geruild tegen een echte kaart.
+/// A joker that was swapped from the table for a real card this turn.
 struct JokerSwap: Equatable, Codable {
     let meldID: Int
     let jokerID: Int
     let cardID: Int
 }
 
-/// Een joker die meerdere kaarten kan voorstellen: de speler kiest welke.
+/// A joker that can represent several cards: the player chooses which one.
 struct JokerChoice: Identifiable {
     enum Target: Equatable {
-        /// Een nieuwe combinatie uit de hand.
+        /// A new meld from the hand.
         case newMeld
-        /// Aanleggen bij de combinatie op tafel met dit id.
+        /// Laying off on the meld on the table with this id.
         case addTo(meldID: Int)
     }
     let id = UUID()
     let target: Target
-    /// De gekozen kaarten uit de hand.
+    /// The selected cards from the hand.
     let cardIDs: [Int]
-    /// De mogelijke combinaties, één per betekenis van de joker(s).
+    /// The possible melds, one for each meaning of the joker(s).
     let options: [MeldInfo]
 }
 
@@ -56,15 +56,15 @@ struct RoundResult: Identifiable, Codable {
     let rows: [Row]
     let gameOver: Bool
     let champions: [String]
-    /// De speler (jij) heeft als enige de minste strafpunten.
+    /// The player (you) is the only one with the fewest penalty points.
     let humanSoleChampion: Bool
-    /// Het spel is uit en jij hebt de minste strafpunten, eventueel samen met anderen.
+    /// The game is over and you have the fewest penalty points, possibly together with others.
     var humanWonGame: Bool {
         gameOver && rows.contains { $0.id == 0 && $0.total == rows.map(\.total).min() }
     }
-    /// Index van de winnaar van de ronde.
+    /// Index of the winner of the round.
     var winner: Int?
-    /// De ronde stopte omdat niemand nog kon uitgaan. Nil bij een andere afloop en in oudere spellen.
+    /// The round stopped because nobody could go out any more. Nil for any other ending and in older games.
     var stuck: Bool?
 }
 
@@ -73,31 +73,31 @@ struct RoundResult: Identifiable, Codable {
 final class Game {
     static var names: [String] { L.playerNames }
 
-    /// Vast kenmerk van dit spel in het overzicht (en in de bestandsnaam waaronder het bewaard wordt).
+    /// Fixed identifier of this game in the overview (and in the file name it is saved under).
     let id: UUID
-    /// Wanneer het spel begon.
+    /// When the game started.
     var createdAt = Date()
-    /// Wanneer er voor het laatst iets gebeurde (voor de volgorde in het overzicht).
+    /// When something last happened (for the order in the overview).
     var updatedAt = Date()
-    /// Het spel is uit: de eindstand is bereikt. Een afgelopen spel speel je niet verder.
+    /// The game is over: the final score has been reached. A finished game cannot be played further.
     var finished = false
 
     var players: [Player] = []
     var stock: [Card] = []
     var discard: [Card] = []
     var melds: [Meld] = []
-    /// Combinaties die je klaarlegt voordat je uitkomt.
+    /// Melds you stage before going down.
     var staged: [[Card]] = []
-    /// Hoe elke klaargelegde combinatie ligt (welke kaart elke joker voorstelt), in dezelfde volgorde als `staged`.
+    /// How each staged meld lies (which card each joker represents), in the same order as `staged`.
     var stagedInfo: [MeldInfo] = []
-    /// Een openstaande vraag welke kaart de joker voorstelt.
+    /// An open question about which card the joker represents.
     var jokerChoice: JokerChoice?
-    /// Je wilt afleggen terwijl er genoeg klaarligt om uit te komen: vraag of je niet eerst wilt uitkomen.
+    /// You want to discard while enough is staged to go down: ask whether you would rather go down first.
     var askOpenFirst = false
     var selected: Set<Int> = []
     var current = 0
     var phase: Phase = .draw
-    /// De kaart die je van de aflegstapel pakte en deze beurt moet gebruiken.
+    /// The card you took from the discard pile and must use this turn.
     var tookID: Int?
     var newID: Int?
     var message = ""
@@ -105,61 +105,61 @@ final class Game {
     var log: [String] = []
     var round = 0
     var minOpen = 30
-    /// 0 betekent: één ronde.
+    /// 0 means: a single round.
     var endScore = 100
-    /// Spelregel "Neem joker op hand": een geruilde joker mag je houden.
-    /// Staat de regel uit, dan moet de joker aan het eind van de beurt weer op tafel liggen.
+    /// Game rule "Take joker into hand": you may keep a swapped joker.
+    /// If the rule is off, the joker must be back on the table at the end of the turn.
     var jokerToHand = true
-    /// Spelregel "Zet joker alleen tegen gekozen kleur in": een joker in een set ruil je alleen tegen de kaart
-    /// die hij voorstelt. Staat de regel uit, dan mag het met elke kleur die nog in de set ontbreekt.
+    /// Game rule "Use joker only for chosen suit": you can swap a joker in a set only for the card
+    /// it represents. If the rule is off, any suit that is still missing from the set is allowed.
     var exactSetSwap = false
-    /// Spelregel "Losse aflegkaart vrij pakken": zolang er één kaart op de aflegstapel ligt en nog niemand deze ronde
-    /// van de stapel pakte, mag je die kaart pakken zonder hem te gebruiken.
+    /// Game rule "Take single discard freely": as long as there is one card on the discard pile and nobody has drawn
+    /// from the draw pile this round, you may take that card without using it.
     var freeSingleDiscard = false
-    /// Of er deze ronde al iemand een kaart van de (gedekte) stapel pakte.
+    /// Whether anyone has already drawn a card from the (face-down) draw pile this round.
     var stockDrawn = false
-    /// De jokers die deze beurt zijn geruild.
+    /// The jokers that were swapped this turn.
     var swaps: [JokerSwap] = []
     var roundResult: RoundResult?
     var started = false
-    /// Hetzelfde verloop als `log`, maar als gegevens (de gastheer stuurt dit naar de andere spelers).
+    /// The same history as `log`, but as data (the host sends this to the other players).
     @ObservationIgnored var events: [GameEvent] = []
-    /// Online: voert jouw zetten uit bij de gastheer. Offline nil.
+    /// Online: carries out your moves at the host. Nil offline.
     @ObservationIgnored weak var remote: GameRemote?
 
     @ObservationIgnored private var dealer = 0
     @ObservationIgnored private var meldCounter = 0
     @ObservationIgnored private var aiTask: Task<Void, Never>?
-    /// De code waarmee deze ronde na te spelen is; `nil` in een ronde uit een oudere versie van de app en online.
+    /// The code to replay this round with; `nil` in a round from an older version of the app and online.
     private(set) var roundCode: RoundCode?
-    /// Online staat dit uit. Uit een code volgen alle handen en alle latere rondes, en de seed is zo kort
-    /// (30 bits) dat een speler hem met alleen de eigen kaarten kan vinden door alles te proberen.
+    /// Online this is off. All hands and all later rounds follow from a code, and the seed is so short
+    /// (30 bits) that a player could find it from just their own cards by trying everything.
     @ObservationIgnored var usesRoundCode = true
-    /// De seed voor de volgende ronde. Tests zetten een vaste seed, zodat een spel herhaalbaar is.
+    /// The seed for the next round. Tests set a fixed seed, so that a game is repeatable.
     @ObservationIgnored var nextSeed = RoundCode.randomSeed()
-    /// Toeval bij het schudden. Begint elke ronde opnieuw vanuit `roundCode`.
+    /// Randomness for shuffling. Starts again from `roundCode` every round.
     @ObservationIgnored private var cardRng = SeededGenerator(seed: UInt64.random(in: .min ... .max))
-    /// Toeval in de keuzes van de makkelijke computer, los van het schudden.
+    /// Randomness in the choices of the easy computer, separate from shuffling.
     @ObservationIgnored private var computerRng = SeededGenerator(seed: UInt64.random(in: .min ... .max))
-    /// Vermenigvuldiger voor de denkpauzes van de computer. 0 = geen pauze (voor tests).
+    /// Multiplier for the computer's thinking pauses. 0 = no pause (for tests).
     @ObservationIgnored var aiPauseScale: Double = 1
-    /// Wordt aangeroepen als het spel in een rustige toestand is die bewaard kan worden:
-    /// aan het begin van elke beurt, na elke actie van jou en aan het eind van een ronde.
-    /// Midden in een beurt van de computer wordt nooit bewaard, zodat die beurt na het laden
-    /// gewoon opnieuw begint.
+    /// Called when the game is in a quiet state that can be saved:
+    /// at the start of every turn, after every action of yours and at the end of a round.
+    /// The game is never saved in the middle of a computer turn, so that after loading
+    /// that turn simply starts over.
     @ObservationIgnored var onSave: ((Game) -> Void)?
-    /// Wordt aangeroepen bij elke stap van een computerbeurt, zodat online spelers die ook zien.
+    /// Called at every step of a computer turn, so that online players see it too.
     @ObservationIgnored var onStep: (() -> Void)?
-    /// Staat de tafel op het scherm, dan wacht de computer hiermee tot de kaarten van de vorige zet liggen.
+    /// If the table is on screen, the computer uses this to wait until the cards of the previous move are in place.
     @ObservationIgnored var waitForAnimations: (@MainActor () async -> Void)?
-    /// Er is net gedeeld en de tafel heeft dat nog niet laten zien. Wordt niet bewaard: een hervat spel deelt niet opnieuw uit.
+    /// Cards were just dealt and the table has not shown it yet. Not saved: a resumed game does not deal again.
     @ObservationIgnored var freshDeal = false
 
     init(id: UUID = UUID()) {
         self.id = id
     }
 
-    // MARK: - Afgeleide waarden
+    // MARK: - Derived values
 
     var me: Player { players[0] }
     var isMyTurn: Bool { started && current == 0 && phase != .roundOver }
@@ -167,26 +167,26 @@ final class Game {
     var selectedCards: [Card] { players.isEmpty ? [] : players[0].hand.filter { selected.contains($0.id) } }
     var selectionInfo: MeldInfo? { selectedCards.count >= 3 ? analyze(selectedCards) : nil }
     var stagedTotal: Int { stagedInfo.reduce(0) { $0 + $1.value } }
-    /// Speler 0 heeft een geruilde joker in de hand die (zonder de regel "Neem joker op hand") nog op tafel moet.
+    /// Player 0 holds a swapped joker that (without the rule "Take joker into hand") must still go back to the table.
     var swappedJokerPending: Bool { !pendingSwaps(0).isEmpty }
-    /// De losse aflegkaart is vrij: wie hem pakt (of deze beurt pakte), hoeft hem niet te gebruiken.
-    /// Zolang niemand van de stapel pakt, komt er na elke gepakte aflegkaart precies één kaart terug. Het aantal
-    /// kaarten hoeft dus alleen bij het pakken te kloppen; tijdens die beurt is de aflegstapel leeg.
+    /// The single discard is free: whoever takes it (or took it this turn) does not have to use it.
+    /// As long as nobody draws from the draw pile, exactly one card comes back after each discard that is taken. So the
+    /// number of cards only has to be right when taking; during that turn the discard pile is empty.
     var discardIsFree: Bool { freeSingleDiscard && !stockDrawn && discard.count <= 1 }
-    /// Speler 0 moet de gepakte aflegkaart deze beurt nog gebruiken.
+    /// Player 0 must still use the taken discard this turn.
     var tookCardPending: Bool { tookCardPending(0) }
     private func tookCardPending(_ pi: Int) -> Bool { !discardIsFree && holdsTakenCard(pi) }
-    /// Speler 0 heeft de gepakte aflegkaart nog niet op tafel en kan hem terugleggen.
+    /// Player 0 has not put the taken discard on the table yet and can put it back.
     var canPutDiscardBack: Bool { holdsTakenCard(0) }
     private func holdsTakenCard(_ pi: Int) -> Bool {
         guard let t = tookID else { return false }
         return players[pi].hand.contains { $0.id == t } || (pi == 0 && staged.contains { $0.contains { $0.id == t } })
     }
 
-    // MARK: - Spelverloop
+    // MARK: - Game flow
 
-    /// `humans` zijn de stoelen die door mensen gespeeld worden: offline alleen jij (stoel 0).
-    /// Met een `code` begint het spel met de ronde van die code; het aantal spelers komt dan uit de code.
+    /// `humans` are the seats played by people: offline only you (seat 0).
+    /// With a `code` the game starts with the round of that code; the number of players then comes from the code.
     func newGame(opponents: Int, minOpen: Int, endScore: Int, difficulty: Difficulty = .standard,
                  jokerToHand: Bool = true, exactSetSwap: Bool = false, freeSingleDiscard: Bool = false,
                  humans: Set<Int> = [0],
@@ -200,7 +200,7 @@ final class Game {
         self.exactSetSwap = exactSetSwap
         self.freeSingleDiscard = freeSingleDiscard
         nextSeed = code?.seed ?? RoundCode.randomSeed()
-        // `newRound` schuift de deler één plaats op, en de speler na de deler begint.
+        // `newRound` moves the dealer one seat on, and the player after the dealer starts.
         let starter = code?.starter ?? Int.random(in: 0...opponents)
         dealer = (starter - 2 + 2 * players.count) % players.count
         round = 0
@@ -275,33 +275,33 @@ final class Game {
         }
     }
 
-    /// Bewaart het spel (via `onSave`) als het in een rustige toestand is.
+    /// Saves the game (through `onSave`) if it is in a quiet state.
     private func save() {
         updatedAt = Date()
         onSave?(self)
     }
 
-    /// Het spel staat stil tot jij iets doet: het is jouw beurt of de ronde is voorbij.
-    /// Alleen dan is de huidige toestand veilig te bewaren.
+    /// The game stands still until you do something: it is your turn or the round is over.
+    /// Only then is the current state safe to save.
     var isStable: Bool { !started || current == 0 || phase == .roundOver }
 
-    /// Bewaart het spel als dat veilig kan, bijvoorbeeld als de app naar de achtergrond gaat.
+    /// Saves the game if that is safe, for example when the app goes to the background.
     func saveIfStable() {
         guard isStable else { return }
         onSave?(self)
     }
 
-    /// Stopt een lopende beurt van de computer (als het spel uit het overzicht verdwijnt).
+    /// Stops a running computer turn (when the game disappears from the overview).
     func stop() {
         aiTask?.cancel()
         aiTask = nil
     }
 
-    /// Na het laden: is de computer aan de beurt, dan begint die zijn beurt (opnieuw).
+    /// After loading: if it is the computer's turn, it starts its turn (again).
     func resume() {
         guard started, !finished, phase != .roundOver, aiTask == nil,
               players.indices.contains(current) else { return }
-        // Een spel uit een oudere versie kan al vastzitten.
+        // A game from an older version may already be stuck.
         if phase == .draw, isStuck { endRoundStuck(); return }
         guard !players[current].isHuman else { return }
         let index = current
@@ -331,7 +331,7 @@ final class Game {
         if events.count > 80 { events.removeLast() }
     }
 
-    /// De melding aan het begin van een beurt.
+    /// The message at the start of a turn.
     private var drawMessage: String {
         if discardIsFree, !discard.isEmpty { return L.drawFreeDiscard }
         return players[current].opened ? L.drawEitherPile : L.drawToOpen(minOpen)
@@ -372,7 +372,7 @@ final class Game {
 
     private func swapJoker(_ pi: Int, meld mi: Int, _ slot: Slot, with card: Card) {
         melds[mi].cards = melds[mi].cards.map { $0.id == slot.card.id ? card : $0 }
-        // De echte kaart neemt precies de plek van de joker in; de andere jokers blijven wat ze waren.
+        // The real card takes exactly the joker's position; the other jokers stay what they were.
         let layout = melds[mi].info.layout.map { $0.card.id == slot.card.id ? Slot(card: card, rank: $0.rank, suit: $0.suit) : $0 }
         melds[mi].info = MeldInfo(type: melds[mi].info.type, layout: layout, value: melds[mi].info.value)
         players[pi].hand.removeAll { $0.id == card.id }
@@ -380,13 +380,13 @@ final class Game {
         swaps.append(JokerSwap(meldID: melds[mi].id, jokerID: slot.card.id, cardID: card.id))
     }
 
-    /// Geruilde jokers die nog in de hand van speler `pi` zitten terwijl ze terug op tafel moeten.
+    /// Swapped jokers that are still in the hand of player `pi` while they must go back to the table.
     private func pendingSwaps(_ pi: Int) -> [JokerSwap] {
         guard !jokerToHand, players.indices.contains(pi) else { return [] }
         return swaps.filter { swap in players[pi].hand.contains { $0.id == swap.jokerID } }
     }
 
-    /// Draait een ruil terug: de joker gaat weer in de combinatie, de echte kaart terug in de hand.
+    /// Undoes a swap: the joker goes back into the meld, the real card back into the hand.
     private func reverseSwap(_ pi: Int, _ swap: JokerSwap) {
         guard let mi = melds.firstIndex(where: { $0.id == swap.meldID }),
               let card = melds[mi].cards.first(where: { $0.id == swap.cardID }),
@@ -401,31 +401,31 @@ final class Game {
         swaps.removeAll { $0 == swap }
     }
 
-    /// Eindigt de ronde als de speler geen kaarten meer heeft.
+    /// Ends the round if the player has no cards left.
     private func checkOut(_ pi: Int) -> Bool {
         guard players[pi].hand.isEmpty, !(players[pi].isHuman && !staged.isEmpty) else { return false }
         endRound(winner: pi)
         return true
     }
 
-    /// Beide stapels zijn op: de ronde stopt zonder winnaar.
+    /// Both piles are empty: the round stops without a winner.
     private func endRoundNoCards() {
         addLog(GameEvent(.outOfCards))
         endRound(winner: nil)
     }
 
-    /// Niemand kan ooit nog uitgaan (te beoordelen tussen twee beurten).
+    /// Nobody can ever go out any more (to be judged between two turns).
     ///
-    /// Aan het eind van een beurt is een hand nooit groter dan aan het begin: pakken en afleggen heffen elkaar op
-    /// en een joker ruilen is één om één. Heeft iedereen nog één kaart, dan heeft een speler er in zijn beurt dus
-    /// hooguit twee. Een nieuwe combinatie vraagt er drie, dus uitgaan kan alleen nog door een kaart aan te leggen.
-    /// Dat houdt op als geen enkele kaart die nog in handen kan komen op tafel past. Twee kaarten tegelijk
-    /// aanleggen helpt niet: past een paar, dan past ook één van beide los.
+    /// At the end of a turn a hand is never larger than at the start: drawing and discarding cancel each other out
+    /// and swapping a joker is one for one. So if everyone has one card left, a player has at most two during
+    /// their turn. A new meld takes three, so the only way left to go out is by laying off a card.
+    /// That ends when no card that can still get into a hand fits on the table. Laying off two cards at once
+    /// does not help: if a pair fits, then one of the two also fits on its own.
     var isStuck: Bool {
         guard players.count > 1, players.allSatisfy({ $0.hand.count == 1 }) else { return false }
         var reachable = players.flatMap(\.hand) + stock + discard
-        // Een joker op tafel komt alleen vrij door hem te ruilen. Ruilen maakt nooit een andere ruil of een
-        // nieuwe plek om aan te leggen mogelijk, dus één keer kijken is genoeg.
+        // A joker on the table only becomes available by swapping it. Swapping never makes another swap or a
+        // new place to lay off possible, so looking once is enough.
         for meld in melds {
             for slot in meld.info.layout where slot.card.isJoker && reachable.contains(where: { canSwap(meld, slot, with: $0) }) {
                 reachable.append(slot.card)
@@ -434,7 +434,7 @@ final class Game {
         return !melds.contains { meld in reachable.contains { analyze(meld.cards + [$0]) != nil } }
     }
 
-    /// Niemand kan nog uitgaan: de ronde stopt zonder winnaar en ieders laatste kaart telt als strafpunten.
+    /// Nobody can go out any more: the round stops without a winner and everyone's last card counts as penalty points.
     private func endRoundStuck() {
         say("")
         addLog(GameEvent(.stuck))
@@ -469,9 +469,9 @@ final class Game {
         save()
     }
 
-    // MARK: - Zetten, voor elke stoel
+    // MARK: - Moves, for every seat
 
-    /// Een gecontroleerde zet: alles wat nodig is om hem uit te voeren.
+    /// A checked move: everything needed to carry it out.
     private enum Plan {
         case draw(fromDiscard: Bool)
         case undoTake(Card)
@@ -483,16 +483,16 @@ final class Game {
         case discard(Card)
     }
 
-    /// Voert een zet van stoel `pi` uit (de gastheer van een online spel). Een zet die niet mag, geeft een
-    /// `MoveError` en verandert niets.
+    /// Carries out a move of seat `pi` (the host of an online game). A move that is not allowed throws a
+    /// `MoveError` and changes nothing.
     func perform(_ move: GameMove, by pi: Int) throws {
         carryOut(try check(move, by: pi), by: pi)
-        // Na afleggen begint een nieuwe beurt, die zelf al bewaart; een ronde die uit is ook.
+        // After discarding a new turn begins, which already saves by itself; so does a round that has ended.
         if case .discard = move { return }
         if phase != .roundOver { save() }
     }
 
-    /// Controleert een zet van stoel `pi` volgens de spelregels, zonder iets te veranderen.
+    /// Checks a move of seat `pi` against the game rules, without changing anything.
     private func check(_ move: GameMove, by pi: Int) throws -> Plan {
         guard started, phase != .roundOver else { throw MoveError.roundOver }
         guard players.indices.contains(pi), pi == current else { throw MoveError.notYourTurn }
@@ -529,7 +529,7 @@ final class Game {
             return .undoTake(card)
         case .open(let plans):
             guard !players[pi].opened else { throw MoveError.alreadyOpened }
-            _ = try inHand(plans.flatMap(\.cards)) // elke kaart hooguit één keer
+            _ = try inHand(plans.flatMap(\.cards)) // every card at most once
             let new = try plans.map(newMeld)
             guard !new.isEmpty, new.reduce(0, { $0 + $1.info.value }) >= minOpen else { throw MoveError.needPointsToOpen }
             return .open(new)
@@ -558,7 +558,7 @@ final class Game {
         case .discard(let id):
             let card = try inHand([id])[0]
             if tookCardPending(pi) { throw MoveError.mustUseTakenCard }
-            // Een vrij gepakte aflegkaart leg je niet meteen weer af, tenzij je niets anders meer hebt.
+            // You do not immediately discard a freely taken discard, unless you have nothing else left.
             let held = players[pi].hand.count + (pi == 0 ? staged.reduce(0) { $0 + $1.count } : 0)
             if id == tookID, held > 1 { throw MoveError.mustDiscardOther }
             if !pendingSwaps(pi).isEmpty { throw MoveError.mustPlaceSwappedJoker }
@@ -609,9 +609,9 @@ final class Game {
         }
     }
 
-    // MARK: - Jouw acties
+    // MARK: - Your actions
 
-    /// Na een taalwissel: zet de melding onder je naam opnieuw, in de nieuwe taal.
+    /// After a language switch: sets the message under your name again, in the new language.
     func refreshMessage() {
         guard started, !players.isEmpty else { return }
         guard isMyTurn else { message = ""; warning = false; return }
@@ -627,7 +627,7 @@ final class Game {
         if selected.contains(card.id) { selected.remove(card.id) } else { selected.insert(card.id) }
     }
 
-    /// Speelt een zet van jou: hier, of online bij de gastheer. Mag de zet niet, dan staat onder je naam waarom.
+    /// Plays a move of yours: here, or online at the host. If the move is not allowed, the reason appears under your name.
     private func play(_ move: GameMove) -> Bool {
         do {
             let checked = try check(move, by: 0)
@@ -667,7 +667,7 @@ final class Game {
         layMeld(cards, as: first)
     }
 
-    /// Legt de kaarten als combinatie, met de jokers zoals in `info`.
+    /// Lays the cards as a meld, with the jokers as in `info`.
     private func layMeld(_ cards: [Card], as info: MeldInfo) {
         if players[0].opened {
             guard play(.meld(MeldPlan(cards, as: info))) else { return }
@@ -700,7 +700,7 @@ final class Game {
         stagedInfo = []
         say(L.openedMessage)
         guard play(.open(plans)) else { return }
-        // Online: haal de kaarten alvast uit je hand, tot de gastheer de nieuwe toestand stuurt.
+        // Online: take the cards out of your hand already, until the host sends the new state.
         if remote != nil { players[0].hand.removeAll { ids.contains($0.id) } }
         if phase != .roundOver { save() }
     }
@@ -712,8 +712,8 @@ final class Game {
         say(L.cardsTakenBack)
     }
 
-    /// Legt de gekozen kaart af. Ligt er genoeg klaar om uit te komen, dan volgt eerst een vraag (`askOpenFirst`);
-    /// met `withoutOpening` heb je die al beantwoord.
+    /// Discards the selected card. If enough is staged to go down, a question comes first (`askOpenFirst`);
+    /// with `withoutOpening` you have already answered it.
     func humanDiscard(withoutOpening: Bool = false) {
         guard canPlay else { return }
         let cards = selectedCards
@@ -742,7 +742,7 @@ final class Game {
         save()
     }
 
-    /// Zonder de regel "Neem joker op hand": leg de geruilde jokers terug en neem de echte kaarten weer op hand.
+    /// Without the rule "Take joker into hand": put the swapped jokers back and take the real cards into your hand again.
     func undoSwaps() {
         guard canPlay, swappedJokerPending, play(.undoSwaps) else { return }
         selected = []
@@ -750,21 +750,21 @@ final class Game {
         save()
     }
 
-    /// De gekozen handkaarten kunnen nu samen bij deze combinatie op tafel.
+    /// The selected hand cards can now join this meld on the table together.
     func selectionFits(_ meld: Meld) -> Bool {
         let cards = selectedCards
         guard canPlay, me.opened, !cards.isEmpty else { return false }
         return analyze(meld.cards + cards) != nil
     }
 
-    /// De jokers in deze combinatie die je nu tegen de gekozen handkaart kunt ruilen.
+    /// The jokers in this meld that you can now swap for the selected hand card.
     func swappableJokers(in meld: Meld) -> Set<Int> {
         let cards = selectedCards
         guard canPlay, me.opened, cards.count == 1 else { return [] }
         return Set(meld.info.layout.filter { canSwap(meld, $0, with: cards[0]) }.map(\.card.id))
     }
 
-    /// Tik op een combinatie op tafel: aanleggen, of een joker ruilen als je op de joker tikt.
+    /// Tap on a meld on the table: lay off, or swap a joker if you tap the joker.
     func tapMeld(_ meldID: Int, slot: Slot?) {
         guard canPlay, let mi = melds.firstIndex(where: { $0.id == meldID }) else { return }
         guard players[0].opened else {
@@ -788,9 +788,9 @@ final class Game {
             say(L.doesNotFit, warn: true)
             return
         }
-        // Jokers die al op tafel lagen, houden zo mogelijk hun betekenis. Kan dat niet (je legt de echte
-        // kaart aan die de joker voorstelde), dan schuift de joker op en tellen alle mogelijkheden mee.
-        // Blijft er meer dan één over, dan kies je welke kaart de joker voorstelt.
+        // Jokers that were already on the table keep their meaning if possible. If not (you lay off the real
+        // card that the joker represented), the joker moves over and all possibilities count.
+        // If more than one is left, you choose which card the joker represents.
         let kept = keptOptions(all, previous: melds[mi].info)
         let options = kept.isEmpty ? all : kept
         if options.count > 1 {
@@ -800,7 +800,7 @@ final class Game {
         layOff(cards, onMeld: mi, as: options[0])
     }
 
-    /// Legt kaarten aan bij combinatie `mi` (met de jokers zoals in `info`).
+    /// Lays off cards on meld `mi` (with the jokers as in `info`).
     private func layOff(_ cards: [Card], onMeld mi: Int, as info: MeldInfo) {
         guard play(.layOff(meld: melds[mi].id, MeldPlan(cards, as: info))) else { return }
         selected = []
@@ -809,7 +809,7 @@ final class Game {
         save()
     }
 
-    /// De speler heeft gekozen welke kaart de joker voorstelt: leg de combinatie of leg aan.
+    /// The player has chosen which card the joker represents: lay the meld or lay off.
     func resolveJokerChoice(_ choice: JokerChoice, with info: MeldInfo) {
         jokerChoice = nil
         guard canPlay else { return }
@@ -840,7 +840,7 @@ final class Game {
         }
     }
 
-    // MARK: - Computerspelers
+    // MARK: - Computer players
 
     private func pause(_ ms: Int) async -> Bool {
         onStep?()
@@ -853,16 +853,16 @@ final class Game {
         return !Task.isCancelled && phase != .roundOver
     }
 
-    /// Een volledige beurt van computerspeler `pi`. Intern zichtbaar voor de tests.
+    /// A complete turn of computer player `pi`. Internal so that the tests can see it.
     func aiTurn(_ pi: Int) async {
         guard await pause(700) else { return }
         let level = players[pi].difficulty
-        // Neemt de computer het online midden in een beurt over, dan gaat een ongebruikte aflegkaart eerst terug.
+        // If the computer takes over online in the middle of a turn, an unused taken discard goes back first.
         if phase == .play, tookCardPending(pi), let took = players[pi].hand.first(where: { $0.id == tookID }) {
             carryOut(.undoTake(took), by: pi)
         }
 
-        // 1. Trekken
+        // 1. Draw
         var mustUse = false
         var takeDiscard = false
         if phase == .draw, level != .easy, let top = discard.last, discardIsFree, freeCardHelps(pi, top) {
@@ -881,7 +881,7 @@ final class Game {
         }
         let card: Card
         if phase == .play, let last = players[pi].hand.first(where: { $0.id == tookID }) ?? players[pi].hand.last {
-            card = last // er was deze beurt al gepakt
+            card = last // a card was already drawn this turn
         } else {
             if takeDiscard, let top = discard.popLast() {
                 card = top
@@ -897,9 +897,9 @@ final class Game {
 
         guard await pause(700) else { return }
 
-        // 2. Uitkomen, combinaties leggen, aanleggen, jokers ruilen
+        // 2. Go down, lay melds, lay off, swap jokers
         if !players[pi].opened {
-            // De moeilijke computer zoekt de beste verdeling van zijn hand, zodat hij eerder uitkomt.
+            // The hard computer searches for the best division of its hand, so that it goes down sooner.
             let found = level == .hard ? bestMelds(in: players[pi].hand) : findMelds(in: players[pi].hand)
             let total = found.reduce(0) { $0 + $1.value }
             if total >= minOpen {
@@ -909,7 +909,7 @@ final class Game {
             }
         }
         if players[pi].opened {
-            // De makkelijke computer kijkt maar één keer rond en ruilt geen jokers.
+            // The easy computer only looks around once and does not swap jokers.
             for _ in 0..<(level == .easy ? 1 : 30) {
                 var changed = false
 
@@ -935,7 +935,7 @@ final class Game {
                 for c in players[pi].hand {
                     if level == .easy && laidOff >= 1 { break }
                     guard players[pi].hand.contains(c) else { continue }
-                    // Een joker bewaart de computer, behalve met nog twee kaarten: aanleggen, de andere afleggen en uit.
+                    // The computer keeps a joker, except with two cards left: lay it off, discard the other and go out.
                     if c.isJoker && players[pi].hand.count > 2 { continue }
                     if let mi = melds.firstIndex(where: { analyze($0.cards + [c]) != nil }) {
                         addTo(pi, meld: mi, [c])
@@ -948,8 +948,8 @@ final class Game {
                 if !changed || players[pi].hand.isEmpty { break }
             }
         }
-        // Zonder de regel "Neem joker op hand" moet een geruilde joker terug op tafel;
-        // past hij nergens, dan draait de computer de ruil terug.
+        // Without the rule "Take joker into hand" a swapped joker must go back to the table;
+        // if it fits nowhere, the computer undoes the swap.
         for swap in pendingSwaps(pi) {
             guard let joker = players[pi].hand.first(where: { $0.id == swap.jokerID }) else { continue }
             if let mi = melds.firstIndex(where: { analyze($0.cards + [joker]) != nil }) {
@@ -968,7 +968,7 @@ final class Game {
 
         guard await pause(600) else { return }
 
-        // 3. Afleggen
+        // 3. Discard
         let d = chooseDiscard(pi, avoid: card)
         players[pi].hand.removeAll { $0.id == d.id }
         discard.append(d)
@@ -977,8 +977,8 @@ final class Game {
         nextTurn()
     }
 
-    /// Of een vrije aflegkaart (die niet meteen gebruikt hoeft te worden) de hand van de computer beter maakt:
-    /// een joker, of een kaart waarmee er meer punten aan combinaties in de hand zitten.
+    /// Whether a free discard (one that does not have to be used immediately) improves the computer's hand:
+    /// a joker, or a card that adds to the points of the melds in the hand.
     private func freeCardHelps(_ pi: Int, _ card: Card) -> Bool {
         if card.isJoker { return true }
         func value(_ hand: [Card]) -> Int { findMelds(in: hand).reduce(0) { $0 + $1.value } }
@@ -1006,7 +1006,7 @@ final class Game {
             }
             let fitsTable = melds.contains(where: { analyze($0.cards + [c]) != nil })
             if players[pi].opened && fitsTable { use += 5 }
-            // De moeilijke computer gooit eerst de dure kaarten weg als een tegenstander bijna uit is.
+            // The hard computer throws away the expensive cards first when an opponent is almost out.
             let penaltyWeight = level == .hard && almostOut ? 4.0 : 1.0
             let score = use * 10 - Double(c.penalty) * penaltyWeight
             if score < bestScore { bestScore = score; best = c }
@@ -1015,13 +1015,13 @@ final class Game {
     }
 }
 
-// MARK: - Bewaren en laden
+// MARK: - Saving and loading
 
 extension Game {
-    /// Alles wat nodig is om een spel te bewaren en later verder te spelen.
-    /// Een openstaande jokerkeuze en je selectie horen er niet bij: die kies je na het laden opnieuw.
+    /// Everything needed to save a game and continue it later.
+    /// An open joker choice and your selection are not included: you make those again after loading.
     struct Snapshot: Codable {
-        /// Versie van het formaat, voor als er later velden bijkomen.
+        /// Version of the format, in case fields are added later.
         var version = 1
         var id: UUID
         var createdAt: Date
@@ -1050,7 +1050,7 @@ extension Game {
         var started: Bool
         var dealer: Int
         var meldCounter: Int
-        // Deze ontbreken in spellen uit een oudere versie.
+        // These are missing in games from an older version.
         var roundCode: RoundCode?
         var cardRng: SeededGenerator?
         var computerRng: SeededGenerator?
@@ -1069,7 +1069,7 @@ extension Game {
                  freeSingleDiscard: freeSingleDiscard, stockDrawn: stockDrawn)
     }
 
-    /// Een spel zoals het bewaard was. Roep daarna `resume()` aan om de computer verder te laten spelen.
+    /// A game as it was saved. Call `resume()` afterwards to let the computer continue.
     convenience init(snapshot s: Snapshot) {
         self.init(id: s.id)
         createdAt = s.createdAt

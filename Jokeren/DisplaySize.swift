@@ -1,21 +1,21 @@
 import SwiftUI
 
-/// Hoe groot kaarten en teksten in beeld staan. Te kiezen bij Nieuw spel → Weergave.
+/// How large cards and text appear on screen. Can be chosen under New game → Display.
 enum DisplaySize: Int, CaseIterable, Identifiable {
     case normal, large, extraLarge
 
-    /// Sleutel in UserDefaults.
+    /// Key in UserDefaults.
     static let settingKey = "displaySize"
     static let standard = DisplaySize.normal
 
     var id: Int { rawValue }
 
-    /// De gekozen grootte; een onbekende waarde wordt de standaard.
+    /// The chosen size; an unknown value becomes the default.
     static func from(_ raw: Int) -> DisplaySize {
         DisplaySize(rawValue: raw) ?? standard
     }
 
-    /// Factor waarmee de kaartbreedte wordt vergroot.
+    /// Factor by which the card width is enlarged.
     var cardScale: CGFloat {
         switch self {
         case .normal: return 1
@@ -24,7 +24,7 @@ enum DisplaySize: Int, CaseIterable, Identifiable {
         }
     }
 
-    /// Minimale tekstgrootte. Staat de tekstgrootte van het toestel al groter, dan blijft die gelden.
+    /// Minimum text size. If the device's text size is already larger, that one still applies.
     var typeSize: DynamicTypeSize {
         switch self {
         case .normal: return .large
@@ -33,7 +33,7 @@ enum DisplaySize: Int, CaseIterable, Identifiable {
         }
     }
 
-    /// De tekstgrootte die de app gebruikt: de grootste van deze instelling en die van het toestel.
+    /// The text size the app uses: the larger of this setting and the device's own.
     func typeSize(system: DynamicTypeSize) -> DynamicTypeSize {
         max(system, typeSize)
     }

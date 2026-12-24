@@ -1,11 +1,11 @@
 import SwiftUI
 
-/// Een blok in de uitleg van de spelregels (`Strings.rules`).
+/// A block in the explanation of the game rules (`Strings.rules`).
 enum RuleTopic: Hashable {
     case cards, turn, combinations, jokers, goingDown, adding, scoring
 }
 
-/// De spelregels als los scherm, geopend vanaf de speeltafel.
+/// The game rules as a separate screen, opened from the game table.
 struct RulesView: View {
     let minOpen: Int
     var jokerToHand = true
@@ -22,7 +22,7 @@ struct RulesView: View {
     }
 }
 
-/// De spelregels met kaartvoorbeelden, voor de gegeven spelopties.
+/// The game rules with card examples, for the given game options.
 struct RulesList: View {
     let minOpen: Int
     var jokerToHand = true
@@ -43,7 +43,7 @@ struct RulesList: View {
     }
 }
 
-/// De kaarten in de voorbeelden.
+/// The cards in the examples.
 enum RuleExample {
     static let set = cards([(8, .spades), (8, .hearts), (8, .diamonds)])
     static let run = cards([(5, .hearts), (6, .hearts), (7, .hearts)])
@@ -54,7 +54,7 @@ enum RuleExample {
     static let swapForJoker = cards([(10, .clubs)])
     static let penalties = cards([nil, (1, .hearts), (13, .spades), (7, .diamonds)])
 
-    /// Van weinig naar veel punten: 33, 42 en 52.
+    /// From few to many points: 33, 42 and 52.
     private static let openings = [
         [set, cards([(2, .clubs), (3, .clubs), (4, .clubs)])],
         [cards([(10, .spades), (10, .hearts), (10, .diamonds)]), cards([(3, .clubs), (4, .clubs), (5, .clubs)])],
@@ -62,7 +62,7 @@ enum RuleExample {
          cards([(3, .hearts), (4, .hearts), (5, .hearts)])],
     ]
 
-    /// Combinaties die samen net genoeg zijn om uit te komen; nil als geen voorbeeld genoeg punten heeft.
+    /// Melds that together are just enough to go down; nil if no example has enough points.
     static func opening(minOpen: Int) -> [MeldInfo]? {
         openings.map { $0.compactMap { analyze($0) } }
             .first { $0.reduce(0) { $0 + $1.value } >= minOpen }
@@ -118,7 +118,7 @@ private struct RuleExamples: View {
         }
     }
 
-    /// Een voorbeeld met een regel uitleg eronder. `valid` zet er een vinkje of kruisje bij.
+    /// An example with a line of explanation below it. `valid` adds a checkmark or a cross.
     private func example(_ caption: String, valid: Bool? = nil, @ViewBuilder content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             content()
@@ -136,7 +136,7 @@ private struct RuleExamples: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// Een kaart uit de hand met een pijl naar de combinatie op tafel.
+    /// A card from the hand with an arrow to the meld on the table.
     private func move(_ hand: [Card], to meld: [Card]) -> some View {
         HStack(spacing: 8) {
             row(hand)

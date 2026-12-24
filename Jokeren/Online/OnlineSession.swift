@@ -2,8 +2,8 @@ import Foundation
 import GameKit
 import Observation
 
-/// Een tafel waar je nog naar terug kunt, ook nadat de app is afgesloten. Je plaats hoort bij je
-/// Game Center-speler; alleen het kenmerk van de tafel hoeft bewaard te worden.
+/// A table you can still return to, even after the app has been closed. Your seat belongs to your
+/// Game Center player; only the identifier of the table has to be saved.
 struct SavedTable: Codable, Equatable {
     var table: String
     var date = Date()
@@ -24,15 +24,15 @@ struct SavedTable: Codable, Equatable {
     static func clear(_ defaults: UserDefaults = .standard) { defaults.removeObject(forKey: key) }
 }
 
-/// Online spelen in deze app: Game Center en de tafel waar je aan zit (hooguit één tegelijk).
-/// Online spellen staan los van `GameStore` en worden niet als computerspel bewaard.
+/// Online play in this app: Game Center and the table you are sitting at (at most one at a time).
+/// Online games are separate from `GameStore` and are not saved as computer games.
 @MainActor
 @Observable
 final class OnlineSession {
     let gameCenter = GameCenter()
     private(set) var table: OnlineTable?
     private(set) var saved = SavedTable.load()
-    /// Het scherm Online spelen is open.
+    /// The Play online screen is open.
     var isShowingSetup = false
 
     init() {
@@ -56,7 +56,7 @@ final class OnlineSession {
         use(transport, for: new)
     }
 
-    /// Hoort deze verbinding bij de tafel die nog open staat, of is het een nieuw spel?
+    /// Does this connection belong to the table that is still open, or is it a new game?
     private func returns(to table: OnlineTable, _ origin: GameCenter.Origin) -> Bool {
         guard table.epoch > 0, table.status == .offline || table.status == .hostLost else { return false }
         switch origin {
@@ -78,7 +78,7 @@ final class OnlineSession {
 
     func show(_ table: OnlineTable) { self.table = table }
 
-    /// "Terug naar tafel": met de tafel die nog open staat, of met de bewaarde na een herstart.
+    /// "Back to the table": with the table that is still open, or with the saved one after a restart.
     func rejoin() {
         guard let id = table?.table ?? saved?.table else { return }
         gameCenter.rejoin(table: id)

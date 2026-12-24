@@ -1,16 +1,16 @@
 import SwiftUI
 
-/// De achterkanten waaruit de speler kan kiezen bij Nieuw spel.
+/// The card backs the player can choose from on New game.
 enum CardBackStyle: String, CaseIterable, Identifiable {
     case classic, diamonds, jokerStar, candyStripe, dots, artDeco, waves, starryNight
 
     var id: String { rawValue }
 
-    /// Sleutel in UserDefaults.
+    /// Key in UserDefaults.
     static let settingKey = "cardBack"
     static let standard: CardBackStyle = .classic
 
-    /// De gekozen stijl; een onbekende of lege waarde wordt de standaard.
+    /// The chosen style; an unknown or empty value becomes the default.
     static func from(_ raw: String?) -> CardBackStyle {
         raw.flatMap(CardBackStyle.init(rawValue:)) ?? standard
     }
@@ -39,7 +39,7 @@ extension Color {
 
 struct CardBack: View {
     var width: CGFloat = 52
-    /// Een vaste stijl (voor de keuzelijst); zonder stijl de gekozen achterkant.
+    /// A fixed style (for the picker); without a style, the chosen card back.
     var style: CardBackStyle?
 
     @AppStorage(CardBackStyle.settingKey) private var chosen = CardBackStyle.standard.rawValue
@@ -56,7 +56,7 @@ struct CardBack: View {
     }
 }
 
-/// Tekent het patroon in een raster van 100 × 142, geschaald naar de kaart.
+/// Draws the pattern in a grid of 100 × 142, scaled to the card.
 private struct CardBackPattern: View {
     let style: CardBackStyle
 
@@ -68,7 +68,7 @@ private struct CardBackPattern: View {
         Canvas { context, size in
             let scale = size.width / 100
             context.scaleBy(x: scale, y: size.height / 142)
-            // Lijnen nooit dunner dan een halve punt op het scherm.
+            // Lines are never thinner than half a point on screen.
             draw(in: &context, minLine: 0.5 / scale)
         }
     }
@@ -207,18 +207,18 @@ private struct CardBackPattern: View {
     }
 }
 
-/// Vaste reeks "willekeurige" getallen, zodat de sterrenhemel altijd hetzelfde is.
+/// Fixed sequence of "random" numbers, so that the starry sky is always the same.
 private struct SeededRandom {
     private var state: UInt64
     init(seed: UInt64) { state = seed }
-    /// Een getal van 0 tot 1.
+    /// A number from 0 to 1.
     mutating func next() -> CGFloat {
         state = state &* 6364136223846793005 &+ 1442695040888963407
         return CGFloat(state >> 11) / CGFloat(1 << 53)
     }
 }
 
-/// De keuze van de achterkant bij Nieuw spel.
+/// The card back choice on New game.
 struct CardBackPicker: View {
     @Binding var selection: String
     private let width: CGFloat = 44

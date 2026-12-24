@@ -1,18 +1,18 @@
 import Foundation
 
-/// De taal van de app. Te kiezen in de Instellingen-app (Instellingen → Potje Jokeren → Taal):
-/// Automatisch (Nederlands als het toestel op Nederlands staat, anders Engels), Nederlands of English.
+/// The language of the app. Can be chosen in the Settings app (Settings → Potje Jokeren → Language):
+/// Automatic (Dutch if the device is set to Dutch, otherwise English), Nederlands or English.
 enum Language: Hashable {
     case dutch, english
 
-    /// Sleutel in UserDefaults; dezelfde als `Key` in Settings.bundle/Root.plist.
+    /// Key in UserDefaults; the same as `Key` in Settings.bundle/Root.plist.
     static let settingKey = "language"
 
-    /// De taal die de app gebruikt.
+    /// The language the app uses.
     nonisolated(unsafe) static var current: Language = fromSettings(.standard)
 
-    /// Leest de instelling opnieuw, bijvoorbeeld als de app terugkomt uit de Instellingen-app.
-    /// Geeft `true` als de taal veranderd is.
+    /// Reads the setting again, for example when the app returns from the Settings app.
+    /// Returns `true` if the language has changed.
     @discardableResult
     static func reload(_ defaults: UserDefaults = .standard) -> Bool {
         let new = fromSettings(defaults)
@@ -21,7 +21,7 @@ enum Language: Hashable {
         return true
     }
 
-    /// De taal volgens de instelling: "nl", "en", of "auto" (of nog niet ingesteld) voor de toesteltaal.
+    /// The language according to the setting: "nl", "en", or "auto" (or not set yet) for the device language.
     static func fromSettings(_ defaults: UserDefaults,
                              preferredLanguages: [String] = Locale.preferredLanguages) -> Language {
         switch defaults.string(forKey: settingKey) {
@@ -31,29 +31,29 @@ enum Language: Hashable {
         }
     }
 
-    /// Voor datums en tijden in de taal van de app.
+    /// For dates and times in the language of the app.
     var locale: Locale { Locale(identifier: self == .dutch ? "nl_NL" : "en_US") }
 
-    /// Nederlands als de eerste voorkeurstaal Nederlands is (`nl`, `nl-NL`, `nl-BE`, ...), anders Engels.
+    /// Dutch if the first preferred language is Dutch (`nl`, `nl-NL`, `nl-BE`, ...), otherwise English.
     static func fromPreferredLanguages(_ languages: [String]) -> Language {
         guard let first = languages.first?.lowercased() else { return .english }
         return first == "nl" || first.hasPrefix("nl-") || first.hasPrefix("nl_") ? .dutch : .english
     }
 }
 
-/// Alle teksten van de app in de huidige taal.
+/// All texts of the app in the current language.
 var L: Strings { Strings(language: Language.current) }
 
-/// Alle teksten van de app, in het Nederlands en het Engels.
+/// All texts of the app, in Dutch and English.
 struct Strings {
     let language: Language
 
     private var nl: Bool { language == .dutch }
     private func t(_ dutch: String, _ english: String) -> String { nl ? dutch : english }
 
-    // MARK: Kaarten
+    // MARK: Cards
 
-    /// Kaartnamen: A, B(oer), V(rouw), H(eer) in het Nederlands; A, J, Q, K in het Engels.
+    /// Card names: A, B(oer), V(rouw), H(eer) in Dutch; A, J, Q, K in English.
     func rank(_ rank: Int) -> String {
         switch rank {
         case 1, 14: return "A"
@@ -75,12 +75,12 @@ struct Strings {
         }
     }
 
-    // MARK: Spelers
+    // MARK: Players
 
     var playerNames: [String] { [t("Jij", "You"), "Anna", "Bram", "Cor"] }
     var you: String { playerNames[0] }
 
-    // MARK: Spelverloop (melding onder je naam)
+    // MARK: Game flow (message under your name)
 
     var drawEitherPile: String { t("Pak een kaart van de stapel of de aflegstapel.",
                                    "Draw a card from the stock or the discard pile.") }
@@ -88,7 +88,7 @@ struct Strings {
         t("Pak een kaart. Om uit te komen heb je \(minOpen) punten nodig.",
           "Draw a card. You need \(minOpen) points to go down.")
     }
-    /// Kort: op een telefoon met grote kaarten passen er maar twee regels boven je hand.
+    /// Short: on a phone with large cards only two lines fit above your hand.
     var drawFreeDiscard: String { t("Pak een kaart. De losse aflegkaart mag je houden.",
                                     "Draw a card. You may keep the single discard.") }
     var useTakenCard: String { t("Gebruik deze kaart deze beurt in een combinatie.",
@@ -153,7 +153,7 @@ struct Strings {
     }
     var addedToTable: String { t("Aangelegd.", "Added.") }
 
-    // MARK: Verloop (log)
+    // MARK: History (log)
 
     func roundStarts(_ round: Int, _ starter: String) -> String {
         t("Ronde \(round) begint. \(starter) begint.", "Round \(round) starts. \(starter) goes first.")
@@ -207,7 +207,7 @@ struct Strings {
         return "\(name) lays down \(count) combination\(count > 1 ? "s" : "")."
     }
 
-    // MARK: Speltafel
+    // MARK: Game table
 
     var appTitle: String { "Potje Jokeren" }
     func roundLabel(_ round: Int) -> String { t("ronde \(round)", "round \(round)") }
@@ -231,13 +231,13 @@ struct Strings {
     func stagedTotal(_ total: Int, _ minOpen: Int) -> String { t("Totaal \(total) / \(minOpen)", "Total \(total) / \(minOpen)") }
     func meldTitle(_ owner: String, _ type: MeldType) -> String { "\(owner) · \(meldType(type))" }
 
-    // MARK: Jokerkeuze
+    // MARK: Joker choice
 
     var chooseJokerTitle: String { t("Welke kaart is de joker?", "Which card is the joker?") }
     func chooseJokersTitle(_ count: Int) -> String {
         count == 1 ? chooseJokerTitle : t("Welke kaarten zijn de jokers?", "Which cards are the jokers?")
     }
-    /// Een keuze in de dialoog, bijvoorbeeld "Joker als A♥ · 33 p." of "Jokers als 4♠ en 5♠ · 26 p.".
+    /// A choice in the dialog, for example "Joker as A♥ · 33 p." or "Jokers as 4♠ and 5♠ · 26 p.".
     func jokerOption(_ cards: [String], value: Int) -> String {
         let list = cards.count <= 1 ? (cards.first ?? "")
             : cards.dropLast().joined(separator: ", ") + t(" en ", " and ") + cards.last!
@@ -247,7 +247,7 @@ struct Strings {
     var cancel: String { t("Annuleer", "Cancel") }
     func pointsShort(_ value: Int) -> String { t("\(value) p.", "\(value) pts") }
 
-    // MARK: Knoppen
+    // MARK: Buttons
 
     var layMeld: String { t("Leg combinatie", "Lay down") }
     var goDown: String { t("Uitkomen", "Go down") }
@@ -262,7 +262,7 @@ struct Strings {
     var languageSetting: String { t("Taal", "Language") }
     var changeLanguageInSettings: String { t("Taal wijzigen in Instellingen", "Change language in Settings") }
 
-    // MARK: Overzicht van spellen
+    // MARK: Overview of games
 
     var gamesTitle: String { t("Spellen", "Games") }
     var runningGames: String { t("Lopende spellen", "Games in progress") }
@@ -291,7 +291,7 @@ struct Strings {
         t("Dit spel is afgelopen en kan niet verder gespeeld worden.", "This game is over and can't be continued.")
     }
 
-    // MARK: Nieuw spel
+    // MARK: New game
 
     var setupIntro: String {
         t("Speel Jokeren tegen de computer. Leg sets en rijen, gebruik de jokers slim en probeer als eerste al je kaarten kwijt te raken.",
@@ -330,7 +330,7 @@ struct Strings {
     var appliesNextGame: String {
         t("Deze opties gelden vanaf het volgende spel.", "These options apply from the next game.")
     }
-    /// Korte samenvatting onder de knop Regels bij Nieuw spel.
+    /// Short summary under the Rules set button on New game.
     func optionsSummary(_ setup: GameSetup) -> String {
         let end = setup.endScore == 0 ? oneRound : penaltyLimit(setup.endScore)
         let joker = setup.jokerToHand ? t("joker op hand", "joker into hand") : t("joker terug op tafel", "joker back on table")
@@ -395,7 +395,7 @@ struct Strings {
     }
 
     #if DEBUG
-    // MARK: Rondecode (alleen in debug-builds)
+    // MARK: Round code (only in debug builds)
 
     func roundCode(_ code: String) -> String { "Code \(code)" }
     var copyCode: String { t("Kopieer de code", "Copy the code") }
@@ -417,7 +417,7 @@ struct Strings {
     }
     #endif
 
-    // MARK: Uitslag
+    // MARK: Result
 
     var gameOver: String { t("Spel voorbij", "Game over") }
     var roundOver: String { t("Ronde voorbij", "Round over") }
@@ -438,7 +438,7 @@ struct Strings {
         return t("\(names.first ?? "") wint het spel!", "\(names.first ?? "") wins the game!")
     }
 
-    // MARK: Online spelen
+    // MARK: Online play
 
     var playOnline: String { t("Online spelen", "Play online") }
     var playOnlineFooter: String {
@@ -512,7 +512,7 @@ struct Strings {
     func turnOf(_ name: String) -> String { t("\(name) is aan de beurt.", "It's \(name)'s turn.") }
     var waitingForOthers: String { t("Wachten op de andere spelers…", "Waiting for the other players…") }
 
-    // Verloop van een online spel
+    // History of an online game
     func lostConnection(_ name: String, human: Bool) -> String {
         if nl { return "\(name) \(human ? "hebt" : "heeft") geen verbinding meer." }
         return human ? "You lost the connection." : "\(name) lost the connection."
@@ -532,7 +532,7 @@ struct Strings {
         t("\(name) legt de aflegkaart terug.", "\(name) puts the discard back.")
     }
 
-    /// Waarom een zet niet mag.
+    /// Why a move is not allowed.
     func moveError(_ error: MoveError, minOpen: Int) -> String {
         switch error {
         case .invalidMeld: return invalidMeld
@@ -556,9 +556,9 @@ struct Strings {
         }
     }
 
-    // MARK: Spelregels
+    // MARK: Game rules
 
-    /// De link bij Nieuw spel. Niet "Spelregels", want de knop Regels (de opties) staat op hetzelfde scherm.
+    /// The link on New game. Not "Spelregels", because the Regels button (the options) is on the same screen.
     var howToPlay: String { t("Hoe werkt het spel?", "How to play") }
     var exampleSet: String { t("Set", "Set") }
     var exampleRun: String { t("Rij", "Run") }

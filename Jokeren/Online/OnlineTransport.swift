@@ -1,25 +1,25 @@
 import Foundation
 
-/// Een speler zoals het transport hem kent.
+/// A player as the transport knows them.
 struct OnlinePeer: Equatable, Identifiable {
-    /// Vast kenmerk (Game Center: `gamePlayerID`), op elk toestel hetzelfde.
+    /// Fixed identifier (Game Center: `gamePlayerID`), the same on every device.
     let id: String
     let name: String
 }
 
-/// Verstuurt berichten naar de andere spelers en houdt bij wie er verbonden is.
-/// GameKit is één uitvoering; de tests gebruiken er een in het geheugen, en later kan er een WebSocket bij.
+/// Sends messages to the other players and keeps track of who is connected.
+/// GameKit is one implementation; the tests use an in-memory one, and a WebSocket can be added later.
 @MainActor
 protocol OnlineTransport: AnyObject {
     var local: OnlinePeer { get }
-    /// De spelers met wie dit toestel nu verbonden is.
+    /// The players this device is currently connected to.
     var peers: [OnlinePeer] { get }
-    /// Iedereen die verwacht werd, is er.
+    /// Everyone who was expected is present.
     var isComplete: Bool { get }
     var onEvent: ((TransportEvent) -> Void)? { get set }
 
     func send(_ data: Data, to playerIDs: [String])
-    /// De gastheer mist deze spelers: probeer ze terug te halen. Leeg = niemand mist; nil = geen gastheer (meer).
+    /// The host is missing these players: try to bring them back. Empty = nobody is missing; nil = not the host (any more).
     func bringBack(_ playerIDs: [String]?)
     func close()
 }
@@ -27,17 +27,17 @@ protocol OnlineTransport: AnyObject {
 enum TransportEvent {
     case connected(OnlinePeer)
     case disconnected(String)
-    /// Een bericht. De afzender komt van het transport, nooit uit het bericht zelf.
+    /// A message. The sender comes from the transport, never from the message itself.
     case message(Data, from: String)
-    /// Er wordt op niemand meer gewacht.
+    /// Nobody is being waited for any more.
     case complete
     case failed(String)
 }
 
-/// Klok voor wachttijden, zodat tests de tijd kunnen sturen.
+/// Clock for waiting times, so that tests can control time.
 @MainActor
 protocol OnlineClock: AnyObject {
-    /// Voert `action` na `seconds` uit. Roep het resultaat aan om dat af te zeggen.
+    /// Runs `action` after `seconds`. Call the result to cancel it.
     func after(_ seconds: Double, _ action: @escaping @MainActor () -> Void) -> () -> Void
 }
 
@@ -52,12 +52,12 @@ final class RealClock: OnlineClock {
     }
 }
 
-/// Wachttijden van een online spel, in seconden.
+/// Waiting times of an online game, in seconds.
 enum OnlineTiming {
-    /// Zo lang heeft een weggevallen speler voordat de computer het overneemt.
+    /// How long a dropped player has before the computer takes over.
     static let grace = 10.0
-    /// Zo lang wacht de reserve voordat hij de gastheer vervangt.
+    /// How long the reserve waits before it replaces the host.
     static let hostGrace = 5.0
-    /// Zo vaak herhalen we een kennismaking of overname waarop nog geen antwoord kwam.
+    /// How often we repeat a hello or takeover that has not been answered yet.
     static let retry = 2.0
 }

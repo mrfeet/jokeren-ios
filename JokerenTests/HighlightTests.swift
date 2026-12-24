@@ -1,7 +1,7 @@
 import Testing
 @testable import Jokeren
 
-/// Welke combinaties op tafel oplichten bij de gekozen handkaarten.
+/// Which melds on the table light up for the selected hand cards.
 @MainActor
 @Suite(.serialized)
 struct HighlightTests {

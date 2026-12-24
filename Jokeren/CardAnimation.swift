@@ -1,28 +1,28 @@
 import Foundation
 
-/// Hoe snel kaarten zichtbaar van en naar de stapels, de handen en de tafel gaan. Geldt voor de hele app.
-/// Te kiezen bij Instellingen in de app en in de Instellingen-app (Settings.bundle gebruikt dezelfde sleutel en waarden).
+/// How fast cards visibly move to and from the piles, the hands and the table. Applies to the whole app.
+/// Can be chosen under Settings in the app and in the Settings app (Settings.bundle uses the same key and values).
 enum CardAnimation: String, CaseIterable, Identifiable {
     case none, slow, fast
 
-    /// Sleutel in UserDefaults.
+    /// Key in UserDefaults.
     static let settingKey = "cardAnimation"
-    /// Langzaam, zodat iedereen goed kan volgen welke kaart erbij komt.
+    /// Slow, so that everyone can easily follow which card is added.
     static let standard = CardAnimation.slow
 
     var id: String { rawValue }
 
-    /// De gekozen snelheid; een onbekende waarde wordt de standaard.
+    /// The chosen speed; an unknown value becomes the default.
     static func from(_ raw: String?) -> CardAnimation {
         raw.flatMap(CardAnimation.init) ?? standard
     }
 
-    /// Wat er echt gebeurt: met Verminder beweging van iOS vliegen er geen kaarten.
+    /// What really happens: with iOS Reduce Motion on, no cards fly.
     func effective(reduceMotion: Bool) -> CardAnimation { reduceMotion ? .none : self }
 
-    // MARK: Tijden (in seconden). Alle tijden van de animaties staan hier.
+    // MARK: Timing (in seconds). All animation timings are here.
 
-    /// Hoe lang één kaart onderweg is.
+    /// How long a single card is on its way.
     var duration: Double {
         switch self {
         case .none: return 0
@@ -31,7 +31,7 @@ enum CardAnimation: String, CaseIterable, Identifiable {
         }
     }
 
-    /// Hoe lang het uitdelen van een hele ronde hooguit duurt.
+    /// The maximum duration of dealing a whole round.
     var dealLimit: Double {
         switch self {
         case .none: return 0
@@ -40,7 +40,7 @@ enum CardAnimation: String, CaseIterable, Identifiable {
         }
     }
 
-    /// Rust na een beweging, voordat de computer verdergaat.
+    /// Pause after a movement, before the computer continues.
     var rest: Double {
         switch self {
         case .none: return 0
@@ -49,15 +49,15 @@ enum CardAnimation: String, CaseIterable, Identifiable {
         }
     }
 
-    /// Wachten met uitdelen tot het scherm Nieuw spel of de uitslag dicht is.
+    /// Wait with dealing until the New game screen or the result is closed.
     var dealDelay: Double { self == .none ? 0 : 0.6 }
 
-    /// Tijd tussen het vertrek van twee kaarten die samen bewegen.
+    /// Time between the departure of two cards that move together.
     func stagger(count: Int) -> Double {
         count > 1 ? min(duration / 6, duration / Double(count - 1)) : 0
     }
 
-    /// Tijd tussen het vertrek van twee kaarten bij het uitdelen.
+    /// Time between the departure of two cards while dealing.
     func dealStagger(count: Int) -> Double {
         count > 1 ? min(duration / 6, (dealLimit - duration) / Double(count - 1)) : 0
     }

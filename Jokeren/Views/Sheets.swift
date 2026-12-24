@@ -1,14 +1,14 @@
 import SwiftUI
 import UIKit
 
-/// Een nieuw spel: tegenstanders, moeilijkheid en spelregels. Weergave, achterkant en taal
-/// gelden voor alle spellen en staan in `AppSettingsView`.
+/// A new game: opponents, difficulty and game rules. Display, card back and language
+/// apply to all games and are in `AppSettingsView`.
 struct SetupView: View {
     var onStart: (GameSetup) -> Void
-    /// Liever online spelen; nil = niet aanbieden.
+    /// Play online instead; nil = do not offer it.
     var onOnline: (() -> Void)? = nil
 
-    // De spelregels zelf staan in `GameOptionsForm` (Regels); hier alleen voor de samenvatting.
+    // The game rules themselves are in `GameOptionsForm` (Rules set); here only for the summary.
     @AppStorage(OptionKey.opponents) private var opponents = 2
     @AppStorage(OptionKey.minOpen) private var minOpen = 30
     @AppStorage(OptionKey.endScore) private var endScore = 100
@@ -91,7 +91,7 @@ struct SetupView: View {
                 }
                 #if DEBUG
                 .task(id: codeFocused) {
-                    // Schuif door tot en met Start, zodat de melding over de code niet achter het toetsenbord valt.
+                    // Scroll down to and including Start, so that the message about the code is not hidden behind the keyboard.
                     guard codeFocused, (try? await Task.sleep(for: .seconds(0.5))) != nil else { return }
                     withAnimation { proxy.scrollTo(Self.startID, anchor: .bottom) }
                 }
@@ -103,7 +103,7 @@ struct SetupView: View {
     }
 
     #if DEBUG
-    /// De code van een eerdere ronde, om met dezelfde geschudde kaarten te spelen.
+    /// The code of an earlier round, to play with the same shuffled cards.
     private var codeSection: some View {
         Section {
             TextField(L.codePlaceholder, text: $codeText)
@@ -130,9 +130,9 @@ struct SetupView: View {
 struct RoundResultView: View {
     let result: RoundResult
     var onContinue: () -> Void
-    /// Alleen aan het eind van het spel: terug naar het overzicht van spellen.
+    /// Only at the end of the game: back to the overview of games.
     var onShowGames: (() -> Void)? = nil
-    /// Online is er na het spel geen knop Nieuw spel, maar ga je terug naar het overzicht.
+    /// Online there is no New game button after the game; you go back to the overview instead.
     var isOnline = false
 
     private var headline: String {
@@ -188,12 +188,12 @@ struct RoundResultView: View {
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background {
-            // Achter de tekst, zodat de uitslag leesbaar blijft en de knoppen werken.
+            // Behind the text, so that the result stays readable and the buttons work.
             if result.humanWonGame { FireworksView().ignoresSafeArea() }
         }
         .background(Color.feltDark)
         .foregroundStyle(.white)
-        // Het vuurwerk krijgt het hele scherm.
+        // The fireworks get the whole screen.
         .presentationDetents(result.humanWonGame ? [.large] : [.medium, .large])
     }
 }
@@ -214,8 +214,8 @@ struct LogView: View {
     }
 }
 
-/// Kiezen welke kaart de joker voorstelt: elke mogelijkheid staat er als complete combinatie,
-/// met de joker als de kaart die hij dan is (paars omrand).
+/// Choosing which card the joker represents: every possibility is shown as a complete meld,
+/// with the joker as the card it would then be (purple border).
 struct JokerChoiceView: View {
     let choice: JokerChoice
     var cardWidth: CGFloat = 46
@@ -244,14 +244,14 @@ struct JokerChoiceView: View {
     }
 }
 
-/// Eén mogelijkheid in de jokerkeuze: de combinatie zoals hij dan ligt, en de punten.
+/// One possibility in the joker choice: the meld as it would lie, and the points.
 struct JokerOptionRow: View {
     let info: MeldInfo
     var cardWidth: CGFloat = 46
 
     var body: some View {
         HStack(spacing: 12) {
-            // Lange rijen schuiven in elkaar, zodat ze op het scherm passen.
+            // Long runs overlap, so that they fit on the screen.
             HStack(spacing: info.layout.count > 5 ? -cardWidth * 0.45 : 4) {
                 ForEach(info.layout, id: \.card.id) { slot in
                     if slot.card.isJoker {
@@ -283,15 +283,15 @@ struct JokerOptionRow: View {
     }
 }
 
-/// Instellingen voor de hele app (alle spellen): grootte van kaarten en tekst, kaartanimaties, achterkant en taal.
-/// Te openen met het tandwiel in het overzicht en in de spelbalk.
+/// Settings for the whole app (all games): size of cards and text, card animations, card back and language.
+/// Opened with the gear in the overview and in the game bar.
 struct AppSettingsView: View {
     @AppStorage(OptionKey.displaySize) private var displaySize = DisplaySize.standard.rawValue
     @AppStorage(OptionKey.cardBack) private var cardBack = CardBackStyle.standard.rawValue
     @AppStorage(OptionKey.cardAnimation) private var cardAnimation = CardAnimation.standard.rawValue
     @Environment(\.openURL) private var openURL
     @Environment(\.dismiss) private var dismiss
-    /// Midden in een spel: dan staat er ook een link naar de spelregels.
+    /// In the middle of a game: there is then also a link to the game rules.
     var gameInProgress = false
 
     var body: some View {

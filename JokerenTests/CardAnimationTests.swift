@@ -21,7 +21,7 @@ struct CardAnimationSettingTests {
         #expect(CardAnimation.fast.duration == 0.3)
     }
 
-    /// Uitdelen aan twee, drie of vier spelers (13 kaarten elk en één aflegkaart) blijft binnen de grens.
+    /// Dealing to two, three or four players (13 cards each and one discard) stays within the limit.
     @Test(arguments: [2, 3, 4], [CardAnimation.slow, .fast])
     func dealingStaysShort(players: Int, speed: CardAnimation) {
         let count = players * 13 + 1
@@ -46,7 +46,7 @@ struct CardAnimationSettingTests {
         #expect(CardAnimation.allCases.map(english.cardAnimationName) == ["None", "Slow", "Fast"])
     }
 
-    /// De Instellingen-app gebruikt dezelfde sleutel, waarden, standaard en namen als de app.
+    /// The Settings app uses the same key, values, default and names as the app.
     @Test(arguments: [Language.dutch, .english])
     func settingsBundleMatches(language: Language) throws {
         let bundle = try #require(Bundle.main.url(forResource: "Settings", withExtension: "bundle"))
@@ -86,7 +86,7 @@ struct CardMovesTests {
         let taken = CardMove(card: cards("7C 8C", from: 50)[1], from: .discard, to: .hand)
         #expect(moves(other) { other.humanDraw(fromDiscard: true) } == [taken])
         #expect(!taken.startsFaceDown)
-        // En weer terug.
+        // And back again.
         #expect(moves(other) { other.undoTake() } == [CardMove(card: taken.card, from: .hand, to: .discard)])
     }
 
@@ -129,20 +129,20 @@ struct CardMovesTests {
         #expect(swap.contains(CardMove(card: slot?.card, from: .meld(4), to: .hand)))
     }
 
-    // MARK: Op volgorde: kaarten vertrekken zoals de combinatie ligt, van links naar rechts
+    // MARK: In order: cards depart as the meld lies, from left to right
 
     private func selected(_ game: Game, _ ids: [Int]) -> [Card] {
         ids.compactMap { id in game.me.hand.first { $0.id == id } }
     }
 
-    /// De hand staat in de volgorde 1-3-2, dus de kaarten worden ook zo gekozen.
+    /// The hand is in the order 1-3-2, so the cards are also chosen that way.
     @Test(arguments: ["5H 7H 6H", "10S 10D 10H", "5H 7H *", "* 7H 6H"])
     func newMeldLeavesInTableOrder(hand: String) {
         let game = makeGame(hands: [cards(hand + " 2C 3D"), cards("4S 5H", from: 20)], opened: [true, false], phase: .play)
         game.selected = [0, 1, 2]
         let laid = moves(game) {
             game.humanMeld()
-            // Kan de joker meer kaarten zijn, dan kies je de eerste mogelijkheid.
+            // If the joker can be several cards, you choose the first possibility.
             if let choice = game.jokerChoice { game.resolveJokerChoice(choice, with: choice.options[0]) }
         }
         #expect(laid.count == 3)
@@ -153,7 +153,7 @@ struct CardMovesTests {
         let game = makeGame(hands: [cards("5H 7H * 10S 10D 10H 2C"), cards("4S 5H", from: 20)], phase: .play)
         game.selected = [0, 1, 2]
         let run = moves(game) { game.humanMeld() }
-        #expect(run.map(\.card?.id) == [0, 2, 1]) // de joker ligt in het midden
+        #expect(run.map(\.card?.id) == [0, 2, 1]) // the joker is in the middle
         #expect(run.map(\.card) == game.stagedInfo[0].layout.map(\.card))
         game.selected = [3, 4, 5]
         let set = moves(game) { game.humanMeld() }
@@ -162,7 +162,7 @@ struct CardMovesTests {
         let down = moves(game) { game.humanOpen() }
         #expect(down.count == 6 && down.allSatisfy { $0.from == .staged })
         #expect(down.map(\.card) == game.melds.flatMap { $0.info.layout.map(\.card) })
-        // De ene combinatie na de andere.
+        // One meld after the other.
         #expect(down.map(\.to) == game.melds.flatMap { Array(repeating: CardPlace.meld($0.id), count: 3) })
     }
 
@@ -186,7 +186,7 @@ struct CardMovesTests {
         #expect(down.map(\.card) == game.melds.flatMap { $0.info.layout.map(\.card) })
     }
 
-    /// Een kaart die rechtstreeks van de aflegstapel op tafel komt, gaat niet voor zijn beurt.
+    /// A card that goes straight from the discard pile to the table does not jump the queue.
     @Test func cardFromTheDiscardWaitsItsTurn() {
         let game = makeGame(hands: [cards("2S 3H"), cards("5H 6H 4C", from: 20)], discard: cards("7H", from: 50))
         game.current = 1
@@ -198,7 +198,7 @@ struct CardMovesTests {
         #expect(laid.map(\.card?.id) == [20, 21, 50])
     }
 
-    /// Een kaart die een tegenstander van de gedekte stapel pakt, blijft geheim.
+    /// A card that an opponent draws from the draw pile stays secret.
     @Test func opponentDrawIsSecret() {
         let game = makeGame(hands: [cards("2S 3H"), cards("4S 5H", from: 20)], stock: cards("9D 8D", from: 40),
                             discard: cards("7C", from: 50))
@@ -216,7 +216,7 @@ struct CardMovesTests {
         #expect(!taken[0].startsFaceDown && !taken[0].endsFaceDown)
     }
 
-    /// Ruilt een tegenstander een joker, dan pakt hij geen kaart van de stapel.
+    /// If an opponent swaps a joker, they are not drawing a card from the pile.
     @Test func opponentSwapsAJokerAndDiscards() throws {
         let game = makeGame(hands: [cards("2S 3H"), cards("6H 9C 4C", from: 20)], stock: cards("9D", from: 40),
                             discard: cards("7C", from: 50), melds: [meld("5H * 7H", id: 4)],
@@ -241,9 +241,9 @@ struct CardMovesTests {
         #expect(deal.filter { $0.to == .hand }.compactMap(\.card) == game.me.hand)
         #expect(deal.filter { $0.to == .seat(1) || $0.to == .seat(2) }.allSatisfy { $0.card == nil })
         #expect(deal.last?.to == .discard)
-        // Wie begint, krijgt de eerste kaart.
+        // Whoever starts gets the first card.
         #expect(deal[0].to == (game.current == 0 ? .hand : .seat(game.current)))
-        // Een hervat spel deelt niet opnieuw uit, en na een zet valt er niets meer uit te delen.
+        // A resumed game does not deal again, and after a move there is nothing left to deal.
         #expect(!Game(snapshot: game.snapshot).freshDeal)
         try game.perform(.draw(fromDiscard: false), by: game.current)
         #expect(game.tableCards.deal == nil)
@@ -272,7 +272,7 @@ struct CardAnimatorTests {
 
     @Test func cardIsHiddenUntilItArrives() async {
         let (game, animator) = table(.fast)
-        #expect(animator.flights.isEmpty) // een hervat spel begint zonder beweging
+        #expect(animator.flights.isEmpty) // a resumed game starts without movement
         game.humanDraw(fromDiscard: false)
         animator.update(.fast)
         #expect(animator.flights.count == 1)
@@ -299,7 +299,7 @@ struct CardAnimatorTests {
         let now = Date()
         game.humanDraw(fromDiscard: true)
         animator.update(.slow, now: now)
-        game.humanDraw(fromDiscard: true) // dubbel tikken doet niets
+        game.humanDraw(fromDiscard: true) // double tapping does nothing
         animator.update(.slow, now: now)
         #expect(animator.flights.count == 1)
         game.undoTake()
@@ -308,7 +308,7 @@ struct CardAnimatorTests {
         #expect(abs((animator.flights.first?.origin.minX ?? 0) - 50) < 1)
     }
 
-    /// Wat later in de combinatie ligt, vertrekt later, komt later aan en vliegt erbovenop.
+    /// What lies later in the meld departs later, arrives later and flies on top.
     @Test func meldLandsFromLeftToRight() {
         let game = makeGame(hands: [cards("5H 7H 6H 2C"), cards("4S 5H", from: 20)], opened: [true, false], phase: .play)
         let animator = CardAnimator()
@@ -348,7 +348,7 @@ struct CardAnimatorTests {
         #expect(Date().timeIntervalSince(start) < 0.1)
     }
 
-    /// De computer wacht met zijn volgende stap tot de vorige kaart ligt.
+    /// The computer waits with its next step until the previous card is in place.
     @Test func computerWaitsForTheAnimation() async {
         let game = makeGame(hands: [cards("2S 3H 4D"), cards("4S 5H 9C", from: 20)], stock: cards("9D 8D 7D", from: 40),
                             discard: cards("7C", from: 50))

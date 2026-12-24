@@ -38,7 +38,7 @@ struct AnalyzeTests {
         #expect(jokerSlot.suit != .spades && jokerSlot.suit != .hearts)
     }
 
-    // MARK: Rijen
+    // MARK: Runs
 
     @Test func simpleRun() throws {
         let info = try #require(analyze(cards("5H 6H 7H")))
@@ -109,7 +109,7 @@ struct AnalyzeTests {
         #expect(info.layout.count == 13)
     }
 
-    // MARK: Algemene regels
+    // MARK: General rules
 
     @Test func needsAtLeastThreeCards() {
         #expect(analyze(cards("5H 6H")) == nil)

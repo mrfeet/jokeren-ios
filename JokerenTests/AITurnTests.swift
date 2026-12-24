@@ -4,7 +4,7 @@ import Testing
 @MainActor
 @Suite("Beurten van de computer")
 struct AITurnTests {
-    /// Deze tests controleren Nederlandse teksten, ongeacht de taal van de testmachine.
+    /// These tests check Dutch texts, regardless of the language of the test machine.
     init() { Language.current = .dutch }
 
     @Test func computerOpensWhenItCan() async {
@@ -94,11 +94,11 @@ struct AITurnTests {
 @MainActor
 @Suite("Hele rondes tussen computerspelers")
 struct SimulationTests {
-    /// Deze tests controleren Nederlandse teksten, ongeacht de taal van de testmachine.
+    /// These tests check Dutch texts, regardless of the language of the test machine.
     init() { Language.current = .dutch }
 
-    /// Vier computerspelers spelen een ronde tot het eind. Daarna moeten alle 108 kaarten nog
-    /// precies één keer bestaan en moet elke combinatie op tafel geldig zijn.
+    /// Four computer players play a round to the end. After that all 108 cards must still
+    /// exist exactly once and every meld on the table must be valid.
     @Test(arguments: 1...20)
     func roundKeepsAllCardsAndValidMelds(run: Int) async throws {
         let game = Game()

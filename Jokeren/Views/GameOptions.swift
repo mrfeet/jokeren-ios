@@ -1,17 +1,17 @@
 import SwiftUI
 
-// MARK: - Regels
+// MARK: - Rules
 //
-// De spelregels (uitkomen vanaf, einde van het spel) staan op het scherm Regels, bereikbaar via
-// de tandwielknop in de spelbalk en via Nieuw spel. Tegenstanders, moeilijkheid, weergave,
-// achterkant en taal staan los op Nieuw spel. Een nieuwe spelregel toevoegen:
-//   1. Geef hem een sleutel in `OptionKey` en een standaardwaarde (ook in `GameSetup` als het spel hem nodig heeft).
-//   2. Voeg in `GameOptionsForm` een regel toe aan de sectie Spel (of een nieuwe sectie).
-//   3. Zet de teksten in Strings.swift.
-//   4. Neem hem op in `SavedRuleSet`, zodat opgeslagen sets hem ook bewaren.
-// Regels gelden vanaf het volgende spel.
+// The game rules (go down from, end of the game) are on the Rules set screen, reachable through
+// the gear button in the game bar and through New game. Opponents, difficulty, display,
+// card back and language are separately on New game. To add a new game rule:
+//   1. Give it a key in `OptionKey` and a default value (also in `GameSetup` if the game needs it).
+//   2. Add a row to the Game section in `GameOptionsForm` (or a new section).
+//   3. Put the texts in Strings.swift.
+//   4. Include it in `SavedRuleSet`, so that saved sets keep it too.
+// Rules apply from the next game.
 
-/// Sleutels in UserDefaults van alle spelopties.
+/// Keys in UserDefaults of all game options.
 enum OptionKey {
     static let opponents = "opponents"
     static let minOpen = "minOpen"
@@ -19,7 +19,7 @@ enum OptionKey {
     static let jokerToHand = "jokerToHand"
     static let exactSetSwap = "exactSetSwap"
     static let freeSingleDiscard = "freeSingleDiscard"
-    /// De opgeslagen sets spelregels (JSON van `[SavedRuleSet]`).
+    /// The saved sets of game rules (JSON of `[SavedRuleSet]`).
     static let savedRuleSets = "savedRuleSets"
     static let difficulty = Difficulty.settingKey
     static let displaySize = DisplaySize.settingKey
@@ -27,7 +27,7 @@ enum OptionKey {
     static let cardAnimation = CardAnimation.settingKey
 }
 
-/// De opties waarmee een nieuw spel begint, zoals ze in UserDefaults staan.
+/// The options a new game starts with, as they are in UserDefaults.
 struct GameSetup: Equatable {
     var opponents = 2
     var minOpen = 30
@@ -36,7 +36,7 @@ struct GameSetup: Equatable {
     var jokerToHand = true
     var exactSetSwap = false
     var freeSingleDiscard = false
-    /// Speel de ronde van deze code na (alleen in te voeren in debug-builds; wordt niet onthouden).
+    /// Replay the round of this code (can only be entered in debug builds; is not remembered).
     var code: RoundCode?
 
     static func load(_ defaults: UserDefaults = .standard) -> GameSetup {
@@ -54,8 +54,8 @@ struct GameSetup: Equatable {
     }
 }
 
-/// Een set spelregels die onder een naam is opgeslagen (op het scherm Regels).
-/// Een nieuwe spelregel hoort hier ook bij: zet hem in de struct, in `init(name:defaults:)` en in `apply(to:)`.
+/// A set of game rules saved under a name (on the Rules set screen).
+/// A new game rule belongs here too: put it in the struct, in `init(name:defaults:)` and in `apply(to:)`.
 struct SavedRuleSet: Codable, Equatable, Identifiable {
     var name: String
     var minOpen = 30
@@ -76,7 +76,7 @@ struct SavedRuleSet: Codable, Equatable, Identifiable {
         self.freeSingleDiscard = freeSingleDiscard
     }
 
-    /// De regels die nu ingesteld zijn, onder deze naam.
+    /// The rules that are currently set, under this name.
     init(name: String, defaults: UserDefaults) {
         let setup = GameSetup.load(defaults)
         self.init(name: name, minOpen: setup.minOpen, endScore: setup.endScore,
@@ -84,7 +84,7 @@ struct SavedRuleSet: Codable, Equatable, Identifiable {
                   freeSingleDiscard: setup.freeSingleDiscard)
     }
 
-    // Een set uit een oudere versie mist nieuwere regels: die krijgen hun standaardwaarde.
+    // A set from an older version lacks newer rules: those get their default value.
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         name = try c.decode(String.self, forKey: .name)
@@ -95,7 +95,7 @@ struct SavedRuleSet: Codable, Equatable, Identifiable {
         freeSingleDiscard = try c.decodeIfPresent(Bool.self, forKey: .freeSingleDiscard) ?? false
     }
 
-    /// Zet deze regels als de huidige regels.
+    /// Makes these rules the current rules.
     func apply(to defaults: UserDefaults) {
         defaults.set(minOpen, forKey: OptionKey.minOpen)
         defaults.set(endScore, forKey: OptionKey.endScore)
@@ -104,20 +104,20 @@ struct SavedRuleSet: Codable, Equatable, Identifiable {
         defaults.set(freeSingleDiscard, forKey: OptionKey.freeSingleDiscard)
     }
 
-    /// Of deze set dezelfde regels heeft als `other` (de naam telt niet mee).
+    /// Whether this set has the same rules as `other` (the name does not count).
     func sameRules(as other: SavedRuleSet) -> Bool {
         minOpen == other.minOpen && endScore == other.endScore
             && jokerToHand == other.jokerToHand && exactSetSwap == other.exactSetSwap
             && freeSingleDiscard == other.freeSingleDiscard
     }
 
-    /// Voor de samenvatting met `L.optionsSummary`.
+    /// For the summary with `L.optionsSummary`.
     var setup: GameSetup {
         GameSetup(minOpen: minOpen, endScore: endScore, jokerToHand: jokerToHand, exactSetSwap: exactSetSwap,
                   freeSingleDiscard: freeSingleDiscard)
     }
 
-    /// Lees de opgeslagen sets uit de JSON in UserDefaults; onleesbare gegevens geven een lege lijst.
+    /// Reads the saved sets from the JSON in UserDefaults; unreadable data gives an empty list.
     static func decodeList(_ data: Data) -> [SavedRuleSet] {
         guard !data.isEmpty else { return [] }
         return (try? JSONDecoder().decode([SavedRuleSet].self, from: data)) ?? []
@@ -127,8 +127,8 @@ struct SavedRuleSet: Codable, Equatable, Identifiable {
         (try? JSONEncoder().encode(sets)) ?? Data()
     }
 
-    /// Voegt `set` toe aan `sets`. Een set met dezelfde naam (hoofdletters tellen niet) wordt vervangen.
-    /// De lijst blijft op naam gesorteerd.
+    /// Adds `set` to `sets`. A set with the same name (ignoring case) is replaced.
+    /// The list stays sorted by name.
     static func adding(_ set: SavedRuleSet, to sets: [SavedRuleSet]) -> [SavedRuleSet] {
         var result = sets.filter { $0.name.compare(set.name, options: .caseInsensitive) != .orderedSame }
         result.append(set)
@@ -136,10 +136,10 @@ struct SavedRuleSet: Codable, Equatable, Identifiable {
     }
 }
 
-/// De spelregels als secties van een `Form`. Wordt gebruikt in het scherm Regels
-/// en als pagina onder Nieuw spel.
+/// The game rules as sections of a `Form`. Used on the Rules set screen
+/// and as a page under New game.
 struct GameOptionsForm: View {
-    /// Midden in een spel: dan staat bij de spelregels dat ze pas bij het volgende spel gelden.
+    /// In the middle of a game: the game rules then say that they only apply from the next game.
     var gameInProgress = false
 
     @AppStorage(OptionKey.minOpen) private var minOpen = 30
@@ -154,7 +154,7 @@ struct GameOptionsForm: View {
 
     private var savedSets: [SavedRuleSet] { SavedRuleSet.decodeList(savedData) }
 
-    /// De regels die nu ingesteld zijn.
+    /// The rules that are currently set.
     private var current: SavedRuleSet {
         SavedRuleSet(name: "", minOpen: minOpen, endScore: endScore, jokerToHand: jokerToHand, exactSetSwap: exactSetSwap,
                      freeSingleDiscard: freeSingleDiscard)
@@ -177,7 +177,7 @@ struct GameOptionsForm: View {
     }
 
     var body: some View {
-        // Opgeslagen sets: tik om te gebruiken, veeg om te verwijderen.
+        // Saved sets: tap to use, swipe to delete.
         Section {
             ForEach(savedSets) { set in
                 Button {
@@ -185,7 +185,7 @@ struct GameOptionsForm: View {
                 } label: {
                     HStack {
                         VStack(alignment: .leading, spacing: 3) {
-                            // Vaste kleuren: anders kleurt de knop alles in de accentkleur.
+                            // Fixed colors: otherwise the button tints everything in the accent color.
                             Text(set.name).foregroundStyle(Color(uiColor: .label))
                             Text(L.optionsSummary(set.setup))
                                 .font(.footnote)
@@ -224,7 +224,7 @@ struct GameOptionsForm: View {
             Text(L.saveRuleSetMessage)
         }
 
-        // Spel: geldt vanaf het volgende spel.
+        // Game: applies from the next game.
         Section {
             Picker(L.openFrom, selection: $minOpen) {
                 ForEach([30, 40, 51], id: \.self) { Text(L.points($0)).tag($0) }

@@ -13,7 +13,7 @@ struct RuleSetTests {
         let saved = SavedRuleSet(name: "Thuis", defaults: defaults)
         #expect(saved == SavedRuleSet(name: "Thuis", minOpen: 51, endScore: 0, jokerToHand: false, exactSetSwap: true))
 
-        // Andere regels instellen en de set weer toepassen.
+        // Set different rules and apply the set again.
         SavedRuleSet(name: "Standaard").apply(to: defaults)
         #expect(GameSetup.load(defaults).minOpen == 30)
         saved.apply(to: defaults)

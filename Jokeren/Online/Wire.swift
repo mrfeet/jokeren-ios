@@ -1,22 +1,22 @@
 import Foundation
 
-// De berichten van een online spel: JSON met een versienummer. De vorm volgt het server-prototype
-// (branch project-thread-online-multiplayer), zodat er later een WebSocket-transport naast GameKit kan.
+// The messages of an online game: JSON with a version number. The shape follows the server prototype
+// (branch project-thread-online-multiplayer), so that a WebSocket transport can be added next to GameKit later.
 
-/// Hoe een plaats aan een online tafel gespeeld wordt.
+/// How a seat at an online table is played.
 enum SeatStatus: String, Codable {
-    /// Een verbonden speler.
+    /// A connected player.
     case human
-    /// De verbinding is weg; de wachttijd loopt nog.
+    /// The connection is gone; the waiting time is still running.
     case away
-    /// De computer speelt voor de weggevallen speler.
+    /// The computer plays for the dropped player.
     case computer
-    /// Een computertegenstander vanaf het begin.
+    /// A computer opponent from the start.
     case bot
 }
 
 enum Wire {
-    /// Ophogen als een oudere app de berichten niet meer kan lezen.
+    /// Increase this when an older app can no longer read the messages.
     static let version = 2
 
     struct Options: Codable, Equatable {
@@ -42,7 +42,7 @@ enum Wire {
 
     struct PlayerView: Codable, Equatable {
         let seat: Int
-        /// Kenmerk van de speler bij het transport (Game Center: `gamePlayerID`). Nil bij een computerspeler.
+        /// Identifier of the player in the transport (Game Center: `gamePlayerID`). Nil for a computer player.
         let id: String?
         let name: String
         let status: SeatStatus
@@ -71,20 +71,20 @@ enum Wire {
         let rows: [Row]
         let gameOver: Bool
         let champions: [Int]
-        /// De ronde stopte omdat niemand nog kon uitgaan.
+        /// The round stopped because nobody could go out any more.
         var stuck: Bool?
     }
 
     enum Stage: String, Codable { case lobby, draw, play, roundOver, gameOver }
 
-    /// Wat één speler ziet: de eigen hand, en van de anderen alleen het aantal kaarten.
+    /// What one player sees: their own hand, and only the number of cards of the others.
     struct State: Codable {
         let you: Int
         let host: Int
-        /// De speler die het overneemt als de gastheer wegvalt.
+        /// The player who takes over if the host drops out.
         var reserve: Int?
         let phase: Stage
-        /// De gastheer heeft zelf (bijna) geen verbinding: het spel staat stil.
+        /// The host itself has (almost) no connection: the game stands still.
         var paused = false
         let options: Options
         var round = 0
@@ -93,7 +93,7 @@ enum Wire {
         var hand: [Card] = []
         var stock = 0
         var discard: [Card] = []
-        /// Of er deze ronde al van de stapel is gepakt (voor de regel "Losse aflegkaart vrij pakken").
+        /// Whether anyone has drawn from the draw pile this round (for the rule "Take single discard freely").
         var stockDrawn = false
         var melds: [MeldView] = []
         var tookID: Int?
@@ -103,14 +103,14 @@ enum Wire {
         var result: Result?
     }
 
-    /// Kennismaking: elk toestel stuurt dit aan elke speler met wie het verbinding krijgt.
+    /// Hello: every device sends this to every player it gets connected to.
     struct Hello: Codable {
-        /// Zo ken ik jou; klopt dat niet, dan kunnen we geen gastheer afspreken.
+        /// This is how I know you; if that is wrong, we cannot agree on a host.
         let you: String
         let name: String
-        /// De gastheer volgens mij (nil als er nog geen spel is).
+        /// The host according to me (nil if there is no game yet).
         let host: String?
-        /// Stuur ook jouw kennismaking terug.
+        /// Send your hello back as well.
         let ask: Bool
     }
 
@@ -119,21 +119,21 @@ enum Wire {
         case state(State)
         case move(GameMove)
         case error(MoveError)
-        /// De volledige toestand, alleen van de gastheer naar de reserve.
+        /// The complete state, only from the host to the reserve.
         case snapshot(HostSnapshot)
-        /// De reserve wil gastheer worden, met het termijnnummer van het bericht.
+        /// The reserve wants to become the host, with the epoch number of the message.
         case claim
-        /// Akkoord met die nieuwe gastheer.
+        /// Agreement with that new host.
         case accept
-        /// De speler verlaat de tafel met opzet.
+        /// The player leaves the table on purpose.
         case leave
     }
 
-    /// Eén bericht. `table` en `epoch` zeggen bij welk spel en bij welke gastheer het hoort.
+    /// One message. `table` and `epoch` say which game and which host it belongs to.
     struct Packet: Codable {
         var v = Wire.version
         var table: String?
-        /// Termijn van de gastheer: 0 = nog geen spel, daarna één hoger bij elke nieuwe gastheer.
+        /// Epoch of the host: 0 = no game yet, then one higher for every new host.
         var epoch: Int
         var body: Body
 
@@ -153,7 +153,7 @@ enum Wire {
             switch body {
             case .hello(let hello): try c.encode("hello", forKey: .type); try hello.encode(to: encoder)
             case .state(let state): try c.encode("state", forKey: .type); try state.encode(to: encoder)
-            case .move(let move): try move.encode(to: encoder) // schrijft zelf het type, bijvoorbeeld "draw"
+            case .move(let move): try move.encode(to: encoder) // writes the type itself, for example "draw"
             case .error(let error): try c.encode("error", forKey: .type); try c.encode(error.rawValue, forKey: .code)
             case .snapshot(let snapshot): try c.encode("snapshot", forKey: .type); try snapshot.encode(to: encoder)
             case .claim: try c.encode("claim", forKey: .type)
@@ -165,7 +165,7 @@ enum Wire {
         init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: Key.self)
             v = try c.decode(Int.self, forKey: .v)
-            // Van een andere versie lezen we niets anders dan het nummer.
+            // From a different version we read nothing but the number.
             guard v == Wire.version else {
                 epoch = 0
                 body = .error(.version)

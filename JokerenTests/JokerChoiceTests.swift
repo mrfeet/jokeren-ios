@@ -31,7 +31,7 @@ struct JokerChoiceAnalyzeTests {
     }
 
     @Test func jokerNextToQueenAndKing() {
-        // B of hoge aas.
+        // Jack or high ace.
         #expect(analyzeAll(cards("VS HS *")).map { $0.jokerMeanings.map(\.rank) } == [[11], [14]])
     }
 
@@ -160,10 +160,10 @@ struct JokerChoiceGameTests {
         #expect(game.players[0].hand.count == 1)
     }
 
-    /// Ligt er al een joker in de rij, dan houdt die zijn waarde en kies je alleen voor de nieuwe.
+    /// If there is already a joker in the run, it keeps its value and you only choose for the new one.
     @Test(arguments: [0, 1])
     func addingJokerToRunWithJokerAsks(pick: Int) throws {
-        // Joker op tafel = 5.
+        // Joker on the table = 5.
         let table = meld("3H 4H *", id: 3)
         let oldJoker = try #require(table.cards.first { $0.isJoker })
         let game = makeGame(hands: [cards("* 2C")], melds: [table], opened: [true], phase: .play)
@@ -188,7 +188,7 @@ struct JokerChoiceGameTests {
         #expect(game.melds[0].info.layout.contains(before))
     }
 
-    /// De echte 5 neemt de plek van de joker in: de joker schuift op naar 2 of 6.
+    /// The real 5 takes the joker's position: the joker moves to 2 or 6.
     @Test func addingRealCardOfJokerAsksWhereJokerGoes() throws {
         let game = makeGame(hands: [cards("5H 2C")], melds: [meld("3H 4H *", id: 3)], opened: [true], phase: .play)
         game.select("5H")

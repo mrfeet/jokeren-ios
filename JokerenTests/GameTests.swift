@@ -4,10 +4,10 @@ import Testing
 @MainActor
 @Suite("Spelverloop voor de speler")
 struct GameTests {
-    /// Deze tests controleren Nederlandse teksten, ongeacht de taal van de testmachine.
+    /// These tests check Dutch texts, regardless of the language of the test machine.
     init() { Language.current = .dutch }
 
-    // MARK: Kaart pakken
+    // MARK: Drawing a card
 
     @Test func drawFromStock() {
         let stock = cards("HS", from: 100)
@@ -45,7 +45,7 @@ struct GameTests {
         #expect(game.players[1].score == 11)
     }
 
-    // MARK: De aflegkaart
+    // MARK: The discard
 
     @Test func takenDiscardMustBeUsed() {
         let game = makeGame(hands: [cards("5H 6H 2C")], discard: cards("7H", from: 100))
@@ -95,7 +95,7 @@ struct GameTests {
         #expect(game.phase == .draw, "met één speler ben je direct weer aan de beurt")
     }
 
-    // MARK: Uitkomen
+    // MARK: Going down
 
     @Test func invalidMeldIsRejected() {
         let game = makeGame(hands: [cards("2H 3H 9C")], phase: .play)
@@ -178,7 +178,7 @@ struct GameTests {
         #expect(game.askOpenFirst)
         #expect(game.discard.isEmpty)
         #expect(game.staged.count == 1)
-        // Eerst uitkomen: de gekozen kaart blijft geselecteerd en kan daarna gewoon weg.
+        // Going down first: the chosen card stays selected and can simply be discarded afterwards.
         game.humanOpen()
         #expect(game.melds.count == 1)
         game.humanDiscard()
@@ -199,7 +199,7 @@ struct GameTests {
         #expect(game.message == L.discardedWithoutOpening)
     }
 
-    /// De gepakte aflegkaart ligt klaar: de vraag komt, maar zonder uit te komen mag je niet afleggen.
+    /// The taken discard is staged: the question appears, but without going down you are not allowed to discard.
     @Test func stagedTakenCardStillAsksToOpenFirst() {
         let game = makeGame(hands: [cards("BH VH 9C 5D")], discard: cards("HH", from: 100))
         game.humanDraw(fromDiscard: true)
@@ -221,7 +221,7 @@ struct GameTests {
         #expect(game.staged.isEmpty)
     }
 
-    // MARK: Aanleggen en jokers ruilen
+    // MARK: Laying off and swapping jokers
 
     @Test func layOffOnRun() {
         let table = meld("5H 6H 7H", id: 7)
@@ -263,7 +263,7 @@ struct GameTests {
 
     @Test func swapJokerInSet() throws {
         let table = meld("9S 9H *", id: 3)
-        // De joker stelt ♦9 voor, maar zonder de regel "Zet joker alleen tegen gekozen kleur in" mag ♣9 ook.
+        // The joker represents ♦9, but without the rule "Use joker only for chosen suit" ♣9 is allowed too.
         let game = makeGame(hands: [cards("9C 2C")], melds: [table], opened: [true], phase: .play)
         let jokerSlot = try #require(game.melds[0].info.layout.first { $0.card.isJoker })
         #expect(jokerSlot.suit == .diamonds)
@@ -283,7 +283,7 @@ struct GameTests {
         #expect(game.warning)
     }
 
-    // MARK: Uitgaan en punten
+    // MARK: Going out and points
 
     @Test func goingOutEndsRoundWithPenalties() throws {
         let table = meld("5H 6H 7H", id: 1)
@@ -327,7 +327,7 @@ struct GameTests {
         #expect(result.champions == ["Jij"])
     }
 
-    // MARK: Sorteren
+    // MARK: Sorting
 
     @Test func sortBySuitThenRank() {
         let game = makeGame(hands: [cards("* 3H AS 2S 9H")])
@@ -341,7 +341,7 @@ struct GameTests {
         #expect(game.players[0].hand.map(\.name) == ["2♠", "3♥", "9♥", "A♠", "een joker"])
     }
 
-    // MARK: Namen
+    // MARK: Names
 
     @Test func namesFollowLanguage() {
         let game = makeGame(hands: [cards("2C"), cards("3C", from: 50)], melds: [meld("5H 6H 7H", owner: 0)])
@@ -349,7 +349,7 @@ struct GameTests {
         #expect(game.melds[0].owner == "Jij")
     }
 
-    // MARK: Nieuw spel
+    // MARK: New game
 
     @Test func newGameDealsThirteenCards() {
         let game = Game()
@@ -363,7 +363,7 @@ struct GameTests {
     }
 }
 
-/// De spelregel "Neem joker op hand".
+/// The game rule "Take joker into hand".
 @MainActor
 @Suite("Joker op hand")
 struct JokerToHandTests {
@@ -399,11 +399,11 @@ struct JokerToHandTests {
 
     @Test func ruleOffJokerBackOnTableThenDiscard() throws {
         let game = try swappedGame(jokerToHand: false)
-        // De joker aanleggen bij dezelfde rij (als 8♥).
+        // Lay off the joker on the same run (as 8♥).
         let joker = try #require(game.players[0].hand.first { $0.isJoker })
         game.selected = [joker.id]
         game.tapMeld(3, slot: nil)
-        // De joker kan 4♥ of 8♥ zijn: kies 8♥.
+        // The joker can be 4♥ or 8♥: choose 8♥.
         let choice = try #require(game.jokerChoice)
         let eight = try #require(choice.options.first { $0.jokerMeanings.map(\.rank) == [8] })
         game.resolveJokerChoice(choice, with: eight)
