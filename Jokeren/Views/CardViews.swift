@@ -138,8 +138,10 @@ struct MeldView: View {
     let title: String
     let info: MeldInfo
     var cardWidth: CGFloat = 40
+    /// Goud: de gekozen kaarten kunnen hierbij.
     var highlight = false
-    var swapHighlight = false
+    /// Paars: deze jokers kun je tegen de gekozen kaart ruilen.
+    var swappableJokers: Set<Int> = []
     /// Waar deze kaarten liggen, voor de animaties (nil = zonder).
     var place: CardPlace?
     var onTapMeld: (() -> Void)?
@@ -155,7 +157,7 @@ struct MeldView: View {
                                  jokerLabel: rankLabel(slot.rank) + slot.suit.symbol)
                             .cardSpot(place, card: slot.card)
                             .overlay(RoundedRectangle(cornerRadius: cardWidth * 0.13)
-                                .stroke(swapHighlight ? Color.jokerPurple : .clear, lineWidth: 3))
+                                .stroke(swappableJokers.contains(slot.card.id) ? Color.jokerPurple : .clear, lineWidth: 3))
                             .onTapGesture {
                                 if let onTapJoker { onTapJoker(slot) } else { onTapMeld?() }
                             }

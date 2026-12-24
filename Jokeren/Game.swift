@@ -746,6 +746,20 @@ final class Game {
         save()
     }
 
+    /// De gekozen handkaarten kunnen nu samen bij deze combinatie op tafel.
+    func selectionFits(_ meld: Meld) -> Bool {
+        let cards = selectedCards
+        guard canPlay, me.opened, !cards.isEmpty else { return false }
+        return analyze(meld.cards + cards) != nil
+    }
+
+    /// De jokers in deze combinatie die je nu tegen de gekozen handkaart kunt ruilen.
+    func swappableJokers(in meld: Meld) -> Set<Int> {
+        let cards = selectedCards
+        guard canPlay, me.opened, cards.count == 1 else { return [] }
+        return Set(meld.info.layout.filter { canSwap(meld, $0, with: cards[0]) }.map(\.card.id))
+    }
+
     /// Tik op een combinatie op tafel: aanleggen, of een joker ruilen als je op de joker tikt.
     func tapMeld(_ meldID: Int, slot: Slot?) {
         guard canPlay, let mi = melds.firstIndex(where: { $0.id == meldID }) else { return }
