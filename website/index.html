@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Potje Jokeren: het kaartspel voor iPhone en iPad</title>
+  <meta name="description" content="Speel Jokeren op je iPhone of iPad, tegen de computer of online met vrienden.">
+  <link rel="icon" type="image/png" href="images/icoon.png">
+  <link rel="apple-touch-icon" href="images/icoon.png">
+  <style>
+    :root { --laken: #126140; --donker: #083824; --goud: #f2c24f; --wit: #fffdf7; --zacht: #cfe0d6; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 1.0625rem/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: var(--wit); background: var(--donker) linear-gradient(var(--laken), var(--donker) 60rem) no-repeat; }
+    a { color: var(--goud); }
+    a:focus-visible, summary:focus-visible, .rij:focus-visible { outline: 3px solid var(--goud); outline-offset: 3px; border-radius: 4px; }
+    header, main, footer { max-width: 64rem; margin: 0 auto; padding: 0 1.25rem; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem 1.5rem; padding-top: 1.25rem; padding-bottom: 1.25rem; }
+    .merk { display: flex; align-items: center; gap: .65rem; font: 700 1.25rem Georgia, serif; color: var(--goud); text-decoration: none; }
+    .merk img { border-radius: 9px; }
+    nav a { color: var(--wit); margin-left: 1.25rem; }
+    nav a:first-child { margin-left: 0; }
+    h1, h2 { font-family: Georgia, "Times New Roman", serif; line-height: 1.2; color: var(--goud); text-wrap: balance; }
+    h1 { font-size: clamp(2.1rem, 6vw, 3.25rem); margin: 0 0 1rem; }
+    h2 { font-size: 1.75rem; margin: 0 0 1rem; }
+    h3 { margin: 0 0 .25rem; font-size: 1.125rem; }
+    p { margin: 0 0 1rem; max-width: 38rem; }
+    section { padding: 2.5rem 0; }
+    footer { border-top: 1px solid rgba(255,255,255,.2); margin-top: 1.5rem; padding-top: 1.25rem; padding-bottom: 2rem; color: var(--zacht); }
+
+    .intro { display: grid; grid-template-columns: 1.2fr 1fr; gap: 3rem; align-items: center; padding-top: 1.5rem; }
+    .intro p { font-size: 1.1875rem; }
+    .intro img { width: 100%; max-width: 19rem; justify-self: center; }
+    .scherm { display: block; height: auto; border-radius: 1.75rem; border: 1px solid rgba(255,255,255,.3); }
+    .winkel { display: inline-block; padding: .7rem 1.4rem; border-radius: 99px; background: var(--goud); color: #1b1300; font-weight: 700; text-decoration: none; }
+    span.winkel { background: none; color: var(--goud); border: 2px dashed var(--goud); }
+    .eis { font-size: 1rem !important; color: var(--zacht); margin-top: .75rem; }
+    .punten { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem 3rem; }
+    .punten p { margin: 0; }
+    ol { padding-left: 1.4rem; max-width: 38rem; }
+    li { margin-bottom: .6rem; }
+    .rij { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
+    figure { margin: 0; }
+    figure img { width: 100%; }
+    figcaption { margin-top: .6rem; color: var(--zacht); }
+    @media (max-width: 44rem) {
+      .intro { grid-template-columns: 1fr; gap: 2rem; }
+      .punten { grid-template-columns: 1fr; }
+      .rij { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -1.25rem; padding: 0 1.25rem .75rem; scroll-padding: 1.25rem; }
+      figure { flex: 0 0 72%; scroll-snap-align: start; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="merk" href="./"><img src="images/icoon.png" alt="" width="40" height="40">Potje Jokeren</a>
+    <nav><a href="#downloaden">Downloaden</a><a href="ondersteuning/">Ondersteuning</a></nav>
+  </header>
+  <main>
+    <section class="intro">
+      <div>
+        <h1>Jokeren op je iPhone en iPad</h1>
+        <p>Leg sets en rijen, gebruik de jokers slim en probeer als eerste al je kaarten kwijt te raken. Je speelt tegen de computer of online met vrienden.</p>
+        <p><a class="winkel" href="#downloaden">Download de app</a></p>
+      </div>
+      <img class="scherm" src="images/tafel.webp" width="660" height="1434" alt="De speeltafel: drie tegenstanders bovenaan, combinaties op tafel en je eigen kaarten onderaan">
+    </section>
+
+    <section>
+      <h2>Wat je kunt doen</h2>
+      <div class="punten">
+        <div><h3>Tegen de computer</h3><p>Met één tot drie tegenstanders: makkelijk, normaal of moeilijk. Je hebt geen account nodig.</p></div>
+        <div><h3>Online met vrienden</h3><p>Met twee tot vier mensen aan één tafel, via Game Center.</p></div>
+        <div><h3>Met je eigen regels</h3><p>Kies vanaf hoeveel punten je mag uitkomen en wat er met een geruilde joker gebeurt. Bewaar je regels voor de volgende keer.</p></div>
+        <div><h3>Verder waar je was</h3><p>Spellen tegen de computer worden bewaard. Je kunt er meerdere tegelijk hebben lopen.</p></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Zo speel je Jokeren</h2>
+      <ol>
+        <li>Je krijgt 13 kaarten. Pak elke beurt een kaart van de stapel of de aflegstapel.</li>
+        <li>Maak sets (3 of 4 kaarten van dezelfde waarde) en rijen (minstens 3 opeenvolgende kaarten van één kleur). Een joker vervangt elke kaart.</li>
+        <li>Voor je eerste combinaties op tafel heb je samen minstens 30 punten nodig. Daarna mag je ook aanleggen bij anderen.</li>
+        <li>Sluit je beurt af door één kaart af te leggen. Wie als eerste geen kaarten meer heeft, wint de ronde. De anderen krijgen strafpunten.</li>
+      </ol>
+      <p>Alle spelregels staan met voorbeelden in de app.</p>
+    </section>
+
+    <section>
+      <h2>Bekijk de app</h2>
+      <div class="rij" tabindex="0" role="group" aria-label="Screenshots">
+        <figure><img class="scherm" src="images/overzicht.webp" width="660" height="1434" loading="lazy" alt="Het overzicht met drie lopende spellen en de stand per spel"><figcaption>Al je lopende spellen bij elkaar</figcaption></figure>
+        <figure><img class="scherm" src="images/nieuw-spel.webp" width="660" height="1434" loading="lazy" alt="Een nieuw spel instellen: tegenstanders, moeilijkheid en regels"><figcaption>Kies je tegenstanders en regels</figcaption></figure>
+        <figure><img class="scherm" src="images/uitleg.webp" width="660" height="1434" loading="lazy" alt="De spelregels met kaartvoorbeelden van goede en foute combinaties"><figcaption>Uitleg met kaartvoorbeelden</figcaption></figure>
+      </div>
+    </section>
+
+    <section id="downloaden">
+      <h2>Downloaden</h2>
+      <p>Potje Jokeren is er voor iPhone en iPad, in het Nederlands en het Engels.</p>
+      <!-- TODO: vervang de regel hieronder zodra de App Store-link bekend is:
+           <a class="winkel" href="APP-STORE-LINK">Download in de App Store</a> -->
+      <span class="winkel">App Store-link volgt</span>
+      <p class="eis">Je hebt iOS 17 of iPadOS 17 nodig, of nieuwer.</p>
+    </section>
+  </main>
+  <footer>Potje Jokeren · <a href="mailto:dev@potje-jokeren.nl">dev@potje-jokeren.nl</a></footer>
+</body>
+</html>
