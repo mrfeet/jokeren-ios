@@ -368,6 +368,18 @@ struct Strings {
         t("Maakt de kaarten en teksten groter. Geldt voor alle spellen; je kunt het ook midden in een spel aanpassen.",
           "Makes cards and text bigger. Applies to all games; you can also change it in the middle of a game.")
     }
+    var cardAnimations: String { t("Kaartanimaties", "Card animations") }
+    func cardAnimationName(_ speed: CardAnimation) -> String {
+        switch speed {
+        case .none: return t("Geen", "None")
+        case .slow: return t("Langzaam", "Slow")
+        case .fast: return t("Snel", "Fast")
+        }
+    }
+    var cardAnimationsFooter: String {
+        t("Laat zien hoe kaarten van en naar de stapels, de tafel en de handen gaan. Staat Verminder beweging van iOS aan, dan bewegen de kaarten niet.",
+          "Shows cards moving to and from the piles, the table and the hands. Cards don't move when Reduce Motion is on in iOS.")
+    }
     var cardBack: String { t("Achterkant van de kaarten", "Card back") }
     func cardBackName(_ style: CardBackStyle) -> String {
         switch style {
