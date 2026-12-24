@@ -100,7 +100,10 @@ final class Game {
     /// The card you took from the discard pile and must use this turn.
     var tookID: Int?
     var newID: Int?
-    var message = ""
+    /// The text above your hand. Voice assistance reads it aloud, including any texts added later.
+    var message = "" { didSet { messageCount += 1 } }
+    /// How many messages there have been, so a repeated message is noticed too. Not saved.
+    private(set) var messageCount = 0
     var warning = false
     var log: [String] = []
     var round = 0
@@ -150,7 +153,8 @@ final class Game {
     @ObservationIgnored var onSave: ((Game) -> Void)?
     /// Called at every step of a computer turn, so that online players see it too.
     @ObservationIgnored var onStep: (() -> Void)?
-    /// If the table is on screen, the computer uses this to wait until the cards of the previous move are in place.
+    /// While the table is on screen, the computer uses this to wait until the cards of the previous move
+    /// have landed and Voice assistance has finished speaking.
     @ObservationIgnored var waitForAnimations: (@MainActor () async -> Void)?
     /// Cards were just dealt and the table has not shown it yet. Not saved: a resumed game does not deal again.
     @ObservationIgnored var freshDeal = false

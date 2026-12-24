@@ -33,6 +33,18 @@ Kaarten gaan zichtbaar van en naar de stapels, de handen en de tafel, ook bij he
 
 Computerspelers wachten tot de vorige kaart ligt. Kaarten die een tegenstander van de gedekte stapel pakt, blijven gesloten. Staat *Verminder beweging* van iOS aan, dan bewegen de kaarten niet.
 
+## Spraakassistentie
+
+Zet je bij *Instellingen* (het tandwiel) of in de Instellingen-app *Spraakassistentie* aan, dan leest de telefoon voor wie er aan de beurt is ("Jij bent aan de beurt", "Speler één is aan de beurt") en welke tekst er boven je kaarten staat. Dat gaat in de taal van de app en geldt voor alle spellen. Standaard staat het uit.
+
+- Tegenstanders tellen van links naar rechts; namen worden bij de beurt niet genoemd.
+- De stem klinkt ook als de telefoon op stil staat. Muziek van andere apps gaat even zachter.
+- Een andere of betere stem kies je in iOS bij *Instellingen → Toegankelijkheid → Lezen en spreken → Stemmen* (vóór iOS 26 heet dat menu *Gesproken materiaal*). *Stemmen* verschijnt daar pas als *Spreek selectie uit* of *Spreek scherm uit* aanstaat.
+- Computerspelers wachten tot de zin over hun beurt is uitgesproken.
+- Staat VoiceOver aan, dan leest VoiceOver de teksten voor.
+
+Een nieuwe tekst boven de kaarten (`Game.message`) wordt vanzelf voorgelezen.
+
 ## Vuurwerk
 
 Win je het hele spel, dan is er ongeveer 12 seconden vuurwerk achter de eindstand, ook bij een gedeelde winst en online. Bij het winnen van een ronde, of als een tegenstander het spel wint, is er geen vuurwerk. Staat *Verminder beweging* van iOS aan, dan zie je een stilstaand beeld.
@@ -117,6 +129,7 @@ Een online spel heeft geen code, ook niet in een debug-build en ook niet bij de 
 | Bestand | Inhoud |
 | --- | --- |
 | `web/index.html` | De webversie van het spel: één HTML-bestand, open het in een browser |
+| `website/` | De website over de app: voorpagina, `ondersteuning/` en screenshots, alleen HTML zonder JavaScript |
 | `Config/Shared.xcconfig` | Gedeelde build-instellingen; laadt `Local.xcconfig` als die bestaat |
 | `Config/Local.xcconfig.example` | Voorbeeld voor je eigen `Local.xcconfig` met je Team ID |
 | `Jokeren/Cards.swift` | Kaarten, het deck en de controle van sets en rijen (`analyze`) |
@@ -128,11 +141,13 @@ Een online spel heeft geen code, ook niet in een debug-build en ook niet bij de 
 | `Jokeren/Views/OnlineViews.swift` | Online spelen, de lobby en de meldingen op tafel |
 | `Config/Jokeren.entitlements` | Het recht om Game Center te gebruiken (zie *Game Center op een echt toestel*) |
 | `Jokeren/Strings.swift` | Alle teksten in het Nederlands en het Engels, en de taalkeuze |
-| `Jokeren/Settings.bundle/` | De taalkeuze en de kaartanimaties in de Instellingen-app |
+| `Jokeren/Settings.bundle/` | De taalkeuze, de kaartanimaties en de spraakassistentie in de Instellingen-app |
 | `Jokeren/Views/ContentView.swift` | Het speellaken: tegenstanders, stapels, tafel en je hand |
 | `Jokeren/CardAnimation.swift` | De instelling *Kaartanimaties* en alle tijden daarvan |
 | `Jokeren/CardMoves.swift` | Welke kaarten bewogen: het verschil tussen twee toestanden van de tafel |
 | `Jokeren/CardAnimator.swift` | De kaarten die onderweg zijn, en het wachten van de computer daarop |
+| `Jokeren/TableSpeech.swift` | De instelling *Spraakassistentie* en wat er te vertellen valt |
+| `Jokeren/Speaker.swift` | Het voorlezen: volgorde, afbreken, stem en geluid |
 | `Jokeren/Views/CardFlightViews.swift` | De laag met vliegende kaarten boven de tafel |
 | `Jokeren/Views/CardViews.swift` | Kaarten, combinaties, knoppen en de layout die over meerdere regels loopt |
 | `Jokeren/Views/CardBacks.swift` | De acht achterkanten van de kaarten en de keuze daarvan bij *Nieuw spel* |
@@ -157,6 +172,7 @@ De tests dekken:
 - **Spelverloop** (`GameTests`): pakken, de aflegkaart-regel, uitkomen met de drempel, aanleggen, joker ruilen, uitgaan, punten en einde van het spel.
 - **Losse aflegkaart** (`FreeDiscardTests`): de regel *Losse aflegkaart vrij pakken*, ook voor de computer, in regelsets en na bewaren.
 - **Kaartanimaties** (`CardAnimationTests`): de instelling, de tijden, welke kaarten bewegen en het wachten van de computer.
+- **Spraakassistentie** (`SpeechTests`): wat er wordt voorgelezen, in welke volgorde, wat een lopende zin afbreekt en het wachten van de computer.
 - **Taal** (`LocalizationTests`): taalkeuze via de instelling en de toesteltaal de Engelse en Nederlandse teksten en de keuze van de achterkant.
 - **Online** (`OnlineTests`): volledige spellen met 2 en 4 toestellen op een netwerk in het geheugen, wat er werkelijk verstuurd wordt (nooit andermans kaarten of iets waaruit die te berekenen zijn), geweigerde en vervalste zetten, wegvallen, overname, terugkeer en een nieuwe gastheer.
 - **Moeilijkheidsgraden** (`DifficultyTests`): Makkelijk tegen Normaal, Normaal tegen Moeilijk en Makkelijk tegen Moeilijk spelen elk 30 potjes, en Normaal tegen Moeilijk 300 omdat het verschil daar klein is (hele spellen tot 100 strafpunten, om en om beginnend). De test faalt als de makkelijkere graad vaker wint dan de moeilijkere. Elk potje heeft een vaste seed, dus de uitslag is herhaalbaar.

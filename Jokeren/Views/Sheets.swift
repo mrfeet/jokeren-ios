@@ -283,12 +283,13 @@ struct JokerOptionRow: View {
     }
 }
 
-/// Settings for the whole app (all games): size of cards and text, card animations, card back and language.
+/// Settings for the whole app (all games): size of cards and text, card animations, speech, card back and language.
 /// Opened with the gear in the overview and in the game bar.
 struct AppSettingsView: View {
     @AppStorage(OptionKey.displaySize) private var displaySize = DisplaySize.standard.rawValue
     @AppStorage(OptionKey.cardBack) private var cardBack = CardBackStyle.standard.rawValue
     @AppStorage(OptionKey.cardAnimation) private var cardAnimation = CardAnimation.standard.rawValue
+    @AppStorage(OptionKey.speechAssistance) private var speechAssistance = SpeechAssistance.standard
     @Environment(\.openURL) private var openURL
     @Environment(\.dismiss) private var dismiss
     /// In the middle of a game: there is then also a link to the game rules.
@@ -317,6 +318,12 @@ struct AppSettingsView: View {
                     Text(L.cardAnimations)
                 } footer: {
                     Text(L.cardAnimationsFooter)
+                }
+
+                Section {
+                    Toggle(L.speechAssistance, isOn: $speechAssistance)
+                } footer: {
+                    Text(L.speechAssistanceFooter)
                 }
 
                 Section(L.cardBack) {

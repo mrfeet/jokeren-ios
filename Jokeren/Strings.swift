@@ -34,6 +34,9 @@ enum Language: Hashable {
     /// For dates and times in the language of the app.
     var locale: Locale { Locale(identifier: self == .dutch ? "nl_NL" : "en_US") }
 
+    /// The language of the Voice assistance voice.
+    var speechCode: String { self == .dutch ? "nl-NL" : "en-US" }
+
     /// Dutch if the first preferred language is Dutch (`nl`, `nl-NL`, `nl-BE`, ...), otherwise English.
     static func fromPreferredLanguages(_ languages: [String]) -> Language {
         guard let first = languages.first?.lowercased() else { return .english }
@@ -379,6 +382,31 @@ struct Strings {
     var cardAnimationsFooter: String {
         t("Laat zien hoe kaarten van en naar de stapels, de tafel en de handen gaan. Staat Verminder beweging van iOS aan, dan bewegen de kaarten niet.",
           "Shows cards moving to and from the piles, the table and the hands. Cards don't move when Reduce Motion is on in iOS.")
+    }
+    var speechAssistance: String { t("Spraakassistentie", "Voice assistance") }
+    var speechAssistanceFooter: String {
+        t("Leest voor wie er aan de beurt is en wat er boven je kaarten staat, ook als je telefoon op stil staat.\n\nEen andere of betere stem kies je in de Instellingen-app: Toegankelijkheid → \(voiceMenu) → Stemmen. Zie je Stemmen niet, zet daar dan eerst Spreek selectie uit aan.",
+          "Reads aloud whose turn it is and the text above your cards, even when your phone is on silent.\n\nTo choose another or better voice, open the Settings app: Accessibility → \(voiceMenu) → Voices. If you don't see Voices, turn on Speak Selection there first.")
+    }
+    /// Where iOS keeps the voices; the menu has a different name since iOS 26.
+    private var voiceMenu: String {
+        if #available(iOS 26, *) { return t("Lezen en spreken", "Read & Speak") }
+        return t("Gesproken materiaal", "Spoken Content")
+    }
+
+    // MARK: Voice assistance
+
+    /// Without names: you, or the number of the opponent (from left to right).
+    func spokenTurn(seat: Int) -> String {
+        guard seat > 0 else { return t("Jij bent aan de beurt.", "It's your turn.") }
+        let dutchNumbers = ["één", "twee", "drie"], englishNumbers = ["one", "two", "three"]
+        let number = dutchNumbers.indices.contains(seat - 1) ? t(dutchNumbers[seat - 1], englishNumbers[seat - 1]) : "\(seat)"
+        return t("Speler \(number) is aan de beurt.", "It's player \(number)'s turn.")
+    }
+    /// A text from the screen the way you say it: "3–4" becomes "3 tot 4" and "kaart(en)" becomes "kaarten".
+    func spoken(_ text: String) -> String {
+        text.replacingOccurrences(of: "(\\d)–(\\d)", with: t("$1 tot $2", "$1 to $2"), options: .regularExpression)
+            .replacingOccurrences(of: "(\\p{L})\\((\\p{L}+)\\)", with: "$1$2", options: .regularExpression)
     }
     var cardBack: String { t("Achterkant van de kaarten", "Card back") }
     func cardBackName(_ style: CardBackStyle) -> String {
