@@ -291,15 +291,14 @@ struct ContentView: View {
                     .opacity(0.7)
                     .padding(.top, 20)
             } else {
-                let target = game.canPlay && game.me.opened && !game.selected.isEmpty
                 FlowLayout(spacing: 8) {
                     ForEach(game.melds) { meld in
                         MeldView(
                             title: L.meldTitle(meld.owner, meld.info.type),
                             info: meld.info,
                             cardWidth: cardWidth * 0.82,
-                            highlight: target,
-                            swapHighlight: target && game.selected.count == 1,
+                            highlight: game.selectionFits(meld),
+                            swappableJokers: game.swappableJokers(in: meld),
                             place: .meld(meld.id),
                             onTapMeld: { game.tapMeld(meld.id, slot: nil) },
                             onTapJoker: { slot in game.tapMeld(meld.id, slot: slot) }
