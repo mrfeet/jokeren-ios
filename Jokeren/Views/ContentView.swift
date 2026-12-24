@@ -19,6 +19,9 @@ struct ContentView: View {
     /// De uitslag, zodra de laatste kaart op zijn plek ligt.
     @State private var shownResult: RoundResult?
     @State private var animator = CardAnimator()
+    @State private var speaker = Speaker()
+    @AppStorage(SpeechAssistance.settingKey) private var speechOn = SpeechAssistance.standard
+    @Environment(\.scenePhase) private var scenePhase
     @AppStorage(CardAnimation.settingKey) private var cardAnimationRaw = CardAnimation.standard.rawValue
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -72,10 +75,21 @@ struct ContentView: View {
         )
         .foregroundStyle(.white)
         .cardFlights(animator)
-        .onChange(of: game.id, initial: true) { animator.attach(game, speed: cardAnimation) }
+        .onChange(of: game.id, initial: true) {
+            animator.attach(game, speed: cardAnimation)
+            waitForSpeech(animator, speaker)
+        }
         .onChange(of: game.tableCards) { animator.update(cardAnimation) }
         .onChange(of: cardAnimation) { _, speed in if speed == .none { animator.cancel() } }
-        .onDisappear { animator.detach() }
+        .onChange(of: game.speech, initial: true) { _, speech in
+            speaker.update(speech, enabled: speechOn && scenePhase != .background)
+        }
+        .onChange(of: speechOn) { _, on in if on { speaker.restart(game.speech) } else { speaker.stop() } }
+        .onChange(of: scenePhase) { _, phase in if phase == .background { speaker.stop() } }
+        .onDisappear {
+            animator.detach()
+            speaker.stop()
+        }
         .onChange(of: game.roundResult?.id, initial: true) { showResult() }
         .sheet(isPresented: $showSetup) {
             SetupView { setup in
@@ -130,6 +144,14 @@ struct ContentView: View {
             }
         }
         .dynamicTypeSize(displaySize.typeSize(system: systemTypeSize))
+    }
+
+    /// The computer waits not only for the cards, but also until Voice assistance has finished speaking.
+    private func waitForSpeech(_ animator: CardAnimator, _ speaker: Speaker) {
+        game.waitForAnimations = { [weak animator, weak speaker] in
+            await animator?.idle()
+            await speaker?.idle()
+        }
     }
 
     /// Toont de uitslag van de ronde, of haalt hem weg. Beweegt de laatste kaart nog, dan wacht de uitslag daarop.
