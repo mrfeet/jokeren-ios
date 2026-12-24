@@ -187,9 +187,14 @@ struct RoundResultView: View {
         }
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background {
+            // Achter de tekst, zodat de uitslag leesbaar blijft en de knoppen werken.
+            if result.humanWonGame { FireworksView().ignoresSafeArea() }
+        }
         .background(Color.feltDark)
         .foregroundStyle(.white)
-        .presentationDetents([.medium, .large])
+        // Het vuurwerk krijgt het hele scherm.
+        .presentationDetents(result.humanWonGame ? [.large] : [.medium, .large])
     }
 }
 

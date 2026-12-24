@@ -58,6 +58,10 @@ struct RoundResult: Identifiable, Codable {
     let champions: [String]
     /// De speler (jij) heeft als enige de minste strafpunten.
     let humanSoleChampion: Bool
+    /// Het spel is uit en jij hebt de minste strafpunten, eventueel samen met anderen.
+    var humanWonGame: Bool {
+        gameOver && rows.contains { $0.id == 0 && $0.total == rows.map(\.total).min() }
+    }
     /// Index van de winnaar van de ronde.
     var winner: Int?
     /// De ronde stopte omdat niemand nog kon uitgaan. Nil bij een andere afloop en in oudere spellen.
