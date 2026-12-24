@@ -283,8 +283,8 @@ struct JokerOptionRow: View {
     }
 }
 
-/// Instellingen voor de hele app (alle spellen): grootte van kaarten en tekst, kaartanimaties, spraak, achterkant en taal.
-/// Te openen met het tandwiel in het overzicht en in de spelbalk.
+/// Settings for the whole app (all games): size of cards and text, card animations, speech, card back and language.
+/// Opened with the gear in the overview and in the game bar.
 struct AppSettingsView: View {
     @AppStorage(OptionKey.displaySize) private var displaySize = DisplaySize.standard.rawValue
     @AppStorage(OptionKey.cardBack) private var cardBack = CardBackStyle.standard.rawValue

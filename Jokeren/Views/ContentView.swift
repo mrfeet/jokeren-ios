@@ -146,7 +146,7 @@ struct ContentView: View {
         .dynamicTypeSize(displaySize.typeSize(system: systemTypeSize))
     }
 
-    /// De computer wacht niet alleen op de kaarten, maar ook tot Spraakassistentie is uitgesproken.
+    /// The computer waits not only for the cards, but also until Voice assistance has finished speaking.
     private func waitForSpeech(_ animator: CardAnimator, _ speaker: Speaker) {
         game.waitForAnimations = { [weak animator, weak speaker] in
             await animator?.idle()

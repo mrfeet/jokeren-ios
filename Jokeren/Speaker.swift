@@ -1,42 +1,42 @@
 import AVFoundation
 import UIKit
 
-/// Spreekt een zin uit. Los van `Speaker`, zodat de tests zonder geluid draaien.
+/// Speaks a sentence. Separate from `Speaker`, so the tests run without sound.
 @MainActor
 protocol SpeechOutput: AnyObject {
-    /// Spreekt `text` uit en roept `finished` aan als dat klaar is.
+    /// Speaks `text` and calls `finished` when done.
     func speak(_ text: String, in language: Language, finished: @escaping @MainActor () -> Void)
-    /// Stopt meteen.
+    /// Stops immediately.
     func stop()
 }
 
-/// Spraakassistentie aan de speeltafel. Volgt het spel en leest voor wat er nieuw is.
+/// Voice assistance at the table. Follows the game and reads aloud what is new.
 @MainActor
 final class Speaker {
     private let output: SpeechOutput
     private var last: TableSpeech?
-    /// De zin die nu klinkt.
+    /// The sentence being spoken now.
     private(set) var current: TableSpeech.Line?
     private var pending: [TableSpeech.Line] = []
-    /// Hoort bij de huidige zin; een zin die is afgebroken, telt niet meer mee.
+    /// Belongs to the current sentence; an interrupted sentence no longer counts.
     private var token = 0
 
-    /// Langer wacht de computer nooit, ook niet als het toestel niet meldt dat een zin klaar is.
+    /// The computer never waits longer than this, even if the device never reports that a sentence is done.
     static let longestWait = 6.0
 
     init(output: SpeechOutput? = nil) {
         self.output = output ?? SystemSpeech()
     }
 
-    /// De tafel veranderde: vertel wat er nieuw is.
+    /// The table changed: say what is new.
     func update(_ new: TableSpeech, enabled: Bool) {
         let old = last
         last = new
         guard enabled else { return }
         let lines = new.lines(since: old)
         guard !lines.isEmpty || new.turn != old?.turn else { return }
-        // Volgen de beurten elkaar snel op, dan mag de zin over de vorige beurt uitklinken.
-        // Een aanwijzing is dan verouderd en stopt meteen.
+        // When turns follow each other quickly, the sentence about the previous turn may finish.
+        // An instruction is outdated by then and stops immediately.
         if new.turn != old?.turn, case .turn = current {
             pending = lines
         } else {
@@ -46,7 +46,7 @@ final class Speaker {
         }
     }
 
-    /// Vertelt alles opnieuw, bijvoorbeeld als de instelling net is aangezet.
+    /// Says everything again, for example when the setting was just turned on.
     func restart(_ speech: TableSpeech) {
         stop()
         last = nil
@@ -74,7 +74,7 @@ final class Speaker {
         }
     }
 
-    /// Wacht tot alles is uitgesproken, zodat de computer niet door zijn eigen beurt heen speelt.
+    /// Waits until everything has been spoken, so the computer does not play over its own announcement.
     func idle() async {
         let deadline = Date().addingTimeInterval(Self.longestWait)
         while current != nil, Date() < deadline {
@@ -83,7 +83,7 @@ final class Speaker {
     }
 }
 
-/// De spraak van iOS zelf. Staat VoiceOver aan, dan leest VoiceOver de tekst voor in plaats van er doorheen te praten.
+/// The speech of iOS itself. If VoiceOver is on, VoiceOver reads the text instead of us talking over it.
 @MainActor
 final class SystemSpeech: NSObject, SpeechOutput {
     private var synthesizer: AVSpeechSynthesizer?
@@ -95,16 +95,23 @@ final class SystemSpeech: NSObject, SpeechOutput {
         if UIAccessibility.isVoiceOverRunning {
             UIAccessibility.post(notification: .announcement, argument: NSAttributedString(
                 string: text, attributes: [.accessibilitySpeechQueueAnnouncement: true]))
-            // Niet meteen: `Speaker` is nog bezig deze zin te starten.
+            // Not right away: `Speaker` is still starting this sentence.
             Task { finished() }
             return
         }
-        release?.cancel()
         let synthesizer = prepare()
         let utterance = AVSpeechUtterance(string: text)
-        utterance.voice = voice(for: language)
-        speaking = (ObjectIdentifier(utterance), finished)
-        synthesizer.speak(utterance)
+        let id = ObjectIdentifier(utterance)
+        speaking = (id, finished)
+        release?.cancel()
+        Task {
+            // Both can block for a while, so neither runs on the main thread. Activating here also
+            // keeps the synthesizer from doing it implicitly.
+            utterance.voice = await self.voice(for: language)
+            await Self.setAudioActive(true)
+            guard self.speaking?.id == id else { return self.releaseAudio() }
+            synthesizer.speak(utterance)
+        }
     }
 
     func stop() {
@@ -115,14 +122,14 @@ final class SystemSpeech: NSObject, SpeechOutput {
 
     private func prepare() -> AVSpeechSynthesizer {
         if let synthesizer { return synthesizer }
-        // Ook hoorbaar in de stille stand: je hebt zelf om de stem gevraagd. Muziek van andere apps
-        // gaat even zachter; een podcast of luisterboek pauzeert.
+        // Audible in silent mode too: the user asked for the voice. Music from other apps is ducked;
+        // a podcast or audiobook pauses.
         try? AVAudioSession.sharedInstance().setCategory(
             .playback, mode: .voicePrompt, options: [.duckOthers, .interruptSpokenAudioAndMixWithOthers])
         let new = AVSpeechSynthesizer()
         new.delegate = self
         synthesizer = new
-        // Terug uit de Instellingen-app kan er een andere stem gekozen of gedownload zijn.
+        // Back from the Settings app, another voice may have been chosen or downloaded.
         for name in [UIApplication.willEnterForegroundNotification, AVSpeechSynthesizer.availableVoicesDidChangeNotification] {
             NotificationCenter.default.addObserver(self, selector: #selector(forgetVoices), name: name, object: nil)
         }
@@ -133,28 +140,47 @@ final class SystemSpeech: NSObject, SpeechOutput {
         Task { @MainActor in self.voices = [:] }
     }
 
-    /// De stem van iOS voor deze taal. Is dat de eenvoudige stem en staat er een betere op het toestel, dan die.
-    private func voice(for language: Language) -> AVSpeechSynthesisVoice? {
+    private func voice(for language: Language) async -> AVSpeechSynthesisVoice? {
         if let voice = voices[language] { return voice }
+        let voice = await withCheckedContinuation { (found: CheckedContinuation<AVSpeechSynthesisVoice?, Never>) in
+            Self.audioQueue.async { found.resume(returning: Self.findVoice(for: language)) }
+        }
+        voices[language] = voice
+        return voice
+    }
+
+    /// The iOS voice for this language. If that is the basic one and a better one is installed, the better one.
+    nonisolated private static func findVoice(for language: Language) -> AVSpeechSynthesisVoice? {
         let code = language.speechCode
         let standard = AVSpeechSynthesisVoice(language: code)
         let better = AVSpeechSynthesisVoice.speechVoices()
             .filter { $0.language == code && !$0.voiceTraits.contains(.isNoveltyVoice) }
             .max { $0.quality.rawValue < $1.quality.rawValue }
-        var voice = standard
         if standard == nil || standard?.quality == .default, let better,
-           better.quality.rawValue > (standard?.quality.rawValue ?? 0) { voice = better }
-        voices[language] = voice
-        return voice
+           better.quality.rawValue > (standard?.quality.rawValue ?? 0) { return better }
+        return standard
     }
 
-    /// Geeft het geluid terug aan andere apps, maar niet tussen twee zinnen door.
+    /// Hands the audio back to other apps, but not in between two sentences.
     private func releaseAudio() {
         release?.cancel()
         release = Task { [weak self] in
             try? await Task.sleep(for: .seconds(0.6))
             guard !Task.isCancelled, let self, self.speaking == nil else { return }
-            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+            await Self.setAudioActive(false)
+        }
+    }
+
+    /// Turning the audio session on and off can block, so it does not happen on the main thread. The queue is serial:
+    /// a session that is just being released is activated again afterwards, so it never cuts off the new sentence.
+    private static let audioQueue = DispatchQueue(label: "com.mrfeet.jokeren.audio", qos: .userInitiated)
+
+    private static func setAudioActive(_ active: Bool) async {
+        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+            audioQueue.async {
+                try? AVAudioSession.sharedInstance().setActive(active, options: active ? [] : .notifyOthersOnDeactivation)
+                done.resume()
+            }
         }
     }
 
@@ -172,7 +198,7 @@ extension SystemSpeech: AVSpeechSynthesizerDelegate {
         Task { @MainActor in self.ended(id) }
     }
 
-    /// Ook als iOS zelf afbreekt, bijvoorbeeld bij een telefoontje.
+    /// Also when iOS itself interrupts, for example for a phone call.
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
         let id = ObjectIdentifier(utterance)
         Task { @MainActor in self.ended(id) }

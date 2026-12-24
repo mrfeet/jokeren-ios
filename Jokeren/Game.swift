@@ -100,9 +100,9 @@ final class Game {
     /// De kaart die je van de aflegstapel pakte en deze beurt moet gebruiken.
     var tookID: Int?
     var newID: Int?
-    /// De tekst boven je hand. Spraakassistentie leest hem voor, ook als er nieuwe teksten bij komen.
+    /// The text above your hand. Voice assistance reads it aloud, including any texts added later.
     var message = "" { didSet { messageCount += 1 } }
-    /// Hoeveel meldingen er al waren, zodat een herhaalde melding ook opvalt. Wordt niet bewaard.
+    /// How many messages there have been, so a repeated message is noticed too. Not saved.
     private(set) var messageCount = 0
     var warning = false
     var log: [String] = []
@@ -153,8 +153,8 @@ final class Game {
     @ObservationIgnored var onSave: ((Game) -> Void)?
     /// Wordt aangeroepen bij elke stap van een computerbeurt, zodat online spelers die ook zien.
     @ObservationIgnored var onStep: (() -> Void)?
-    /// Staat de tafel op het scherm, dan wacht de computer hiermee tot de kaarten van de vorige zet liggen
-    /// en Spraakassistentie is uitgesproken.
+    /// While the table is on screen, the computer uses this to wait until the cards of the previous move
+    /// have landed and Voice assistance has finished speaking.
     @ObservationIgnored var waitForAnimations: (@MainActor () async -> Void)?
     /// Er is net gedeeld en de tafel heeft dat nog niet laten zien. Wordt niet bewaard: een hervat spel deelt niet opnieuw uit.
     @ObservationIgnored var freshDeal = false

@@ -1,20 +1,20 @@
 import Foundation
 
-/// De app-instelling Spraakassistentie: de telefoon leest voor wie er aan de beurt is en wat er boven je hand staat.
-/// Te kiezen bij Instellingen in de app en in de Instellingen-app (Settings.bundle gebruikt dezelfde sleutel).
+/// The app setting Voice assistance: the phone reads aloud whose turn it is and the text above your hand.
+/// Available in the settings inside the app and in the Settings app (Settings.bundle uses the same key).
 enum SpeechAssistance {
-    /// Sleutel in UserDefaults.
+    /// Key in UserDefaults.
     static let settingKey = "speechAssistance"
-    /// Uit: de app praat pas als je daarom vraagt.
+    /// Off: the app only talks when asked to.
     static let standard = false
 }
 
-/// Wat er op tafel te zeggen valt: wie er aan de beurt is en de tekst boven je hand (`Game.message`).
-/// Een nieuwe tekst op die plek gaat vanzelf mee; hier hoeft niets bij.
+/// What there is to say about the table: whose turn it is and the text above your hand (`Game.message`).
+/// A new text in that place is included automatically; nothing needs to be added here.
 struct TableSpeech: Equatable {
     struct Turn: Equatable {
         let round: Int
-        /// 0 = jij; de tegenstanders tellen van links naar rechts.
+        /// 0 = you; opponents count from left to right.
         let seat: Int
     }
     enum Line: Equatable {
@@ -30,20 +30,20 @@ struct TableSpeech: Equatable {
     }
 
     var game: UUID
-    /// Nil als er niemand aan de beurt is, zoals na een ronde.
+    /// Nil when it is nobody's turn, such as after a round.
     var turn: Turn?
     var message: String
-    /// Telt de meldingen, zodat dezelfde melding nog een keer klinkt als hij opnieuw verschijnt.
+    /// Counts the messages, so the same message is spoken again when it reappears.
     var messageCount: Int
 
-    /// Wat er nieuw is sinds `old`, in de volgorde waarin het klinkt. Nil: vertel alles.
+    /// What is new since `old`, in speaking order. Nil: say everything.
     func lines(since old: TableSpeech?) -> [Line] {
         let old = old?.game == game ? old : nil
         var lines: [Line] = []
         if messageCount != old?.messageCount, !message.isEmpty { lines.append(.message(message)) }
         if let turn, turn != old?.turn {
-            // Bij jouw beurt eerst dat je aan de beurt bent en dan wat je kunt doen. Bij een ander hoort de melding
-            // nog bij jouw vorige beurt, dus die gaat voor.
+            // On your turn: first that it is your turn, then what you can do. On someone else's turn the message
+            // still belongs to your previous turn, so it goes first.
             lines.insert(.turn(seat: turn.seat), at: turn.seat == 0 ? 0 : lines.count)
         }
         return lines
@@ -51,17 +51,17 @@ struct TableSpeech: Equatable {
 }
 
 extension Game {
-    /// Wat Spraakassistentie nu kan vertellen.
+    /// What Voice assistance can say right now.
     var speech: TableSpeech {
         var turn: TableSpeech.Turn?
         var text = message
         if started, phase != .roundOver, players.indices.contains(current) {
             let player = players[current]
-            // Maakt de computer online jouw beurt af, dan ben jij niet echt aan de beurt; de melding legt dat uit.
+            // If the computer finishes your turn online, it is not really your turn; the message explains that.
             if current != 0 || player.onlineStatus != .computer {
                 turn = .init(round: round, seat: current)
             }
-            // Online staat hier wie er speelt, met naam. Dat zegt de zin over de beurt al.
+            // Online this shows who is playing, by name. The sentence about the turn already says that.
             if current != 0, [L.turnOf(player.name), L.computerPlaysFor(player.name)].contains(text) { text = "" }
         }
         return TableSpeech(game: id, turn: turn, message: text, messageCount: messageCount)

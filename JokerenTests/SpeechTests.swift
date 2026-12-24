@@ -5,7 +5,7 @@ import Testing
 @MainActor
 @Suite("Spraakassistentie")
 struct SpeechTests {
-    /// Onthoudt wat er gezegd zou zijn.
+    /// Remembers what would have been said.
     private final class SilentOutput: SpeechOutput {
         var said: [String] = []
         var stops = 0
@@ -16,7 +16,7 @@ struct SpeechTests {
             self.finished = finished
         }
         func stop() { stops += 1 }
-        /// De huidige zin is uitgesproken.
+        /// The current sentence has been spoken.
         func finish() {
             let done = finished
             finished = nil
@@ -67,7 +67,7 @@ struct SpeechTests {
         #expect(speaker.current == nil)
     }
 
-    /// Elke tekst die boven de hand verschijnt, wordt voorgelezen, ook een tekst die nu nog niet bestaat.
+    /// Every text that appears above the hand is read aloud, even one that does not exist yet.
     @Test func anyNewTextIsSpoken() {
         let game = table()
         let output = SilentOutput(), speaker = Speaker(output: output)
@@ -75,11 +75,11 @@ struct SpeechTests {
         game.message = "Een heel nieuwe tekst."
         speaker.update(game.speech, enabled: true)
         #expect(output.said.last == "Een heel nieuwe tekst.")
-        #expect(output.stops == 1) // breekt af wat er nog klonk
+        #expect(output.stops == 1) // interrupts what was still playing
         output.finish()
         game.message = "Een heel nieuwe tekst."
         speaker.update(game.speech, enabled: true)
-        #expect(output.said.count == 3) // dezelfde melding klinkt opnieuw
+        #expect(output.said.count == 3) // the same message is spoken again
     }
 
     @Test func selectingCardsIsSilent() {
@@ -126,7 +126,7 @@ struct SpeechTests {
         #expect(game.speech.lines(since: nil).isEmpty)
     }
 
-    /// Online staat de naam van de speler boven je hand; die wordt niet ook nog voorgelezen.
+    /// Online the name of the player is shown above your hand; it is not read aloud as well.
     @Test func onlineTurnTextIsNotRepeated() {
         let game = table()
         game.players[1].displayName = "Sanne"
@@ -159,7 +159,7 @@ struct SpeechTests {
     @Test func computerWaitsUntilTheSentenceIsDone() async {
         let game = table()
         let output = SilentOutput(), speaker = Speaker(output: output)
-        await speaker.idle() // niets te zeggen: meteen terug
+        await speaker.idle() // nothing to say: returns right away
         speaker.update(game.speech, enabled: true)
         Task {
             try? await Task.sleep(for: .milliseconds(200))

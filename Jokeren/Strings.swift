@@ -34,7 +34,7 @@ enum Language: Hashable {
     /// Voor datums en tijden in de taal van de app.
     var locale: Locale { Locale(identifier: self == .dutch ? "nl_NL" : "en_US") }
 
-    /// De taal van de stem van Spraakassistentie.
+    /// The language of the Voice assistance voice.
     var speechCode: String { self == .dutch ? "nl-NL" : "en-US" }
 
     /// Nederlands als de eerste voorkeurstaal Nederlands is (`nl`, `nl-NL`, `nl-BE`, ...), anders Engels.
@@ -388,22 +388,22 @@ struct Strings {
         t("Leest voor wie er aan de beurt is en wat er boven je kaarten staat, ook als je telefoon op stil staat.\n\nEen andere of betere stem kies je in de Instellingen-app: Toegankelijkheid → \(voiceMenu) → Stemmen. Zie je Stemmen niet, zet daar dan eerst Spreek selectie uit aan.",
           "Reads aloud whose turn it is and the text above your cards, even when your phone is on silent.\n\nTo choose another or better voice, open the Settings app: Accessibility → \(voiceMenu) → Voices. If you don't see Voices, turn on Speak Selection there first.")
     }
-    /// Waar iOS de stemmen heeft staan; het menu heet anders vanaf iOS 26.
+    /// Where iOS keeps the voices; the menu has a different name since iOS 26.
     private var voiceMenu: String {
         if #available(iOS 26, *) { return t("Lezen en spreken", "Read & Speak") }
         return t("Gesproken materiaal", "Spoken Content")
     }
 
-    // MARK: Spraakassistentie
+    // MARK: Voice assistance
 
-    /// Zonder namen: jij, of het nummer van de tegenstander (van links naar rechts).
+    /// Without names: you, or the number of the opponent (from left to right).
     func spokenTurn(seat: Int) -> String {
         guard seat > 0 else { return t("Jij bent aan de beurt.", "It's your turn.") }
         let dutchNumbers = ["één", "twee", "drie"], englishNumbers = ["one", "two", "three"]
         let number = dutchNumbers.indices.contains(seat - 1) ? t(dutchNumbers[seat - 1], englishNumbers[seat - 1]) : "\(seat)"
         return t("Speler \(number) is aan de beurt.", "It's player \(number)'s turn.")
     }
-    /// Een tekst van het scherm zoals je hem uitspreekt: "3–4" wordt "3 tot 4" en "kaart(en)" wordt "kaarten".
+    /// A text from the screen the way you say it: "3–4" becomes "3 tot 4" and "kaart(en)" becomes "kaarten".
     func spoken(_ text: String) -> String {
         text.replacingOccurrences(of: "(\\d)–(\\d)", with: t("$1 tot $2", "$1 to $2"), options: .regularExpression)
             .replacingOccurrences(of: "(\\p{L})\\((\\p{L}+)\\)", with: "$1$2", options: .regularExpression)
