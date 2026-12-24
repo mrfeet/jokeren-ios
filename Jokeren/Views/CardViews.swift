@@ -125,6 +125,8 @@ struct OpenedBadge: View {
     var body: some View {
         Text(L.openedBadge)
             .font(.caption2.bold())
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
             .padding(.horizontal, 5)
             .background(Color.gold, in: RoundedRectangle(cornerRadius: 4))
             .foregroundStyle(.black)

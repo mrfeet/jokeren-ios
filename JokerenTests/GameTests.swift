@@ -157,6 +157,62 @@ struct GameTests {
         #expect(game.players[0].hand.count == 3)
     }
 
+    @Test func discardingWithTooFewPointsSaysCardsWentBack() {
+        let game = makeGame(hands: [cards("2H 3H 4H 9C 5D"), cards("AS", from: 50)], phase: .play)
+        game.select("2H 3H 4H")
+        game.humanMeld()
+        game.select("9C")
+        game.humanDiscard()
+        #expect(!game.askOpenFirst)
+        #expect(game.current == 1)
+        #expect(game.warning)
+        #expect(game.message == L.discardedWithoutOpening)
+    }
+
+    @Test func discardingWithEnoughPointsAsksFirst() {
+        let game = makeGame(hands: [cards("BH VH HH 9C 5D"), cards("AS", from: 50)], phase: .play)
+        game.select("BH VH HH")
+        game.humanMeld()
+        game.select("9C")
+        game.humanDiscard()
+        #expect(game.askOpenFirst)
+        #expect(game.discard.isEmpty)
+        #expect(game.staged.count == 1)
+        // Eerst uitkomen: de gekozen kaart blijft geselecteerd en kan daarna gewoon weg.
+        game.humanOpen()
+        #expect(game.melds.count == 1)
+        game.humanDiscard()
+        #expect(game.discard.count == 1)
+        #expect(game.current == 1)
+        #expect(!game.warning)
+    }
+
+    @Test func discardingAnywayPutsStagedCardsBack() {
+        let game = makeGame(hands: [cards("BH VH HH 9C 5D"), cards("AS", from: 50)], phase: .play)
+        game.select("BH VH HH")
+        game.humanMeld()
+        game.select("9C")
+        game.humanDiscard(withoutOpening: true)
+        #expect(!game.askOpenFirst)
+        #expect(game.staged.isEmpty)
+        #expect(game.players[0].hand.count == 4)
+        #expect(game.message == L.discardedWithoutOpening)
+    }
+
+    /// De gepakte aflegkaart ligt klaar: de vraag komt, maar zonder uit te komen mag je niet afleggen.
+    @Test func stagedTakenCardStillAsksToOpenFirst() {
+        let game = makeGame(hands: [cards("BH VH 9C 5D")], discard: cards("HH", from: 100))
+        game.humanDraw(fromDiscard: true)
+        game.select("BH VH HH")
+        game.humanMeld()
+        game.select("9C")
+        game.humanDiscard()
+        #expect(game.askOpenFirst)
+        game.humanDiscard(withoutOpening: true)
+        #expect(game.discard.isEmpty)
+        #expect(game.staged.count == 1)
+    }
+
     @Test func meldAfterOpeningGoesStraightToTable() {
         let game = makeGame(hands: [cards("2H 3H 4H 9C")], opened: [true], phase: .play)
         game.select("2H 3H 4H")

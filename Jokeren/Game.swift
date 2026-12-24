@@ -88,6 +88,8 @@ final class Game {
     var stagedInfo: [MeldInfo] = []
     /// Een openstaande vraag welke kaart de joker voorstelt.
     var jokerChoice: JokerChoice?
+    /// Je wilt afleggen terwijl er genoeg klaarligt om uit te komen: vraag of je niet eerst wilt uitkomen.
+    var askOpenFirst = false
     var selected: Set<Int> = []
     var current = 0
     var phase: Phase = .draw
@@ -228,6 +230,7 @@ final class Game {
         staged = []
         stagedInfo = []
         jokerChoice = nil
+        askOpenFirst = false
         tookID = nil
         newID = nil
         swaps = []
@@ -700,17 +703,24 @@ final class Game {
         say(L.cardsTakenBack)
     }
 
-    func humanDiscard() {
+    /// Legt de gekozen kaart af. Ligt er genoeg klaar om uit te komen, dan volgt eerst een vraag (`askOpenFirst`);
+    /// met `withoutOpening` heb je die al beantwoord.
+    func humanDiscard(withoutOpening: Bool = false) {
         guard canPlay else { return }
         let cards = selectedCards
         guard cards.count == 1, let card = cards.first else {
             say(L.selectOneToDiscard, warn: true)
             return
         }
+        if !withoutOpening, !players[0].opened, !staged.isEmpty, stagedTotal >= minOpen {
+            askOpenFirst = true
+            return
+        }
         do { _ = try check(.discard(card.id), by: 0) } catch { return warn(error) }
-        if !staged.isEmpty { unstage() }
+        let notOpened = !staged.isEmpty
+        if notOpened { unstage() }
         selected = []
-        say("")
+        say(notOpened ? L.discardedWithoutOpening : "", warn: notOpened)
         _ = play(.discard(card.id))
     }
 
