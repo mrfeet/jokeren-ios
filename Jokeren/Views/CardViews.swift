@@ -140,6 +140,8 @@ struct MeldView: View {
     var cardWidth: CGFloat = 40
     var highlight = false
     var swapHighlight = false
+    /// Waar deze kaarten liggen, voor de animaties (nil = zonder).
+    var place: CardPlace?
     var onTapMeld: (() -> Void)?
     var onTapJoker: ((Slot) -> Void)?
 
@@ -151,6 +153,7 @@ struct MeldView: View {
                     if slot.card.isJoker {
                         CardView(card: slot.card, width: cardWidth,
                                  jokerLabel: rankLabel(slot.rank) + slot.suit.symbol)
+                            .cardSpot(place, card: slot.card)
                             .overlay(RoundedRectangle(cornerRadius: cardWidth * 0.13)
                                 .stroke(swapHighlight ? Color.jokerPurple : .clear, lineWidth: 3))
                             .onTapGesture {
@@ -158,6 +161,7 @@ struct MeldView: View {
                             }
                     } else {
                         CardView(card: slot.card, width: cardWidth)
+                            .cardSpot(place, card: slot.card)
                     }
                 }
             }
