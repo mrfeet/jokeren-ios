@@ -129,6 +129,75 @@ struct CardMovesTests {
         #expect(swap.contains(CardMove(card: slot?.card, from: .meld(4), to: .hand)))
     }
 
+    // MARK: Op volgorde: kaarten vertrekken zoals de combinatie ligt, van links naar rechts
+
+    private func selected(_ game: Game, _ ids: [Int]) -> [Card] {
+        ids.compactMap { id in game.me.hand.first { $0.id == id } }
+    }
+
+    /// De hand staat in de volgorde 1-3-2, dus de kaarten worden ook zo gekozen.
+    @Test(arguments: ["5H 7H 6H", "10S 10D 10H", "5H 7H *", "* 7H 6H"])
+    func newMeldLeavesInTableOrder(hand: String) {
+        let game = makeGame(hands: [cards(hand + " 2C 3D"), cards("4S 5H", from: 20)], opened: [true, false], phase: .play)
+        game.selected = [0, 1, 2]
+        let laid = moves(game) {
+            game.humanMeld()
+            // Kan de joker meer kaarten zijn, dan kies je de eerste mogelijkheid.
+            if let choice = game.jokerChoice { game.resolveJokerChoice(choice, with: choice.options[0]) }
+        }
+        #expect(laid.count == 3)
+        #expect(laid.map(\.card) == game.melds[0].info.layout.map(\.card))
+    }
+
+    @Test func stagingAndGoingDownKeepTableOrder() {
+        let game = makeGame(hands: [cards("5H 7H * 10S 10D 10H 2C"), cards("4S 5H", from: 20)], phase: .play)
+        game.selected = [0, 1, 2]
+        let run = moves(game) { game.humanMeld() }
+        #expect(run.map(\.card?.id) == [0, 2, 1]) // de joker ligt in het midden
+        #expect(run.map(\.card) == game.stagedInfo[0].layout.map(\.card))
+        game.selected = [3, 4, 5]
+        let set = moves(game) { game.humanMeld() }
+        #expect(set.map(\.card) == game.stagedInfo[1].layout.map(\.card))
+
+        let down = moves(game) { game.humanOpen() }
+        #expect(down.count == 6 && down.allSatisfy { $0.from == .staged })
+        #expect(down.map(\.card) == game.melds.flatMap { $0.info.layout.map(\.card) })
+        // De ene combinatie na de andere.
+        #expect(down.map(\.to) == game.melds.flatMap { Array(repeating: CardPlace.meld($0.id), count: 3) })
+    }
+
+    @Test func layingOffSeveralCardsKeepsTableOrder() {
+        let game = makeGame(hands: [cards("9H 8H 3H 4H 2C"), cards("4S 5H", from: 20)], melds: [meld("5H 6H 7H", id: 4)],
+                            opened: [true, true], phase: .play)
+        game.selected = [0, 1, 2, 3]
+        let off = moves(game) { game.tapMeld(4, slot: nil) }
+        #expect(off.map(\.card?.id) == [2, 3, 1, 0])
+    }
+
+    @Test func opponentGoesDownInTableOrder() throws {
+        let game = makeGame(hands: [cards("2S 3H"), cards("5H 7H 6H 10S 10D * 4C", from: 20)], opened: [false, false], phase: .play)
+        game.current = 1
+        let hand = game.players[1].hand
+        let plans = try [Array(hand[0..<3]), Array(hand[3..<6])].map { MeldPlan($0, as: try #require(analyze($0))) }
+        var error: Error?
+        let down = moves(game) { do { try game.perform(.open(plans), by: 1) } catch let e { error = e } }
+        #expect(error == nil)
+        #expect(down.count == 6 && down.allSatisfy { $0.from == .seat(1) })
+        #expect(down.map(\.card) == game.melds.flatMap { $0.info.layout.map(\.card) })
+    }
+
+    /// Een kaart die rechtstreeks van de aflegstapel op tafel komt, gaat niet voor zijn beurt.
+    @Test func cardFromTheDiscardWaitsItsTurn() {
+        let game = makeGame(hands: [cards("2S 3H"), cards("5H 6H 4C", from: 20)], discard: cards("7H", from: 50))
+        game.current = 1
+        let laid = moves(game) {
+            let run = [game.players[1].hand[0], game.players[1].hand[1], game.discard.removeLast()]
+            game.players[1].hand.removeFirst(2)
+            game.melds.append(Meld(id: 9, ownerID: 1, cards: run, info: analyze(run)!))
+        }
+        #expect(laid.map(\.card?.id) == [20, 21, 50])
+    }
+
     /// Een kaart die een tegenstander van de gedekte stapel pakt, blijft geheim.
     @Test func opponentDrawIsSecret() {
         let game = makeGame(hands: [cards("2S 3H"), cards("4S 5H", from: 20)], stock: cards("9D 8D", from: 40),
@@ -237,6 +306,20 @@ struct CardAnimatorTests {
         animator.update(.slow, now: now.addingTimeInterval(0.45))
         #expect(animator.flights.count == 1)
         #expect(abs((animator.flights.first?.origin.minX ?? 0) - 50) < 1)
+    }
+
+    /// Wat later in de combinatie ligt, vertrekt later, komt later aan en vliegt erbovenop.
+    @Test func meldLandsFromLeftToRight() {
+        let game = makeGame(hands: [cards("5H 7H 6H 2C"), cards("4S 5H", from: 20)], opened: [true, false], phase: .play)
+        let animator = CardAnimator()
+        for card in game.me.hand { animator.setFrame(pile, for: .init(place: .hand, card: card.id)) }
+        animator.attach(game, speed: .slow)
+        game.selected = [0, 1, 2]
+        game.humanMeld()
+        animator.update(.slow)
+        let flights = animator.flights
+        #expect(flights.map(\.move.card?.id) == [0, 2, 1])
+        #expect(zip(flights, flights.dropFirst()).allSatisfy { $0.start < $1.start && $0.end < $1.end })
     }
 
     @Test func opponentMovesQueueUp() {
