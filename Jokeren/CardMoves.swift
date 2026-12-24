@@ -39,6 +39,7 @@ struct CardMove: Equatable {
 struct TableCards: Equatable {
     struct Laid: Equatable {
         let id: Int
+        /// Van links naar rechts, zoals ze op tafel liggen.
         let cards: [Card]
     }
 
@@ -108,10 +109,14 @@ struct TableCards: Equatable {
             moves += Array(repeating: CardMove(card: nil, from: .stock, to: .seat(seat)), count: drawn[seat])
         }
 
-        // Eerst pakken, dan de tafel, dan afleggen.
+        // Eerst pakken, dan de tafel, dan afleggen. Alleen de bestemming telt, zodat de kaarten van een combinatie
+        // bij elkaar blijven, van links naar rechts.
         func order(_ move: CardMove) -> Int {
-            if move.to == .discard { return 2 }
-            return move.from == .stock || move.from == .discard ? 0 : 1
+            switch move.to {
+            case .stock, .hand, .seat: return 0
+            case .staged, .meld: return 1
+            case .discard: return 2
+            }
         }
         return moves.enumerated()
             .sorted { (order($0.element), $0.offset) < (order($1.element), $1.offset) }
@@ -137,10 +142,17 @@ struct TableCards: Equatable {
 
 extension Game {
     var tableCards: TableCards {
+        /// De kaarten zoals ze liggen, van links naar rechts; `cards` staat in de volgorde waarin ze gekozen zijn.
+        func inTableOrder(_ cards: [Card], _ info: MeldInfo?) -> [Card] {
+            let laid = info?.layout.map(\.card) ?? []
+            return laid.count == cards.count && Set(laid) == Set(cards) ? laid : cards
+        }
         let mine = (players.first?.hand.count ?? 0) + staged.reduce(0) { $0 + $1.count }
         return TableCards(game: id, round: round, current: current, hand: players.first?.hand ?? [],
-                          staged: staged.flatMap { $0 }, discard: discard, stock: stock.count,
-                          melds: melds.map { .init(id: $0.id, cards: $0.cards) },
+                          staged: staged.indices.flatMap { i in
+                              inTableOrder(staged[i], stagedInfo.indices.contains(i) ? stagedInfo[i] : nil)
+                          }, discard: discard, stock: stock.count,
+                          melds: melds.map { .init(id: $0.id, cards: inTableOrder($0.cards, $0.info)) },
                           counts: players.indices.map { $0 == 0 ? mine : players[$0].hand.count })
     }
 }
