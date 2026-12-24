@@ -33,6 +33,10 @@ Kaarten gaan zichtbaar van en naar de stapels, de handen en de tafel, ook bij he
 
 Computerspelers wachten tot de vorige kaart ligt. Kaarten die een tegenstander van de gedekte stapel pakt, blijven gesloten. Staat *Verminder beweging* van iOS aan, dan bewegen de kaarten niet.
 
+## Vuurwerk
+
+Win je het hele spel, dan is er ongeveer 12 seconden vuurwerk achter de eindstand, ook bij een gedeelde winst en online. Bij het winnen van een ronde, of als een tegenstander het spel wint, is er geen vuurwerk. Staat *Verminder beweging* van iOS aan, dan zie je een stilstaand beeld.
+
 ## Online spelen via Game Center
 
 Met 2 tot 4 mensen tegelijk aan één tafel, rechtstreeks tussen de toestellen (GameKit, `GKMatch`). Er is geen eigen server. Tegen de computer spelen werkt zoals altijd, zonder in te loggen.
