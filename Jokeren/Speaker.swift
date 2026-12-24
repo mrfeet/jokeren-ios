@@ -122,10 +122,18 @@ final class SystemSpeech: NSObject, SpeechOutput {
         let new = AVSpeechSynthesizer()
         new.delegate = self
         synthesizer = new
+        // Terug uit de Instellingen-app kan er een andere stem gekozen of gedownload zijn.
+        for name in [UIApplication.willEnterForegroundNotification, AVSpeechSynthesizer.availableVoicesDidChangeNotification] {
+            NotificationCenter.default.addObserver(self, selector: #selector(forgetVoices), name: name, object: nil)
+        }
         return new
     }
 
-    /// De stem met de beste kwaliteit die op het toestel staat.
+    @objc nonisolated private func forgetVoices() {
+        Task { @MainActor in self.voices = [:] }
+    }
+
+    /// De stem van iOS voor deze taal. Is dat de eenvoudige stem en staat er een betere op het toestel, dan die.
     private func voice(for language: Language) -> AVSpeechSynthesisVoice? {
         if let voice = voices[language] { return voice }
         let code = language.speechCode
@@ -134,7 +142,8 @@ final class SystemSpeech: NSObject, SpeechOutput {
             .filter { $0.language == code && !$0.voiceTraits.contains(.isNoveltyVoice) }
             .max { $0.quality.rawValue < $1.quality.rawValue }
         var voice = standard
-        if let better, better.quality.rawValue > (standard?.quality.rawValue ?? 0) { voice = better }
+        if standard == nil || standard?.quality == .default, let better,
+           better.quality.rawValue > (standard?.quality.rawValue ?? 0) { voice = better }
         voices[language] = voice
         return voice
     }

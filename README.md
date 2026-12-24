@@ -39,6 +39,7 @@ Zet je bij *Instellingen* (het tandwiel) of in de Instellingen-app *Spraakassist
 
 - Tegenstanders tellen van links naar rechts; namen worden bij de beurt niet genoemd.
 - De stem klinkt ook als de telefoon op stil staat. Muziek van andere apps gaat even zachter.
+- Een andere of betere stem kies je in iOS bij *Instellingen → Toegankelijkheid → Lezen en spreken → Stemmen* (vóór iOS 26 heet dat menu *Gesproken materiaal*). *Stemmen* verschijnt daar pas als *Spreek selectie uit* of *Spreek scherm uit* aanstaat.
 - Computerspelers wachten tot de zin over hun beurt is uitgesproken.
 - Staat VoiceOver aan, dan leest VoiceOver de teksten voor.
 

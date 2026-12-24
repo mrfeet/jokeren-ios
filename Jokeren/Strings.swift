@@ -385,8 +385,13 @@ struct Strings {
     }
     var speechAssistance: String { t("Spraakassistentie", "Voice assistance") }
     var speechAssistanceFooter: String {
-        t("Leest voor wie er aan de beurt is en wat er boven je kaarten staat, ook als je telefoon op stil staat.",
-          "Reads aloud whose turn it is and the text above your cards, even when your phone is on silent.")
+        t("Leest voor wie er aan de beurt is en wat er boven je kaarten staat, ook als je telefoon op stil staat.\n\nEen andere of betere stem kies je in de Instellingen-app: Toegankelijkheid → \(voiceMenu) → Stemmen. Zie je Stemmen niet, zet daar dan eerst Spreek selectie uit aan.",
+          "Reads aloud whose turn it is and the text above your cards, even when your phone is on silent.\n\nTo choose another or better voice, open the Settings app: Accessibility → \(voiceMenu) → Voices. If you don't see Voices, turn on Speak Selection there first.")
+    }
+    /// Waar iOS de stemmen heeft staan; het menu heet anders vanaf iOS 26.
+    private var voiceMenu: String {
+        if #available(iOS 26, *) { return t("Lezen en spreken", "Read & Speak") }
+        return t("Gesproken materiaal", "Spoken Content")
     }
 
     // MARK: Spraakassistentie
