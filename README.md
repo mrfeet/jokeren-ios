@@ -38,7 +38,7 @@ Computerspelers wachten tot de vorige kaart ligt. Kaarten die een tegenstander v
 Zet je bij *Instellingen* (het tandwiel) of in de Instellingen-app *Spraakassistentie* aan, dan leest de telefoon voor wie er aan de beurt is ("Jij bent aan de beurt", "Speler één is aan de beurt") en welke tekst er boven je kaarten staat. Dat gaat in de taal van de app en geldt voor alle spellen. Standaard staat het uit.
 
 - Tegenstanders tellen van links naar rechts; namen worden bij de beurt niet genoemd.
-- De stem klinkt ook als de telefoon op stil staat. Muziek van andere apps gaat even zachter.
+- De stem klinkt ook als de telefoon op stil staat en volgt het gewone volume. Muziek van andere apps gaat even zachter.
 - De stem kies je in de app, bij *Instellingen → Stem*, apart voor Nederlands en Engels. Tik op een stem om hem te horen. De stem die in iOS zelf gekozen is, geldt niet: sinds iOS 26 krijgen apps die keuze niet meer betrouwbaar door.
 - Meer of betere stemmen download je bij *Instellingen → Toegankelijkheid → Lezen en spreken → Stemmen* (vóór iOS 26 heet dat menu *Gesproken materiaal*). *Stemmen* verschijnt daar pas als *Spreek selectie uit* of *Spreek scherm uit* aanstaat. Siri-stemmen zijn niet beschikbaar voor apps.
 - Computerspelers wachten tot de zin over hun beurt is uitgesproken.
