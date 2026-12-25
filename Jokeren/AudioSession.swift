@@ -64,7 +64,9 @@ final class AudioSession {
                 let session = AVAudioSession.sharedInstance()
                 switch mode {
                 case .voice:
-                    try? session.setCategory(.playback, mode: .voicePrompt,
+                    // Not .voicePrompt: that seems to have its own volume, apart from the normal one, so the voice
+                    // can be very quiet on a loud device.
+                    try? session.setCategory(.playback, mode: .default,
                                              options: [.duckOthers, .interruptSpokenAudioAndMixWithOthers])
                     try? session.setActive(true)
                 case .music:
