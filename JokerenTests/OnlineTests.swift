@@ -65,6 +65,24 @@ private final class Bench {
         }
     }
 
+    /// Deals the first round again in a fixed way, with A to start. With random cards someone occasionally goes
+    /// out within a few turns, and then the game is over before the test gets to the part it is about.
+    func dealFixedCards() async {
+        let g = host.game
+        var generator = SeededGenerator(seed: 1)
+        var deck = makeDeck(using: &generator)
+        for i in g.players.indices {
+            g.players[i].hand = Array(deck.prefix(13))
+            deck.removeFirst(13)
+        }
+        g.discard = [deck.removeLast()]
+        g.stock = deck
+        g.current = 0
+        g.onSave?(g) // the host sends the new cards to everyone, and to the reserve
+        await settle()
+        checkCards()
+    }
+
     func pass(_ seconds: Double) async {
         let limit = clock.time + seconds
         while clock.step(until: limit) { await settle() }
@@ -293,6 +311,7 @@ struct OnlineTests {
         let bench = await Bench(["A", "B", "C"])
         bench["A"].start(GameSetup(endScore: 500), bots: 0)
         await bench.settle()
+        await bench.dealFixedCards()
         for _ in 0..<3 { if let table = bench.turn { await bench.playTurn(table) } }
         try checkNothingRevealsTheDeal(bench, reserves: [1: "B"])
 
@@ -460,6 +479,7 @@ struct OnlineTests {
         let bench = await Bench(["A", "B", "C"])
         bench["A"].start(GameSetup(), bots: 0)
         await bench.settle()
+        await bench.dealFixedCards()
         bench.network.isolate("C")
         await bench.settle()
         #expect(bench.host.seats[2].status == .away)
@@ -506,6 +526,7 @@ struct OnlineTests {
         let bench = await Bench(["A", "B", "C"])
         bench["A"].start(GameSetup(), bots: 0)
         await bench.settle()
+        await bench.dealFixedCards()
         // Play until it is C's turn; C takes a discard and then drops out.
         while bench.host.game.current != 2, let table = bench.turn { await bench.playTurn(table) }
         bench["C"].game.humanDraw(fromDiscard: true)
@@ -568,9 +589,10 @@ struct OnlineTests {
         let bench = await Bench(["A", "B", "C", "D"])
         bench["A"].start(GameSetup(), bots: 0)
         await bench.settle()
+        await bench.dealFixedCards()
         for _ in 0..<5 { if let table = bench.turn { await bench.playTurn(table) } }
         let hands = bench.host.game.players.map { Set($0.hand.map(\.id)) }
-        let phase = bench.host.game.phase
+        #expect(bench.host.game.phase != .roundOver, "de overname valt midden in een ronde")
 
         bench.network.isolate("A")
         await bench.settle()
@@ -580,9 +602,7 @@ struct OnlineTests {
         #expect(bench["B"].host != nil)
         #expect(["B", "C", "D"].allSatisfy { bench[$0].epoch == 2 && bench[$0].hostID == "B" })
         #expect(bench["C"].status == .playing)
-        if phase != .roundOver {
-            #expect(bench["B"].host?.game.players.map { Set($0.hand.map(\.id)) } == hands, "zelfde kaarten als voor de overname")
-        }
+        #expect(bench["B"].host?.game.players.map { Set($0.hand.map(\.id)) } == hands, "zelfde kaarten als voor de overname")
         await bench.pass(6)
         #expect(bench["B"].host?.seats[0].status == .computer)
 
