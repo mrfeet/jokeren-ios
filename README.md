@@ -49,6 +49,8 @@ Een nieuwe tekst boven de kaarten (`Game.message`) wordt vanzelf voorgelezen.
 
 Win je het hele spel, dan is er ongeveer 12 seconden vuurwerk achter de eindstand, ook bij een gedeelde winst en online. Bij het winnen van een ronde, of als een tegenstander het spel wint, is er geen vuurwerk. Staat *Verminder beweging* van iOS aan, dan zie je een stilstaand beeld.
 
+Bij het vuurwerk klinkt een overwinningsliedje (`Jokeren/victory.m4a`). De maat valt samen met de knallen: elke 0,6 seconde een tel. Het liedje volgt de stilknop van de telefoon, stopt als je verdergaat en blijft weg als een andere app al muziek speelt.
+
 ## Online spelen via Game Center
 
 Met 2 tot 4 mensen tegelijk aan één tafel, rechtstreeks tussen de toestellen (GameKit, `GKMatch`). Er is geen eigen server. Tegen de computer spelen werkt zoals altijd, zonder in te loggen.
@@ -148,6 +150,8 @@ Een online spel heeft geen code, ook niet in een debug-build en ook niet bij de 
 | `Jokeren/CardAnimator.swift` | De kaarten die onderweg zijn, en het wachten van de computer daarop |
 | `Jokeren/TableSpeech.swift` | De instelling *Spraakassistentie* en wat er te vertellen valt |
 | `Jokeren/Speaker.swift` | Het voorlezen: volgorde, afbreken, stem en geluid |
+| `Jokeren/AudioSession.swift` | Het geluid van de app, gedeeld door de spraakassistentie en het overwinningsliedje |
+| `Jokeren/VictoryMusic.swift` | Het overwinningsliedje bij het vuurwerk |
 | `Jokeren/Views/CardFlightViews.swift` | De laag met vliegende kaarten boven de tafel |
 | `Jokeren/Views/CardViews.swift` | Kaarten, combinaties, knoppen en de layout die over meerdere regels loopt |
 | `Jokeren/Views/CardBacks.swift` | De acht achterkanten van de kaarten en de keuze daarvan bij *Nieuw spel* |

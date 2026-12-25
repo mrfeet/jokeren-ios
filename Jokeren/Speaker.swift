@@ -89,7 +89,6 @@ final class SystemSpeech: NSObject, SpeechOutput {
     private var synthesizer: AVSpeechSynthesizer?
     private var voices: [Language: AVSpeechSynthesisVoice] = [:]
     private var speaking: (id: ObjectIdentifier, finished: @MainActor () -> Void)?
-    private var release: Task<Void, Never>?
 
     func speak(_ text: String, in language: Language, finished: @escaping @MainActor () -> Void) {
         if UIAccessibility.isVoiceOverRunning {
@@ -103,12 +102,11 @@ final class SystemSpeech: NSObject, SpeechOutput {
         let utterance = AVSpeechUtterance(string: text)
         let id = ObjectIdentifier(utterance)
         speaking = (id, finished)
-        release?.cancel()
         Task {
             // Both can block for a while, so neither runs on the main thread. Activating here also
             // keeps the synthesizer from doing it implicitly.
             utterance.voice = await self.voice(for: language)
-            await Self.setAudioActive(true)
+            await AudioSession.shared.begin(.voice)
             guard self.speaking?.id == id else { return self.releaseAudio() }
             synthesizer.speak(utterance)
         }
@@ -122,10 +120,6 @@ final class SystemSpeech: NSObject, SpeechOutput {
 
     private func prepare() -> AVSpeechSynthesizer {
         if let synthesizer { return synthesizer }
-        // Audible in silent mode too: the user asked for the voice. Music from other apps is ducked;
-        // a podcast or audiobook pauses.
-        try? AVAudioSession.sharedInstance().setCategory(
-            .playback, mode: .voicePrompt, options: [.duckOthers, .interruptSpokenAudioAndMixWithOthers])
         let new = AVSpeechSynthesizer()
         new.delegate = self
         synthesizer = new
@@ -143,7 +137,7 @@ final class SystemSpeech: NSObject, SpeechOutput {
     private func voice(for language: Language) async -> AVSpeechSynthesisVoice? {
         if let voice = voices[language] { return voice }
         let voice = await withCheckedContinuation { (found: CheckedContinuation<AVSpeechSynthesisVoice?, Never>) in
-            Self.audioQueue.async { found.resume(returning: Self.findVoice(for: language)) }
+            Self.voiceQueue.async { found.resume(returning: Self.findVoice(for: language)) }
         }
         voices[language] = voice
         return voice
@@ -161,28 +155,14 @@ final class SystemSpeech: NSObject, SpeechOutput {
         return standard
     }
 
-    /// Hands the audio back to other apps, but not in between two sentences.
+    /// Done speaking, unless a new sentence has already taken over.
     private func releaseAudio() {
-        release?.cancel()
-        release = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(0.6))
-            guard !Task.isCancelled, let self, self.speaking == nil else { return }
-            await Self.setAudioActive(false)
-        }
+        guard speaking == nil else { return }
+        AudioSession.shared.end(.voice)
     }
 
-    /// Turning the audio session on and off can block, so it does not happen on the main thread. The queue is serial:
-    /// a session that is just being released is activated again afterwards, so it never cuts off the new sentence.
-    private static let audioQueue = DispatchQueue(label: "com.mrfeet.jokeren.audio", qos: .userInitiated)
-
-    private static func setAudioActive(_ active: Bool) async {
-        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
-            audioQueue.async {
-                try? AVAudioSession.sharedInstance().setActive(active, options: active ? [] : .notifyOthersOnDeactivation)
-                done.resume()
-            }
-        }
-    }
+    /// Looking up a voice can block, so it does not happen on the main thread.
+    private static let voiceQueue = DispatchQueue(label: "com.mrfeet.jokeren.voices", qos: .userInitiated)
 
     private func ended(_ id: ObjectIdentifier) {
         guard let speaking, speaking.id == id else { return }

@@ -98,31 +98,41 @@ struct Fireworks {
     }
 }
 
-/// Speelt het vuurwerk één keer af. Met Verminder beweging staat er een stilstaand beeld.
+/// Plays the fireworks once, with the victory tune. With Reduce Motion there is a still image, also with the tune.
 struct FireworksView: View {
     @State private var fireworks = Fireworks()
-    @State private var start = Date.now
+    @State private var music = VictoryMusic()
+    /// Nil until the sound is ready, so the bursts are on the beat.
+    @State private var start: Date?
     @State private var isDone = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         Group {
             if reduceMotion {
-                // Midden in de finale, als er veel tegelijk te zien is.
+                // In the middle of the finale, when there is a lot to see at once.
                 Canvas { context, size in fireworks.draw(in: context, size: size, at: 10.2) }
             } else if !isDone {
                 TimelineView(.animation) { timeline in
                     Canvas { context, size in
+                        guard let start else { return }
                         fireworks.draw(in: context, size: size, at: timeline.date.timeIntervalSince(start))
                     }
                 }
-                .task {
-                    start = .now
-                    guard (try? await Task.sleep(for: .seconds(fireworks.duration))) != nil else { return }
-                    isDone = true
-                }
             }
         }
+        .task {
+            await music.prepare()
+            // Also when the player has already moved on: `stop` then releases the audio again.
+            defer { music.stop() }
+            guard !Task.isCancelled else { return }
+            start = .now
+            music.play()
+            guard (try? await Task.sleep(for: .seconds(fireworks.duration))) != nil else { return }
+            isDone = true
+        }
+        .onChange(of: scenePhase) { _, phase in if phase == .background { music.stop() } }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
