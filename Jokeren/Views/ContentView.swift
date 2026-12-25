@@ -372,7 +372,8 @@ struct ContentView: View {
                     handCard(card)
                 }
             }
-            .padding(.top, 8)
+            // Room for a selected card in the top row: 11 higher, plus 2 of border.
+            .padding(.top, 13)
             .animation(.easeOut(duration: 0.12), value: game.selected)
 
             ScrollView(.horizontal, showsIndicators: false) {
@@ -423,13 +424,16 @@ struct ContentView: View {
         let color: Color = isSelected ? .gold : (isTaken || isNew) ? .cyan : .clear
         return CardView(card: card, width: cardWidth)
             .overlay(
-                RoundedRectangle(cornerRadius: cardWidth * 0.13)
-                    .strokeBorder(color, style: StrokeStyle(lineWidth: 3, dash: isTaken && !isSelected ? [5, 3] : []))
+                // The extra thickness of a selected card goes outward, so that the border does not cover the rank.
+                RoundedRectangle(cornerRadius: cardWidth * 0.13 + (isSelected ? 2 : 0))
+                    .strokeBorder(color, style: StrokeStyle(lineWidth: isSelected ? 5 : 3,
+                                                            dash: isTaken && !isSelected ? [5, 3] : []))
+                    .padding(isSelected ? -2 : 0)
             )
             .cardSpot(.hand, card: card)
             // A card that flies away should not also fade out in your hand.
             .transition(cardAnimation == .none ? .opacity : .identity)
-            .offset(y: isSelected ? -8 : 0)
+            .offset(y: isSelected ? -11 : 0)
             .onTapGesture { game.toggle(card) }
             .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
