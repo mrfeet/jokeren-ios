@@ -1,19 +1,19 @@
 import Foundation
 
-/// De code van een ronde, bijvoorbeeld `K7F2QX-3-1`: de seed waarmee geschud is, het aantal spelers
-/// en wie er begint (1 = jij). Begin je een nieuw spel met deze code, dan krijgt iedereen dezelfde
-/// kaarten, ligt de stapel hetzelfde en begint dezelfde speler.
+/// The code of a round, for example `K7F2QX-3-1`: the seed used for shuffling, the number of players
+/// and who starts (1 = you). If you start a new game with this code, everyone gets the same
+/// cards, the draw pile is in the same order and the same player starts.
 ///
-/// De spelregels, de moeilijkheid en de stand zitten er niet in. Alleen debug-builds tonen de code
-/// en laten je er een invoeren.
+/// The game rules, the difficulty and the score are not included. Only debug builds show the code
+/// and let you enter one.
 struct RoundCode: Equatable, Codable {
-    /// 30 bits: zes tekens van elk 5 bits.
+    /// 30 bits: six characters of 5 bits each.
     let seed: UInt32
     let players: Int
-    /// Index van de speler die begint (0 = jij).
+    /// Index of the player who starts (0 = you).
     let starter: Int
 
-    /// De 32 tekens van een code (Crockford base32): zonder I, L, O en U, die op andere tekens lijken.
+    /// The 32 characters of a code (Crockford base32): without I, L, O and U, which resemble other characters.
     private static let alphabet = Array("0123456789ABCDEFGHJKMNPQRSTVWXYZ")
     private static let seedLength = 6
 
@@ -23,8 +23,8 @@ struct RoundCode: Equatable, Codable {
         self.starter = starter
     }
 
-    /// Leest een ingetypte code; `nil` als die niet klopt. Hoofdletters, spaties en streepjes maken
-    /// niet uit, en een O telt als 0 en een I of L als 1.
+    /// Reads a typed code; `nil` if it is not valid. Capitals, spaces and dashes do
+    /// not matter, and an O counts as 0 and an I or L as 1.
     init?(_ text: String) {
         let symbols = text.uppercased().filter { !$0.isWhitespace && !"-–—".contains($0) }
             .map { $0 == "O" ? "0" : $0 == "I" || $0 == "L" ? "1" : $0 }
@@ -47,13 +47,13 @@ struct RoundCode: Equatable, Codable {
 
     static func randomSeed() -> UInt32 { UInt32.random(in: 0...0x3FFF_FFFF) }
 
-    // Elk doel heeft een eigen reeks, zodat de keuzes van de computer het schudden niet beïnvloeden.
+    // Each purpose has its own sequence, so that the computer's choices do not affect the shuffling.
 
-    /// Voor het schudden van de kaarten en het opnieuw schudden van de aflegstapel.
+    /// For shuffling the cards and reshuffling the discard pile.
     var cardGenerator: SeededGenerator { generator(0) }
-    /// Voor de willekeurige keuzes van de makkelijke computer.
+    /// For the random choices of the easy computer.
     var computerGenerator: SeededGenerator { generator(1) }
-    /// De seed van de volgende ronde. Die volgt uit deze, zodat ook de rest van het spel te herhalen is.
+    /// The seed of the next round. It follows from this one, so that the rest of the game is repeatable too.
     var nextSeed: UInt32 {
         var generator = generator(2)
         return UInt32(truncatingIfNeeded: generator.next() >> 34)

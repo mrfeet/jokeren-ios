@@ -1,53 +1,53 @@
 import Foundation
 import Observation
 
-/// Een online tafel op dit toestel. Spreekt met de andere toestellen af wie gastheer is, toont de toestand die
-/// de gastheer stuurt in een gewone `Game` (jij bent daar altijd speler 0) en stuurt jouw zetten naar de gastheer.
-/// Is dit toestel zelf gastheer, dan draait hier ook een `OnlineHost`; die praat met deze klasse alsof het een
-/// gewone speler is. Weet niets van GameKit.
+/// An online table on this device. Agrees with the other devices on who is the host, shows the state that the
+/// host sends in a regular `Game` (where you are always player 0) and sends your moves to the host.
+/// If this device is the host itself, an `OnlineHost` also runs here; it talks to this class as if it were a
+/// regular player. Knows nothing about GameKit.
 @MainActor
 @Observable
 final class OnlineTable: GameRemote {
     enum Status: Equatable {
-        /// Wachten tot iedereen verbonden is.
+        /// Waiting until everyone is connected.
         case connecting
-        /// De gastheer kiest de regels en start.
+        /// The host chooses the rules and starts.
         case lobby
         case playing
-        /// De gastheer is weg; de reserve neemt het over.
+        /// The host is gone; the reserve takes over.
         case hostLost
-        /// Dit toestel heeft zelf geen verbinding (meer).
+        /// This device itself has no connection (any more).
         case offline
         case failed(String)
     }
 
-    /// De speltafel die de views tonen.
+    /// The game table that the views show.
     let game = Game()
     private(set) var status: Status = .connecting
-    /// De laatste toestand van de gastheer.
+    /// The last state from the host.
     private(set) var state: Wire.State?
-    /// Korte melding op tafel, bijvoorbeeld "De computer speelt voor Anna".
+    /// Short message on the table, for example "The computer plays for Anna".
     private(set) var notice: String?
-    /// Kenmerk van de gastheer.
+    /// Identifier of the host.
     private(set) var hostID: String?
-    /// Kenmerk van dit spel; ook nodig om later terug te komen.
+    /// Identifier of this game; also needed to come back later.
     private(set) var table: String?
     private(set) var epoch = 0
-    /// Wordt aangeroepen als het spel begint of verdergaat, met het kenmerk van het spel.
+    /// Called when the game starts or continues, with the identifier of the game.
     @ObservationIgnored var onPlaying: ((String) -> Void)?
-    /// Denkpauzes van de computer (0 in tests).
+    /// The computer's thinking pauses (0 in tests).
     @ObservationIgnored var aiPauseScale: Double = 1
 
     @ObservationIgnored private(set) var transport: OnlineTransport
     @ObservationIgnored private(set) var host: OnlineHost?
     @ObservationIgnored private let clock: OnlineClock
-    /// Komt dit toestel terug bij een lopend spel, dan wordt het nooit zelf gastheer van een nieuw spel.
+    /// If this device returns to a running game, it never becomes the host of a new game itself.
     @ObservationIgnored private var rejoining: Bool
     @ObservationIgnored private var greeted: Set<String> = []
     @ObservationIgnored private var hellos: [String: Wire.Hello] = [:]
-    /// Spelers die met opzet weggingen.
+    /// Players who left on purpose.
     @ObservationIgnored private var departed: Set<String> = []
-    /// Als reserve: de laatste volledige toestand van de gastheer.
+    /// As the reserve: the last complete state from the host.
     @ObservationIgnored private(set) var snapshot: (epoch: Int, value: HostSnapshot)?
     @ObservationIgnored private var accepted: Set<String> = []
     @ObservationIgnored private var cancelRetry: (() -> Void)?
@@ -73,9 +73,9 @@ final class OnlineTable: GameRemote {
     var isOver: Bool { state?.phase == .gameOver }
     var hostName: String { state.flatMap { s in s.players.first { $0.seat == s.host }?.name } ?? "" }
 
-    // MARK: Verbinding
+    // MARK: Connection
 
-    /// Terug bij de tafel met een nieuwe verbinding (na een uitnodiging of "Terug naar tafel").
+    /// Back at the table with a new connection (after an invitation or "Back to the table").
     func reattach(_ new: OnlineTransport) {
         transport.onEvent = nil
         transport.close()
@@ -148,7 +148,7 @@ final class OnlineTable: GameRemote {
         post(.hello(.init(you: id, name: transport.local.name, host: epoch > 0 ? hostID : nil, ask: ask)), to: id)
     }
 
-    /// Een kennismaking kan verloren gaan als de ander nog niet luisterde: herhaal hem dan.
+    /// A hello can get lost if the other device was not listening yet: repeat it in that case.
     private func scheduleRetry() {
         cancelRetry?()
         cancelRetry = clock.after(OnlineTiming.retry) { [weak self] in
@@ -163,7 +163,7 @@ final class OnlineTable: GameRemote {
         }
     }
 
-    // MARK: Berichten
+    // MARK: Messages
 
     private func receive(_ data: Data, from sender: String) {
         guard let packet = try? JSONDecoder().decode(Wire.Packet.self, from: data) else { return }
@@ -177,7 +177,7 @@ final class OnlineTable: GameRemote {
         case .state(let new):
             receive(new, packet, from: sender)
         case .move(let move):
-            // Een zet voor een oude gastheer telt niet; de speler heeft dan al een nieuwe toestand.
+            // A move for an old host does not count; the player then already has a new state.
             guard let host, packet.table == table, packet.epoch == epoch else { return }
             host.receive(move, from: sender)
         case .error(let error):
@@ -214,12 +214,12 @@ final class OnlineTable: GameRemote {
         departed.remove(sender)
         if let theirs = packet.table, packet.epoch > 0 {
             if table != nil, theirs != table {
-                // Een ander spel. Heb ik hier een lopend spel met anderen, dan blijft dat; anders schuif ik aan.
+                // A different game. If I have a running game with others here, that one stays; otherwise I join.
                 if host != nil, transport.peers.count > 1 { return }
                 forget()
             }
             if packet.epoch > epoch {
-                // Er is een nieuwere gastheer dan ik ken (of dan ik zelf was).
+                // There is a newer host than the one I know (or than I was myself).
                 stepDown()
                 table = theirs
                 epoch = packet.epoch
@@ -237,12 +237,12 @@ final class OnlineTable: GameRemote {
     private func receive(_ new: Wire.State, _ packet: Wire.Packet, from sender: String) {
         guard host == nil else { return }
         if packet.epoch == 0 {
-            // De lobby: alleen van de speler die ook volgens mij gastheer is.
+            // The lobby: only from the player who is the host according to me as well.
             guard epoch == 0, sender == hostID else { return }
         } else if packet.epoch == epoch, packet.table == table {
             guard sender == hostID else { return }
         } else if packet.epoch > epoch, table == nil || packet.table == table {
-            // Een nieuw spel van de gastheer uit de lobby, of een overname door de reserve.
+            // A new game from the host in the lobby, or a takeover by the reserve.
             let reserve = state?.reserve.flatMap { seat in state?.players.first { $0.seat == seat }?.id }
             guard state == nil || sender == hostID || sender == reserve || !isConnected(hostID) else { return }
             epoch = packet.epoch
@@ -256,10 +256,10 @@ final class OnlineTable: GameRemote {
         apply(new)
     }
 
-    // MARK: Gastheer kiezen (voor het spel begint)
+    // MARK: Choosing a host (before the game starts)
 
-    /// Iedereen is er en heeft zich gemeld: de speler met het laagste kenmerk is gastheer. Elk toestel komt zo
-    /// zonder overleg op dezelfde speler uit.
+    /// Everyone is present and has said hello: the player with the lowest identifier is the host. This way every
+    /// device arrives at the same player without consultation.
     private func elect() {
         guard epoch == 0, !rejoining, transport.isComplete, !transport.peers.isEmpty else { return }
         let ids = transport.peers.map(\.id)
@@ -272,7 +272,7 @@ final class OnlineTable: GameRemote {
 
     @ObservationIgnored private var lobbySetup = GameSetup.load()
 
-    /// De gastheer koos (andere) regels: laat ze iedereen zien.
+    /// The host chose (different) rules: show them to everyone.
     func updateLobby(_ setup: GameSetup) {
         lobbySetup = setup
         guard epoch == 0, isHost else { return }
@@ -288,12 +288,12 @@ final class OnlineTable: GameRemote {
         refresh()
     }
 
-    /// Alle spelers op volgorde van kenmerk; dat is ook de volgorde aan tafel.
+    /// All players ordered by identifier; that is also the order at the table.
     private var lobbyPlayers: [OnlinePeer] {
         ([transport.local] + transport.peers).sorted { $0.id < $1.id }
     }
 
-    /// De gastheer begint het spel, met `bots` computerspelers erbij.
+    /// The host starts the game, with `bots` computer players added.
     func start(_ setup: GameSetup, bots: Int) {
         let players = lobbyPlayers
         guard epoch == 0, isHost, players.count >= 2, players.count <= 4 else { return }
@@ -308,17 +308,17 @@ final class OnlineTable: GameRemote {
         host = new
         hostID = localID
         snapshot = nil
-        // De computer wacht ook online tot de kaarten op dit scherm liggen.
+        // Online too, the computer waits until the cards are in place on this screen.
         new.game.waitForAnimations = { [weak self] in await self?.game.waitForAnimations?() }
         new.onMissing = { [weak self] in self?.transport.bringBack($0) }
-        // Wie wegviel tussen het lezen van de toestand en nu, telt ook als weg.
+        // Whoever dropped out between reading the state and now also counts as gone.
         for seat in new.seats {
             if let id = seat.playerID, seat.status == .human, !isConnected(id) { new.disconnected(id) }
         }
         refresh()
     }
 
-    // MARK: De gastheer valt weg
+    // MARK: The host drops out
 
     private func hostGone(after delay: Double) {
         guard host == nil, epoch > 0, !isOver, let snapshot, snapshot.epoch == epoch else { return }
@@ -332,7 +332,7 @@ final class OnlineTable: GameRemote {
         accepted = []
     }
 
-    /// Als reserve: vraag de anderen of zij de gastheer ook kwijt zijn, en neem het dan over.
+    /// As the reserve: ask the others whether they have lost the host too, and take over if so.
     private func claim() {
         guard !closed, host == nil, !isConnected(hostID) || departed.contains(hostID ?? "") else { return stopClaim() }
         cancelClaim = clock.after(OnlineTiming.retry) { [weak self] in self?.claim() }
@@ -346,8 +346,8 @@ final class OnlineTable: GameRemote {
     private func tryTakeOver() {
         guard host == nil, let snapshot, snapshot.epoch == epoch else { return }
         let people = snapshot.value.seats.filter { $0.isPerson && !departed.contains($0.playerID ?? "") }.count
-        // Met drie of meer mensen is een meerderheid nodig: anders is waarschijnlijk alleen mijn eigen verbinding weg,
-        // en spelen de anderen gewoon door met de oude gastheer.
+        // With three or more people a majority is needed: otherwise probably only my own connection is gone,
+        // and the others simply continue with the old host.
         guard people <= 2 || (accepted.count + 1) * 2 > people else { return }
         stopClaim()
         epoch += 1
@@ -370,7 +370,7 @@ final class OnlineTable: GameRemote {
         post(.accept, to: sender)
     }
 
-    /// Een ander is gastheer geworden: ga als gewone speler verder.
+    /// Someone else has become the host: continue as a regular player.
     private func stepDown() {
         host?.stop()
         host = nil
@@ -390,9 +390,9 @@ final class OnlineTable: GameRemote {
         lastTurn = ""
     }
 
-    // MARK: Weggaan
+    // MARK: Leaving
 
-    /// Van tafel gaan: de computer neemt je plaats over. Een gastheer draagt het spel over aan de reserve.
+    /// Leaving the table: the computer takes your seat. A host hands the game over to the reserve.
     func leave() {
         guard !closed else { return }
         postToAll(.leave)
@@ -404,7 +404,7 @@ final class OnlineTable: GameRemote {
         cancelNotice?()
         let transport = transport
         transport.onEvent = nil
-        // Even wachten, zodat het laatste bericht nog weg kan.
+        // Wait a moment, so that the last message can still be sent.
         _ = clock.after(0.5) { transport.close() }
     }
 
@@ -429,11 +429,11 @@ final class OnlineTable: GameRemote {
         if new == .playing, let table { onPlaying?(table) }
     }
 
-    // MARK: Jouw zetten
+    // MARK: Your moves
 
     func send(_ move: GameMove) {
         if host != nil {
-            // Net als bij de andere spelers: eerst klaar op tafel, dan pas naar de gastheer.
+            // Just like for the other players: first settled on the table, only then to the host.
             Task { @MainActor [weak self] in
                 guard let self else { return }
                 self.host?.receive(move, from: self.localID)
@@ -451,15 +451,15 @@ final class OnlineTable: GameRemote {
         }
     }
 
-    // MARK: De toestand op tafel
+    // MARK: The state on the table
 
-    /// Na een taalwissel: alle teksten opnieuw, in de nieuwe taal.
+    /// After a language switch: all texts again, in the new language.
     func refreshTexts() {
         lastTurn = ""
         if let state { apply(state) }
     }
 
-    /// Zet de toestand van de gastheer in `game`, met jezelf als speler 0.
+    /// Puts the state from the host into `game`, with yourself as player 0.
     private func apply(_ s: Wire.State) {
         let n = s.players.count
         guard n > 0, s.players.indices.contains(s.you), s.players.indices.contains(s.host),
@@ -489,7 +489,7 @@ final class OnlineTable: GameRemote {
             g.jokerChoice = nil
             g.players = []
         }
-        // Jouw hand: houd de volgorde die je zelf koos; nieuwe kaarten komen achteraan.
+        // Your hand: keep the order you chose yourself; new cards go at the end.
         let newDeal = g.players.isEmpty
         let stagedIDs = Set(g.staged.flatMap { $0 }.map(\.id))
         let ids = Set(s.hand.map(\.id))
@@ -504,13 +504,13 @@ final class OnlineTable: GameRemote {
             player.onlineStatus = p.status
             player.opened = p.opened
             player.score = p.score
-            // Van de anderen kennen we alleen het aantal kaarten.
+            // For the others we only know the number of cards.
             player.hand = i == 0 ? hand : (0..<p.cards).map { Card(id: -1 - $0, suit: nil, rank: 0) }
             return player
         }
         if newDeal {
             g.sortHand(bySuit: true)
-            // Kom je terug in een lopende ronde, dan is er niets uit te delen.
+            // If you come back into a running round, there is nothing to deal.
             g.freshDeal = s.phase == .draw && !s.stockDrawn
         }
         g.stock = (0..<s.stock).map { Card(id: -1000 - $0, suit: nil, rank: 0) }
@@ -535,7 +535,7 @@ final class OnlineTable: GameRemote {
         g.started = true
         g.updatedAt = Date()
 
-        // Niet (meer) aan de beurt: klaargelegde kaarten gaan terug in de hand.
+        // Not your turn (any more): staged cards go back into the hand.
         if !g.canPlay {
             for cards in g.staged { g.players[0].hand.append(contentsOf: cards) }
             g.staged = []
@@ -545,7 +545,7 @@ final class OnlineTable: GameRemote {
         let handIDs = Set(g.players[0].hand.map(\.id))
         g.selected = g.selected.filter { handIDs.contains($0) }
 
-        // Melding onder je naam bij een nieuwe beurt.
+        // Message under your name at a new turn.
         let turn = "\(s.round)-\(s.current)-\(s.phase)-\(s.players[s.current].status)-\(s.players[s.you].status)"
         if turn != lastTurn {
             lastTurn = turn
@@ -556,7 +556,7 @@ final class OnlineTable: GameRemote {
 
     private func showResult(_ s: Wire.State, local: (Int) -> Int, name: (Int) -> String) {
         guard let r = s.result, s.phase == .roundOver || s.phase == .gameOver else {
-            game.roundResult = nil // de volgende ronde is begonnen
+            game.roundResult = nil // the next round has started
             return
         }
         guard r.round != shownResultRound, !(s.phase == .roundOver && s.players[s.you].ready) else { return }
@@ -594,7 +594,7 @@ final class OnlineTable: GameRemote {
         game.warning = true
     }
 
-    /// Laat even een melding zien als een speler wegvalt, de computer het overneemt of iemand terug is.
+    /// Briefly shows a message when a player drops out, the computer takes over or someone is back.
     private func noticeStatusChanges(_ s: Wire.State) {
         guard s.phase != .lobby else { return }
         defer { previousStatus = Dictionary(uniqueKeysWithValues: s.players.map { ($0.seat, $0.status) }) }

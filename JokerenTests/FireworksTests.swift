@@ -5,7 +5,7 @@ import Testing
 @MainActor
 @Suite("Vuurwerk bij spelwinst")
 struct FireworksTests {
-    /// Jij legt je laatste kaart af; Anna houdt een vijf over.
+    /// You discard your last card; Anna is left with a five.
     private func finish(myScore: Int, annaScore: Int, endScore: Int = 100) throws -> RoundResult {
         let game = makeGame(hands: [cards("2C"), cards("5H", from: 50)], stock: cards("4S 7D", from: 100),
                             opened: [true, true], phase: .play, endScore: endScore)

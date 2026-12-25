@@ -1,14 +1,14 @@
 import SwiftUI
 
-/// Naam van het coördinatenstelsel van de speeltafel.
+/// Name of the coordinate space of the game table.
 private let tableSpace = "table"
 
 extension EnvironmentValues {
-    /// De animaties van de speeltafel; nil buiten de tafel.
+    /// The animations of the game table; nil outside the table.
     @Entry var cardAnimator: CardAnimator?
 }
 
-/// Meldt waar deze plek op het scherm staat, en verbergt een kaart die er nog naartoe onderweg is.
+/// Reports where this spot is on screen, and hides a card that is still on its way to it.
 private struct CardSpot: ViewModifier {
     let place: CardPlace?
     var card: Int?
@@ -28,17 +28,17 @@ private struct CardSpot: ViewModifier {
 }
 
 extension View {
-    /// Deze view is een plek waar kaarten van en naar vliegen (`place` nil = doet niet mee).
+    /// This view is a spot that cards fly to and from (`place` nil = does not take part).
     func cardSpot(_ place: CardPlace?, card: Card? = nil) -> some View {
         modifier(CardSpot(place: place, card: card?.id))
     }
 
-    /// Dit is het zichtbare deel van de tafel met combinaties.
+    /// This is the visible part of the table with melds.
     func cardTableArea(_ animator: CardAnimator) -> some View {
         onGeometryChange(for: CGRect.self) { $0.frame(in: .named(tableSpace)) } action: { animator.tableArea = $0 }
     }
 
-    /// De speeltafel, met daarboven de kaarten die onderweg zijn.
+    /// The game table, with the cards that are on their way above it.
     func cardFlights(_ animator: CardAnimator) -> some View {
         overlay { CardFlightLayer(animator: animator) }
             .environment(\.cardAnimator, animator)
@@ -46,7 +46,7 @@ extension View {
     }
 }
 
-/// De kaarten die onderweg zijn, boven alles op tafel (ook boven de delen die kunnen scrollen).
+/// The cards that are on their way, above everything on the table (including the parts that can scroll).
 private struct CardFlightLayer: View {
     let animator: CardAnimator
 
@@ -58,7 +58,7 @@ private struct CardFlightLayer: View {
                     ZStack {
                         Color.clear
                         ForEach(animator.flights) { flight in
-                            // Een kaart die nog op de gedekte stapel ligt, hoef je niet te zien.
+                            // A card that is still on the draw pile does not need to be visible.
                             if flight.start <= context.date || flight.move.from != .stock {
                                 FlyingCard(move: flight.move, progress: flight.progress(at: context.date),
                                            rect: animator.frame(of: flight, at: context.date))
@@ -77,11 +77,11 @@ private struct FlyingCard: View {
     let move: CardMove
     let progress: Double
     let rect: CGRect
-    /// Vaste tekengrootte; de kaart wordt geschaald, zodat de tekst niet elk beeld opnieuw gezet hoeft te worden.
+    /// Fixed drawing size; the card is scaled, so that the text does not have to be laid out again every frame.
     private let width: CGFloat = 66
 
     var body: some View {
-        // Een kaart die open aankomt, draait halverwege om.
+        // A card that arrives face up turns over halfway.
         let flips = move.startsFaceDown && !move.endsFaceDown
         let turn = flips ? min(max((progress - 0.3) / 0.4, 0), 1) : 1
         let faceDown = move.endsFaceDown || (flips && turn < 0.5)

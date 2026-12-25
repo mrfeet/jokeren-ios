@@ -3,7 +3,7 @@ import Foundation
 import Observation
 import UIKit
 
-/// Aanmelden bij Game Center, spelers zoeken en uitnodigen, en uitnodigingen aannemen.
+/// Signing in to Game Center, finding and inviting players, and accepting invitations.
 @MainActor
 @Observable
 final class GameCenter: NSObject {
@@ -11,30 +11,30 @@ final class GameCenter: NSObject {
         case checking
         case ready
         case signedOut
-        /// Schermtijd of ouderlijk toezicht staat online spelen niet toe.
+        /// Screen Time or parental controls do not allow online play.
         case restricted
-        /// Deze build is gemaakt zonder Game Center (zie Config/Shared.xcconfig).
+        /// This build was made without Game Center (see Config/Shared.xcconfig).
         case notInBuild
     }
 
     enum Origin {
-        /// Zelf gezocht of uitgenodigd: een nieuw spel.
+        /// Searched or invited yourself: a new game.
         case matchmaker
-        /// Een uitnodiging van deze speler; dat kan ook een uitnodiging zijn om terug te komen.
+        /// An invitation from this player; it can also be an invitation to come back.
         case invite(from: String)
-        /// "Terug naar tafel".
+        /// "Back to the table".
         case rejoin
     }
 
     private(set) var access: Access
-    /// De laatste fout van Game Center, om te tonen.
+    /// The last error from Game Center, to show to the player.
     private(set) var problem: String?
-    /// Er wordt op dit moment verbinding gemaakt.
+    /// A connection is being made at this moment.
     private(set) var isBusy = false
     @ObservationIgnored var onMatch: ((GKMatch, Origin) -> Void)?
-    /// Er is een uitnodiging aangenomen: laat het online scherm zien.
+    /// An invitation was accepted: show the online screen.
     @ObservationIgnored var onInvite: (() -> Void)?
-    /// Het inlogscherm van Game Center; tonen we pas als je online wilt spelen.
+    /// The Game Center sign-in screen; we only show it once you want to play online.
     @ObservationIgnored private var loginScreen: UIViewController?
     @ObservationIgnored private var started = false
     @ObservationIgnored private var listening = false
@@ -44,15 +44,15 @@ final class GameCenter: NSObject {
         super.init()
     }
 
-    /// Of deze build het recht `com.apple.developer.game-center` heeft (de bouwinstelling JOKEREN_GAME_CENTER).
+    /// Whether this build has the `com.apple.developer.game-center` entitlement (the build setting JOKEREN_GAME_CENTER).
     static var isInBuild: Bool {
         (Bundle.main.object(forInfoDictionaryKey: "JokerenGameCenter") as? String) == "YES"
     }
 
-    // MARK: Aanmelden
+    // MARK: Signing in
 
-    /// Meldt zich stil aan zodra de app start, zodat een uitnodiging ook aankomt als die de app opent.
-    /// Er verschijnt nooit vanzelf een inlogscherm.
+    /// Signs in silently as soon as the app starts, so that an invitation also arrives if it is what opens the app.
+    /// A sign-in screen never appears by itself.
     func start() {
         guard !started, access != .notInBuild else { return }
         started = true
@@ -84,9 +84,9 @@ final class GameCenter: NSObject {
         present(loginScreen)
     }
 
-    // MARK: Spelers zoeken
+    // MARK: Finding players
 
-    /// Het scherm van Game Center om vrienden uit te nodigen of andere spelers te zoeken.
+    /// The Game Center screen for inviting friends or finding other players.
     func findPlayers(inviting players: [GKPlayer] = []) {
         guard access == .ready else { return }
         problem = nil
@@ -94,7 +94,7 @@ final class GameCenter: NSObject {
         request.minPlayers = 2
         request.maxPlayers = 4
         request.defaultNumberOfPlayers = 2
-        // Alleen apps die dezelfde berichten kennen, komen bij elkaar.
+        // Only apps that know the same messages are matched.
         request.playerGroup = Wire.version
         request.inviteMessage = L.inviteMessage
         if !players.isEmpty { request.recipients = Array(players.prefix(3)) }
@@ -106,7 +106,7 @@ final class GameCenter: NSObject {
         present(screen)
     }
 
-    /// Terug naar een tafel waar je wegviel: de gastheer zoekt in dezelfde groep (zie `GameKitTransport`).
+    /// Back to a table where you dropped out: the host searches in the same group (see `GameKitTransport`).
     func rejoin(table: String) {
         guard access == .ready, !isBusy else { return }
         let request = GKMatchRequest()
@@ -137,7 +137,7 @@ final class GameCenter: NSObject {
         }
     }
 
-    // MARK: Schermen van GameKit
+    // MARK: GameKit screens
 
     private func present(_ screen: UIViewController) {
         guard var top = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene })
@@ -169,7 +169,7 @@ extension GameCenter: GKMatchmakerViewControllerDelegate {
 }
 
 extension GameCenter: GKLocalPlayerListener {
-    /// Je nam een uitnodiging aan (in Berichten of Game Center), misschien terwijl de app nog dicht was.
+    /// You accepted an invitation (in Messages or Game Center), perhaps while the app was still closed.
     nonisolated func player(_ player: GKPlayer, didAccept invite: GKInvite) {
         nonisolated(unsafe) let invite = invite
         DispatchQueue.main.async {
@@ -182,7 +182,7 @@ extension GameCenter: GKLocalPlayerListener {
         }
     }
 
-    /// Je koos in Game Center om met deze spelers te spelen.
+    /// You chose in Game Center to play with these players.
     nonisolated func player(_ player: GKPlayer, didRequestMatchWithRecipients recipientPlayers: [GKPlayer]) {
         nonisolated(unsafe) let recipientPlayers = recipientPlayers
         DispatchQueue.main.async {

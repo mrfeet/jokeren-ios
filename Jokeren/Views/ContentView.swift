@@ -1,22 +1,22 @@
 import SwiftUI
 
-/// De speltafel van één spel. Welk spel dat is, bepaalt het overzicht (`RootView`).
+/// The game table of one game. Which game that is, is decided by the overview (`RootView`).
 struct ContentView: View {
     @Bindable var game: Game
-    /// De taal van de app; verandert hij, dan wordt de tafel opnieuw opgebouwd.
+    /// The language of the app; when it changes, the table is rebuilt.
     var language = Language.current
-    /// Online spelen: de tafel en de verbinding. Nil bij een spel tegen de computer.
+    /// Online play: the table and the connection. Nil for a game against the computer.
     var online: OnlineSession?
-    /// Begin een nieuw spel; de app schakelt daarna direct naar dat spel.
+    /// Start a new game; the app then switches straight to that game.
     var onNewGame: (GameSetup) -> Void = { _ in }
-    /// Terug naar het overzicht van spellen.
+    /// Back to the overview of games.
     var onShowGames: () -> Void = {}
     @State private var showSetup = false
     @State private var showRules = false
     @State private var showLog = false
     @State private var showOptions = false
     @State private var askLeave = false
-    /// De uitslag, zodra de laatste kaart op zijn plek ligt.
+    /// The result, once the last card is in place.
     @State private var shownResult: RoundResult?
     @State private var animator = CardAnimator()
     @State private var speaker = Speaker()
@@ -36,7 +36,7 @@ struct ContentView: View {
         VStack(spacing: 8) {
             header
             #if DEBUG
-            // Online bestaat er geen code; mocht dat ooit veranderen, dan mag hij hier nog steeds niet staan.
+            // There is no code online; should that ever change, it still must not be shown here.
             if online == nil, let code = game.roundCode { RoundCodeLabel(code: code.text) }
             #endif
             if game.finished && game.roundResult == nil && online == nil {
@@ -52,7 +52,7 @@ struct ContentView: View {
                         }
                         .cardTableArea(animator)
                         .onChange(of: animator.focus) { _, focus in
-                            // Laat de combinatie zien waar een kaart naartoe gaat.
+                            // Show the meld that a card is heading to.
                             guard let focus else { return }
                             withAnimation(.easeInOut(duration: cardAnimation.duration / 2)) { proxy.scrollTo(focus.meld) }
                         }
@@ -102,7 +102,7 @@ struct ContentView: View {
                 if result.gameOver, let online {
                     game.roundResult = nil
                     onShowGames()
-                    // Eerst terug naar het overzicht, dan pas de tafel opruimen.
+                    // First back to the overview, only then clean up the table.
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { online.leave() }
                 } else if result.gameOver {
                     game.roundResult = nil
@@ -127,9 +127,9 @@ struct ContentView: View {
             }
         }
         .alert(L.openFirstTitle, isPresented: $game.askOpenFirst) {
-            // De gekozen kaart blijft geselecteerd, zodat je na het uitkomen direct kunt afleggen.
+            // The chosen card stays selected, so that you can discard right after going down.
             Button(L.goDown) { game.humanOpen() }
-            // De gepakte aflegkaart ligt klaar: zonder uit te komen mag je dan niet afleggen.
+            // The taken discard is staged: without going down you are then not allowed to discard.
             if !game.tookCardPending {
                 Button(L.discardAnyway) { game.humanDiscard(withoutOpening: true) }
             }
@@ -138,7 +138,7 @@ struct ContentView: View {
             Text(L.openFirstMessage(game.stagedTotal))
         }
         .overlay {
-            // Midden op tafel, zodat de namen van de andere spelers zichtbaar blijven.
+            // In the middle of the table, so that the names of the other players stay visible.
             if let online, let table = online.table {
                 OnlineBanner(session: online, table: table).padding(.horizontal, 12).offset(y: -40)
             }
@@ -154,21 +154,21 @@ struct ContentView: View {
         }
     }
 
-    /// Toont de uitslag van de ronde, of haalt hem weg. Beweegt de laatste kaart nog, dan wacht de uitslag daarop.
+    /// Shows the result of the round, or removes it. If the last card is still moving, the result waits for it.
     private func showResult() {
         guard let result = game.roundResult, cardAnimation != .none else {
             shownResult = game.roundResult
             return
         }
         Task {
-            // De laatste zet is nog maar net gedaan: geef de kaart de tijd om te vertrekken.
+            // The last move was only just made: give the card time to depart.
             try? await Task.sleep(for: .milliseconds(50))
             await animator.idle()
             if game.roundResult?.id == result.id { shownResult = result }
         }
     }
 
-    // MARK: - Onderdelen
+    // MARK: - Parts
 
     private var header: some View {
         HStack(spacing: 4) {
@@ -213,7 +213,7 @@ struct ContentView: View {
         .accessibilityLabel(label)
     }
 
-    /// Een afgelopen spel speel je niet verder: alleen terug naar het overzicht of een nieuw spel.
+    /// A finished game cannot be played further: only back to the overview or a new game.
     private var finishedBanner: some View {
         HStack(spacing: 8) {
             Text(L.gameOver).bold().foregroundStyle(Color.gold)
@@ -237,7 +237,7 @@ struct ContentView: View {
                 let count = max(0, player.hand.count - animator.arriving(atSeat: player.id))
                 let backWidth = 16 * displaySize.cardScale
                 VStack(alignment: .leading, spacing: 3) {
-                    // Past het label niet naast de naam (drie tegenstanders op een telefoon), dan komt het eronder.
+                    // If the label does not fit next to the name (three opponents on a phone), it goes below it.
                     ViewThatFits(in: .horizontal) {
                         HStack(spacing: 4) { nameAndBadge(player) }
                         VStack(alignment: .leading, spacing: 2) { nameAndBadge(player) }
@@ -249,7 +249,7 @@ struct ContentView: View {
                     HStack(spacing: -11 * displaySize.cardScale) {
                         ForEach(0..<min(count, 13), id: \.self) { _ in CardBack(width: backWidth) }
                     }
-                    // Kaarten komen en gaan aan de rechterkant van de waaier.
+                    // Cards come and go at the right side of the fan.
                     .overlay(alignment: .trailing) { Color.clear.frame(width: backWidth).cardSpot(.seat(player.id)) }
                     .frame(minWidth: backWidth, minHeight: backWidth * 1.42, alignment: .leading)
                 }
@@ -265,7 +265,7 @@ struct ContentView: View {
     private var piles: some View {
         let canDraw = game.isMyTurn && game.phase == .draw
         let radius = cardWidth * 0.13
-        // Bij grotere kaarten op een smalle telefoon passen de stapels niet meer onder elkaar.
+        // With larger cards on a narrow phone the piles no longer fit below each other.
         let layout = sizeClass != .regular && displaySize != .normal
             ? AnyLayout(HStackLayout(alignment: .top, spacing: 10))
             : AnyLayout(VStackLayout(spacing: 10))
@@ -285,7 +285,7 @@ struct ContentView: View {
             Button { game.humanDraw(fromDiscard: true) } label: {
                 VStack(spacing: 2) {
                     Group {
-                        // Zolang de afgelegde kaart onderweg is, ligt de vorige nog bovenop.
+                        // As long as the discarded card is on its way, the previous one is still on top.
                         if let top = game.discard.last(where: { !animator.isArriving($0.id, at: .discard) }) {
                             CardView(card: top, width: cardWidth)
                         } else {
@@ -357,8 +357,8 @@ struct ContentView: View {
             if !game.staged.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
-                        // Itereer over de combinaties zelf, niet over indexen: als de lijst leegloopt
-                        // (uitkomen of terugnemen) mag SwiftUI geen verouderde index meer gebruiken.
+                        // Iterate over the melds themselves, not over indices: when the list empties
+                        // (going down or taking back) SwiftUI must not use a stale index any more.
                         ForEach(game.stagedInfo, id: \.layout.first?.card.id) { info in
                             MeldView(title: L.stagedTitle(info.value), info: info, cardWidth: cardWidth * 0.7, place: .staged)
                         }
@@ -427,7 +427,7 @@ struct ContentView: View {
                     .strokeBorder(color, style: StrokeStyle(lineWidth: 3, dash: isTaken && !isSelected ? [5, 3] : []))
             )
             .cardSpot(.hand, card: card)
-            // Een kaart die wegvliegt, vervaagt niet ook nog in je hand.
+            // A card that flies away should not also fade out in your hand.
             .transition(cardAnimation == .none ? .opacity : .identity)
             .offset(y: isSelected ? -8 : 0)
             .onTapGesture { game.toggle(card) }
@@ -436,7 +436,7 @@ struct ContentView: View {
 }
 
 #if DEBUG
-/// De code van de huidige ronde, klein onder de titelbalk. Tik om te kopiëren.
+/// The code of the current round, small below the title bar. Tap to copy.
 private struct RoundCodeLabel: View {
     let code: String
     @State private var copied = false
@@ -449,7 +449,7 @@ private struct RoundCodeLabel: View {
             Label(copied ? L.copied : L.roundCode(code), systemImage: copied ? "checkmark" : "doc.on.doc")
                 .font(.caption2.monospaced())
                 .opacity(0.8)
-                // Vaste minimale hoogte: het vinkje is lager dan het kopieericoon, anders verspringt de tafel.
+                // Fixed minimum height: the checkmark is shorter than the copy icon, otherwise the table jumps.
                 .frame(maxWidth: .infinity, minHeight: 20, alignment: .leading)
                 .contentShape(Rectangle())
         }

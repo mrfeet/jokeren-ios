@@ -24,7 +24,7 @@ struct FreeDiscardTests {
         #expect(game.me.hand.map(\.id).contains(110), "de kaart blijft op hand")
         #expect(game.current == 1)
         #expect(game.discard.count == 1)
-        // De volgende speler mag hetzelfde.
+        // The next player may do the same.
         try game.perform(.draw(fromDiscard: true), by: 1)
         try game.perform(.discard(50), by: 1)
         #expect(game.current == 0)
@@ -39,7 +39,7 @@ struct FreeDiscardTests {
         game.humanDiscard()
         try game.perform(.draw(fromDiscard: true), by: 1)
         #expect(throws: MoveError.mustUseTakenCard) { try game.perform(.discard(50), by: 1) }
-        // Ook als er later weer één kaart ligt.
+        // Also when there is one card again later.
         try game.perform(.undoTake, by: 1)
         game.discard = [game.discard.last!]
         try game.perform(.draw(fromDiscard: true), by: 1)
@@ -121,7 +121,7 @@ struct FreeDiscardTests {
     }
 
     @Test func computerKeepsAUsefulSingleDiscard() async {
-        // Nog niet uitgekomen en te weinig punten: zonder de regel zou de computer van de stapel pakken.
+        // Not gone down yet and too few points: without the rule the computer would draw from the draw pile.
         for (card, on) in [("4H", true), ("*", true), ("4H", false)] {
             let game = game([cards("2C"), cards("2H 3H 9S HD", from: 50)], discard: card, on: on)
             game.current = 1
@@ -141,7 +141,7 @@ struct FreeDiscardTests {
         #expect(!game.discardIsFree)
     }
 
-    /// Computerspelers mogen elkaar de losse kaart niet eindeloos doorgeven.
+    /// Computer players must not pass the single card to each other endlessly.
     @Test func computerGamesStillEnd() async {
         for seed in 0..<100 {
             let game = Game()

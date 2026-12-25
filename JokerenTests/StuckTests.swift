@@ -9,7 +9,7 @@ struct StuckTests {
 
     private let fullSets = [meld("5S 5H 5D 5C", id: 1, from: 500), meld("9S 9H 9D 9C", id: 2, from: 510)]
 
-    /// Tussen twee beurten: is dit een patstelling?
+    /// Between two turns: is this a deadlock?
     private func stuck(_ melds: [Meld], hands: [String] = ["2S", "HD"], stock: String = "3C 7D", discard: String = "8H",
                        exactSetSwap: Bool = false) -> Bool {
         let game = makeGame(hands: hands.enumerated().map { cards($1, from: 20 * $0) }, stock: cards(stock, from: 100),
@@ -18,7 +18,7 @@ struct StuckTests {
         return game.isStuck
     }
 
-    // MARK: Herkennen
+    // MARK: Detecting
 
     @Test func fullSetsAreStuckWithTwoToFourPlayers() {
         #expect(stuck(fullSets))
@@ -56,13 +56,13 @@ struct StuckTests {
         let open = meld("6S 6H 6D", id: 3), withJoker = meld("BS BH BD *", id: 4, from: 520)
         #expect(!stuck([open, withJoker], stock: "BC"), "ruil de joker en leg hem aan bij de zessen")
         #expect(stuck([open, withJoker], stock: "BS"), "de joker komt nooit meer vrij")
-        // Set met twee jokers: welke kleur mag ruilen, hangt van de regel af.
+        // Set with two jokers: which suit may be swapped in depends on the rule.
         let two = meld("BS BH * *", id: 4, from: 520)
         #expect(!stuck([open, two], stock: "BC"))
         #expect(!stuck([open, two], stock: "BC", exactSetSwap: true))
     }
 
-    // MARK: Afloop
+    // MARK: Outcome
 
     @Test func humanDiscardEndsTheRound() throws {
         let game = makeGame(hands: [cards("HS 2C"), cards("AS", from: 50), cards("*", from: 60)], stock: cards("3C", from: 100),
@@ -88,7 +88,7 @@ struct StuckTests {
         await game.aiTurn(1)
         let result = try #require(game.roundResult)
         #expect(result.stuck == true && result.gameOver && game.finished)
-        // De computer houdt de pas gepakte 3 liever niet: hij legt de dure heer weg.
+        // The computer would rather not keep the 3 it just drew: it discards the expensive king.
         #expect(result.rows.map(\.points) == [2, 3])
         #expect(result.champions == ["Jij"])
     }
@@ -102,7 +102,7 @@ struct StuckTests {
         #expect(game.roundResult == nil && game.current == 1 && game.phase == .draw)
     }
 
-    /// Past alleen een joker nog, dan mag de computer die niet eeuwig vasthouden.
+    /// If only a joker still fits, the computer must not hold on to it forever.
     @Test func computerLaysItsJokerToGoOut() async throws {
         let game = makeGame(hands: [cards("2C"), cards("*", from: 50)], stock: cards("3C 3D", from: 100),
                             melds: [meld("6S 6H 6D", id: 1)], opened: [true, true])
@@ -119,7 +119,7 @@ struct StuckTests {
         #expect(game.log.first == "De kaarten zijn op.")
     }
 
-    // MARK: Laden
+    // MARK: Loading
 
     @Test(arguments: [0, 1])
     func savedGameThatIsAlreadyStuckEndsAfterLoading(current: Int) throws {
@@ -134,7 +134,7 @@ struct StuckTests {
         let loaded = try #require(GameStore(folder: folder, aiPauseScale: 0).game(game.id))
         #expect(loaded.roundResult?.stuck == true)
         #expect(loaded.players.map(\.score) == [2, 10])
-        // De uitslag is bewaard: nog eens laden telt de punten niet dubbel.
+        // The result was saved: loading again does not count the points twice.
         let again = try #require(GameStore(folder: folder, aiPauseScale: 0).game(game.id))
         #expect(again.roundResult?.stuck == true)
         #expect(again.players.map(\.score) == [2, 10])
@@ -144,7 +144,7 @@ struct StuckTests {
         let game = makeGame(hands: [cards("2C"), cards("AS", from: 50)])
         game.humanDraw(fromDiscard: false)
         let data = try JSONEncoder().encode(game.snapshot)
-        // Zonder patstelling staat het nieuwe veld er niet in, precies zoals een oudere versie het schreef.
+        // Without a deadlock the new field is absent, exactly as an older version wrote it.
         #expect(!String(decoding: data, as: UTF8.self).contains("stuck"))
         let copy = Game(snapshot: try JSONDecoder().decode(Game.Snapshot.self, from: data))
         #expect(copy.roundResult != nil && copy.roundResult?.stuck == nil)

@@ -2,17 +2,17 @@ import CoreGraphics
 import Foundation
 import Observation
 
-/// Een kaart die onderweg is.
+/// A card that is on its way.
 struct CardFlight: Identifiable {
     let id: Int
     let move: CardMove
-    /// Waar de kaart lag toen de zet gebeurde.
+    /// Where the card was when the move happened.
     let origin: CGRect
     let start: Date
     let duration: Double
     var end: Date { start.addingTimeInterval(duration) }
 
-    /// Van 0 (vertrek) tot 1 (aankomst), met een rustig begin en einde.
+    /// From 0 (departure) to 1 (arrival), with a gentle start and end.
     func progress(at date: Date) -> Double {
         guard duration > 0 else { return 1 }
         let t = min(max(date.timeIntervalSince(start) / duration, 0), 1)
@@ -20,13 +20,13 @@ struct CardFlight: Identifiable {
     }
 }
 
-/// Laat kaarten over de speeltafel vliegen. Volgt het spel alleen: een zet is al gedaan voordat zijn kaart vertrekt.
-/// Een kaart die nog onderweg is, blijft op zijn bestemming verborgen.
+/// Makes cards fly across the game table. Only follows the game: a move is already done before its card departs.
+/// A card that is still on its way stays hidden at its destination.
 @MainActor
 @Observable
 final class CardAnimator {
     private(set) var flights: [CardFlight] = []
-    /// De combinatie waar net kaarten naartoe gaan, zodat de tafel ernaartoe kan schuiven.
+    /// The meld that cards are currently heading to, so that the table can scroll to it.
     private(set) var focus: Focus?
     struct Focus: Equatable { let meld: Int, flight: Int }
 
@@ -34,11 +34,11 @@ final class CardAnimator {
         let place: CardPlace
         var card: Int?
     }
-    /// Waar alles nu op het scherm staat. Niet geobserveerd: `CardFlightLayer` leest dit elk beeld opnieuw.
+    /// Where everything is on screen right now. Not observed: `CardFlightLayer` reads this again every frame.
     @ObservationIgnored private var frames: [Spot: CGRect] = [:]
-    /// De laatste plek van je eigen kaarten, in je hand of klaargelegd.
+    /// The last spot of your own cards, in your hand or staged.
     @ObservationIgnored private var mine: [Int: CGRect] = [:]
-    /// Het zichtbare deel van de tafel; een combinatie kan daarbuiten gescrold zijn.
+    /// The visible part of the table; a meld may be scrolled out of it.
     @ObservationIgnored var tableArea: CGRect?
 
     @ObservationIgnored private var last: TableCards?
@@ -47,9 +47,9 @@ final class CardAnimator {
     @ObservationIgnored private var cleanup: Task<Void, Never>?
     @ObservationIgnored private weak var game: Game?
 
-    // MARK: Het spel volgen
+    // MARK: Following the game
 
-    /// Begint met het volgen van `game`. Een ronde die net begonnen is, wordt uitgedeeld; een hervat spel niet.
+    /// Starts following `game`. A round that has just begun is dealt; a resumed game is not.
     func attach(_ game: Game, speed: CardAnimation) {
         detach()
         self.game = game
@@ -57,7 +57,7 @@ final class CardAnimator {
         update(speed)
     }
 
-    /// De tafel is van het scherm: niemand hoeft nog op een animatie te wachten.
+    /// The table is off screen: nobody has to wait for an animation any more.
     func detach() {
         game?.waitForAnimations = nil
         game = nil
@@ -65,7 +65,7 @@ final class CardAnimator {
         cancel()
     }
 
-    /// Alles ligt meteen op zijn plek.
+    /// Everything is in place immediately.
     func cancel() {
         cleanup?.cancel()
         cleanup = nil
@@ -73,7 +73,7 @@ final class CardAnimator {
         busyUntil = .distantPast
     }
 
-    /// De tafel veranderde: laat de kaarten vliegen die bewogen.
+    /// The table changed: let the cards that moved fly.
     func update(_ speed: CardAnimation, now: Date = Date()) {
         guard let game else { return }
         let new = game.tableCards
@@ -95,12 +95,12 @@ final class CardAnimator {
         var start = now
         var duration = speed.duration
         if moves.contains(where: \.isMine) {
-            // Jij hoeft nergens op te wachten: wat nog moest vertrekken, ligt meteen op zijn plek.
+            // You never have to wait: whatever still had to depart is in place immediately.
             flights.removeAll { $0.start > now }
         } else if let end = flights.map(\.end).max(), end > now {
-            // Online kan een zet binnenkomen terwijl de vorige nog beweegt: die sluit achteraan.
+            // Online, a move can arrive while the previous one is still moving: it joins the back of the queue.
             start = end
-            // Loopt de tafel daardoor achter, dan gaat het sneller.
+            // If that makes the table fall behind, things go faster.
             if end.timeIntervalSince(now) > duration { duration = CardAnimation.fast.duration }
         }
         let stagger = moves.count > 1 ? min(speed.stagger(count: moves.count), duration) : 0
@@ -112,7 +112,7 @@ final class CardAnimator {
         for (i, move) in moves.enumerated() {
             var origin = originFrame(of: move)
             if move.isMine, let card = move.card, let current = all.first(where: { $0.move.card?.id == card.id }) {
-                // De kaart was nog onderweg: ga verder vanaf waar hij nu is.
+                // The card was still on its way: continue from where it is now.
                 origin = frame(of: current, at: now)
                 all.removeAll { $0.move.card?.id == card.id }
             }
@@ -127,7 +127,7 @@ final class CardAnimator {
         scheduleCleanup()
     }
 
-    /// Haalt kaarten weg die zijn aangekomen; op hun bestemming worden ze dan zichtbaar.
+    /// Removes cards that have arrived; they then become visible at their destination.
     private func scheduleCleanup() {
         cleanup?.cancel()
         cleanup = Task { [weak self] in
@@ -139,24 +139,24 @@ final class CardAnimator {
         }
     }
 
-    /// Wacht tot alle kaarten liggen. Komt altijd terug: ook als de tafel ondertussen van het scherm gaat.
+    /// Waits until all cards are in place. Always returns, even if the table goes off screen in the meantime.
     func idle() async {
         while busyUntil > Date() {
             do { try await Task.sleep(for: .seconds(max(0.01, busyUntil.timeIntervalSinceNow))) } catch { return }
         }
     }
 
-    // MARK: Wat de tafel laat zien
+    // MARK: What the table shows
 
-    /// De kaart is nog onderweg naar deze plek.
+    /// The card is still on its way to this spot.
     func isArriving(_ card: Int, at place: CardPlace) -> Bool {
         flights.contains { $0.move.to == place && $0.move.card?.id == card }
     }
 
-    /// Hoeveel kaarten er nog onderweg zijn naar de hand van een tegenstander.
+    /// How many cards are still on their way to an opponent's hand.
     func arriving(atSeat seat: Int) -> Int { flights.filter { $0.move.to == .seat(seat) }.count }
 
-    // MARK: Plekken op het scherm
+    // MARK: Spots on screen
 
     func setFrame(_ rect: CGRect, for spot: Spot) {
         frames[spot] = rect
@@ -175,7 +175,7 @@ final class CardAnimator {
         return spot(move.from, move.card).map { visible($0, at: move.from) }
     }
 
-    /// Een combinatie buiten het zichtbare deel van de tafel: vlieg naar de rand ervan.
+    /// A meld outside the visible part of the table: fly to its edge.
     private func visible(_ rect: CGRect, at place: CardPlace) -> CGRect {
         guard case .meld = place, let area = tableArea, area.width > rect.width, area.height > rect.height else { return rect }
         return CGRect(x: min(max(rect.minX, area.minX), area.maxX - rect.width),
@@ -183,7 +183,7 @@ final class CardAnimator {
                       width: rect.width, height: rect.height)
     }
 
-    /// Waar de kaart op dit moment is.
+    /// Where the card is at this moment.
     func frame(of flight: CardFlight, at date: Date) -> CGRect {
         let from = flight.origin
         guard let to = spot(flight.move.to, flight.move.card).map({ visible($0, at: flight.move.to) }) else { return from }

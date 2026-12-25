@@ -1,16 +1,16 @@
 import Foundation
 
-// Zetten en gebeurtenissen als gegevens. `Game` voert een zet uit voor elke stoel; bij online spelen
-// gaan dezelfde zetten en gebeurtenissen als JSON over de lijn (zelfde vorm als het server-prototype).
+// Moves and events as data. `Game` carries out a move for every seat; in online play the same
+// moves and events go over the wire as JSON (same shape as the server prototype).
 
-/// De kaart die één bepaalde joker voorstelt.
+/// The card that one particular joker represents.
 struct JokerSpec: Codable, Equatable {
     let id: Int
     let rank: Int
     let suit: Suit
 }
 
-/// Kaarten uit de hand als combinatie, met wat de jokers voorstellen.
+/// Cards from the hand as a meld, with what the jokers represent.
 struct MeldPlan: Codable, Equatable {
     var cards: [Int]
     var jokers: [JokerSpec]?
@@ -27,39 +27,39 @@ extension MeldInfo {
     }
 }
 
-/// Eén zet van een speler.
+/// One move of a player.
 enum GameMove: Equatable {
     case draw(fromDiscard: Bool)
     case undoTake
-    /// Uitkomen met alle klaargelegde combinaties tegelijk.
+    /// Going down with all staged melds at once.
     case open([MeldPlan])
     case meld(MeldPlan)
     case layOff(meld: Int, MeldPlan)
     case swap(meld: Int, joker: Int, card: Int)
     case undoSwaps
     case discard(Int)
-    /// Klaar voor de volgende ronde (alleen online).
+    /// Ready for the next round (online only).
     case ready
 }
 
-/// Waarom een zet niet mag. De ruwe waarde gaat online over de lijn.
+/// Why a move is not allowed. The raw value goes over the wire online.
 enum MoveError: String, Error {
     case roundOver, notYourTurn, alreadyDrew, drawFirst, discardEmpty, unknownCard, unknownMeld
     case alreadyOpened, needPointsToOpen, mustOpenFirst, invalidMeld, doesNotFit, selectCardsFirst
     case cannotSwap, nothingToUndo, mustUseTakenCard, mustDiscardOther, mustPlaceSwappedJoker, notRoundOver
-    // Alleen online
+    // Online only
     case computerPlaying, paused, gameStarted, version
 }
 
-/// Kiest de mogelijkheid waarin de jokers voorstellen wat de speler opgaf.
-/// Zonder opgave telt de mogelijkheid met de meeste punten.
+/// Picks the possibility in which the jokers represent what the player specified.
+/// If nothing was specified, the possibility with the most points counts.
 func chooseOption(_ options: [MeldInfo], jokers: [JokerSpec]?) -> MeldInfo? {
     guard let jokers, !jokers.isEmpty else { return options.max { $0.value < $1.value } }
     let wanted = jokers.map { JokerMeaning(rank: $0.rank, suit: $0.suit) }.sorted()
     guard let option = options.first(where: { $0.jokerMeanings == wanted }) else { return nil }
     let cards = option.layout.map(\.card).filter(\.isJoker)
     guard Set(cards.map(\.id)) == Set(jokers.map(\.id)) else { return nil }
-    // Elke joker op de plek die de speler voor precies die joker koos.
+    // Each joker in the position the player chose for that exact joker.
     let layout = option.layout.map { slot in
         guard slot.card.isJoker,
               let spec = jokers.first(where: { $0.rank == slot.rank && $0.suit == slot.suit }),
@@ -69,7 +69,7 @@ func chooseOption(_ options: [MeldInfo], jokers: [JokerSpec]?) -> MeldInfo? {
     return MeldInfo(type: option.type, layout: layout, value: option.value)
 }
 
-// MARK: - Zetten als JSON
+// MARK: - Moves as JSON
 
 extension GameMove: Codable {
     private enum Key: String, CodingKey { case type, from, melds, cards, jokers, meld, joker, card }
@@ -127,15 +127,15 @@ extension GameMove: Codable {
     }
 }
 
-// MARK: - Verloop
+// MARK: - History
 
-/// Een regel in het verloop als gegevens, zodat elk toestel hem in de eigen taal toont.
-/// Welke velden gevuld zijn, hangt af van `t`; `p` is de stoel van de speler.
+/// A line in the history as data, so that every device shows it in its own language.
+/// Which fields are filled depends on `t`; `p` is the seat of the player.
 struct GameEvent: Codable, Equatable {
     enum Kind: String, Codable {
         case roundStarts, reshuffled, outOfCards, stuck, wentOutAndWon, tookFromDiscard, drewFromStock
         case laidMeld, laidMelds, wentDown, discarded, putBack, swappedJoker, putJokerBack, addedCards
-        // Alleen online
+        // Online only
         case disconnected, computerTakesOver, playerBack
     }
 
@@ -162,7 +162,7 @@ struct GameEvent: Codable, Equatable {
         self.total = total
     }
 
-    /// De regel in de taal van de app, gezien vanaf stoel `you`.
+    /// The line in the language of the app, seen from seat `you`.
     func text(you: Int, name: (Int) -> String) -> String {
         let who = p.map(name) ?? ""
         let human = p == you
@@ -191,7 +191,7 @@ struct GameEvent: Codable, Equatable {
     }
 }
 
-/// Voert jouw zetten ergens anders uit (online: bij de gastheer). Daarna komt de nieuwe toestand terug.
+/// Carries out your moves elsewhere (online: at the host). The new state comes back afterwards.
 @MainActor
 protocol GameRemote: AnyObject {
     func send(_ move: GameMove)

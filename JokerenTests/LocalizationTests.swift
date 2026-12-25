@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import Jokeren
 
-/// Deze tests veranderen `Language.current` niet, zodat ze veilig naast de andere tests draaien.
+/// These tests do not change `Language.current`, so that they can safely run alongside the other tests.
 @Suite("Taal en vertaling")
 struct LocalizationTests {
     let dutch = Strings(language: .dutch)
@@ -20,7 +20,7 @@ struct LocalizationTests {
 
     @Test func settingOverridesDeviceLanguage() throws {
         let defaults = try #require(UserDefaults(suiteName: "JokerenTests.\(UUID().uuidString)"))
-        // Nog niet ingesteld: volgt het toestel.
+        // Not set yet: follows the device.
         #expect(Language.fromSettings(defaults, preferredLanguages: ["nl-NL"]) == .dutch)
         #expect(Language.fromSettings(defaults, preferredLanguages: ["de-DE"]) == .english)
 
@@ -36,7 +36,7 @@ struct LocalizationTests {
     }
 
     @Test func settingKeyMatchesSettingsBundle() {
-        // Settings.bundle/Root.plist gebruikt dezelfde sleutel en de waarden auto, nl en en.
+        // Settings.bundle/Root.plist uses the same key and the values auto, nl and en.
         #expect(Language.settingKey == "language")
     }
 
@@ -85,7 +85,7 @@ struct LocalizationTests {
         }
     }
 
-    /// De kaartvoorbeelden bij de spelregels moeten zelf kloppen met de regels.
+    /// The card examples in the game rules must themselves follow the rules.
     @Test func ruleExamplesFollowTheRules() throws {
         #expect(analyze(RuleExample.set)?.type == .set)
         #expect(analyze(RuleExample.run)?.type == .run)
@@ -135,7 +135,7 @@ struct LocalizationTests {
         #expect(DisplaySize.normal.cardScale < DisplaySize.large.cardScale)
         #expect(DisplaySize.large.cardScale < DisplaySize.extraLarge.cardScale)
         #expect(DisplaySize.extraLarge.typeSize(system: .large) == .xxxLarge)
-        // Staat het toestel al groter, dan wint het toestel.
+        // If the device is already set larger, the device wins.
         #expect(DisplaySize.normal.typeSize(system: .accessibility2) == .accessibility2)
     }
 }
