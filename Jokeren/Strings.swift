@@ -471,6 +471,40 @@ struct Strings {
         return t("\(players) spelers, \(you ? "jij begint" : playerNames[starter] + " begint"). De code bepaalt het aantal tegenstanders.",
                  "\(players) players, \(you ? "you go" : playerNames[starter] + " goes") first. The code sets the number of opponents.")
     }
+
+    // MARK: Replaying a report (only in debug builds)
+
+    var replayReport: String { t("Melding naspelen…", "Replay a report…") }
+    var replayFooter: String {
+        t("Kies het tekstbestand van Probleem melden om dat spel zet voor zet na te spelen.",
+          "Choose the text file from Report a problem to replay that game move by move.")
+    }
+    var replayNothing: String {
+        t("In dit bestand staan geen zetten om na te spelen.", "This file has no moves to replay.")
+    }
+    func replayPosition(_ step: Int, of count: Int) -> String { t("Zet \(step) van \(count)", "Move \(step) of \(count)") }
+    func replayNext(_ move: String) -> String { t("Hierna: \(move)", "Next: \(move)") }
+    var replayComputers: String { t("De computer speelt…", "The computer is playing…") }
+    func replayDone(checked: Bool) -> String {
+        checked ? t("Einde: de stand is dezelfde als in de melding.", "End: the state is the same as in the report.")
+            : t("Einde van de zetten in de melding.", "End of the moves in the report.")
+    }
+    func replayDiffers(_ step: Int) -> String {
+        t("Loopt vanaf zet \(step) anders dan in de melding.", "Differs from the report from move \(step).")
+    }
+    func replayStopped(_ step: Int) -> String {
+        t("Zet \(step) kan hier niet, dus het naspelen stopt.", "Move \(step) isn't possible here, so the replay stops.")
+    }
+    func replayVersion(_ report: String, here: String) -> String {
+        t("De melding komt uit versie \(report); dit is \(here).", "The report is from version \(report); this is \(here).")
+    }
+    var replayBack: String { t("Zet terug", "Move back") }
+    var replayForward: String { t("Volgende zet", "Next move") }
+    var replayPlay: String { t("Afspelen", "Play") }
+    var replayPause: String { t("Pauze", "Pause") }
+    var replayPreviousRound: String { t("Vorige ronde", "Previous round") }
+    var replayNextRound: String { t("Volgende ronde", "Next round") }
+    var close: String { t("Sluiten", "Close") }
     #endif
 
     // MARK: Report a problem
@@ -524,6 +558,7 @@ struct Strings {
           "turn: \(name), \(drew ? "has drawn" : "has yet to draw")")
     }
     func reportCards(_ count: Int) -> String { t("\(count) kaarten", "\(count) cards") }
+    var reportReplay: String { t("Zetten om na te spelen", "Moves for replaying") }
     var reportHand: String { t("Jouw hand", "Your hand") }
     var reportStaged: String { t("Klaargelegd", "Prepared") }
     var reportOnTable: String { t("Op tafel", "On the table") }

@@ -20,6 +20,9 @@ struct SetupView: View {
 
     #if DEBUG
     @State private var codeText = ""
+    @State private var choosingReport = false
+    @State private var reportIsUseless = false
+    @State private var replayer: Replayer?
     @FocusState private var codeFocused: Bool
     private var code: RoundCode? { RoundCode(codeText) }
     private var codeIsInvalid: Bool {
@@ -79,6 +82,7 @@ struct SetupView: View {
                     }
                     #if DEBUG
                     codeSection
+                    replaySection
                     #endif
                     Section {
                         Button {
@@ -123,6 +127,25 @@ struct SetupView: View {
             } else {
                 Text(L.codeFooter)
             }
+        }
+    }
+
+    /// Replay the game of a report.
+    private var replaySection: some View {
+        Section {
+            Button { choosingReport = true } label: { Label(L.replayReport, systemImage: "play.rectangle") }
+                .fileImporter(isPresented: $choosingReport, allowedContentTypes: [.plainText]) { result in
+                    guard case .success(let url) = result else { return }
+                    let scoped = url.startAccessingSecurityScopedResource()
+                    defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+                    let text = (try? Data(contentsOf: url)).map { String(decoding: $0, as: UTF8.self) } ?? ""
+                    replayer = ReplayScript(report: text).flatMap(Replayer.init)
+                    reportIsUseless = replayer == nil
+                }
+                .fullScreenCover(item: $replayer) { ReplayView(replayer: $0) }
+        } footer: {
+            Text(reportIsUseless ? L.replayNothing : L.replayFooter)
+                .foregroundStyle(reportIsUseless ? .red : .secondary)
         }
     }
     #endif

@@ -114,7 +114,10 @@ private final class ShareText: NSObject, UIActivityItemSource {
 
     func activityViewControllerPlaceholderItem(_ controller: UIActivityViewController) -> Any { text }
     func activityViewController(_ controller: UIActivityViewController,
-                                itemForActivityType type: UIActivity.ActivityType?) -> Any? { text }
+                                itemForActivityType type: UIActivity.ActivityType?) -> Any? {
+        // Save to Files would otherwise make a second file of this text.
+        type?.rawValue.contains("SaveToFiles") == true ? nil : text
+    }
     func activityViewController(_ controller: UIActivityViewController,
                                 subjectForActivityType type: UIActivity.ActivityType?) -> String { subject }
 }

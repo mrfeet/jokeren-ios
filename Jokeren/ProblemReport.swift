@@ -3,7 +3,8 @@ import Foundation
 import UIKit
 
 /// What a player sends along with "Report a problem": a readable text file with the versions, the settings and,
-/// if it is about a game, the options, the round codes, the table and the whole history of that game.
+/// if it is about a game, the options, the round codes, the table and the whole history of that game. At the end are
+/// your exact moves, to replay the game (`ReplayScript`).
 ///
 /// Names of other players in an online game are left out: they are "Player 2", "Player 3" and so on.
 /// Other players' cards are not listed either, only how many they have.
@@ -11,6 +12,12 @@ import UIKit
 struct ProblemReport {
     /// The support address, the same as on the website.
     static let address = "dev@potje-jokeren.nl"
+
+    /// For example "1.0 (3)".
+    static var appVersion: String {
+        let info = Bundle.main.infoDictionary ?? [:]
+        return "\(info["CFBundleShortVersionString"] as? String ?? "?") (\(info["CFBundleVersion"] as? String ?? "?"))"
+    }
 
     let text: String
     let subject: String
@@ -21,8 +28,7 @@ struct ProblemReport {
     var data: Data { Data("\u{FEFF}\(text)".utf8) }
 
     init(game: Game?, defaults: UserDefaults = .standard, now: Date = Date()) {
-        let info = Bundle.main.infoDictionary ?? [:]
-        let app = "\(info["CFBundleShortVersionString"] as? String ?? "?") (\(info["CFBundleVersion"] as? String ?? "?"))"
+        let app = Self.appVersion
         subject = L.reportSubject(app)
 
         var sections = [
@@ -35,6 +41,7 @@ struct ProblemReport {
             (L.reportNextGame, Self.options(GameSetup.load(defaults))),
         ]
         if let game, game.started { sections += Self.sections(for: game) }
+        if let game, let script = ReplayScript(game, app: app) { sections.append((L.reportReplay, script.lines)) }
         text = sections.map { title, lines in ([title.uppercased()] + lines).joined(separator: "\n") }
             .joined(separator: "\n\n") + "\n"
     }
