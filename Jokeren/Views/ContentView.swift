@@ -20,6 +20,10 @@ struct ContentView: View {
     @State private var shownResult: RoundResult?
     @State private var animator = CardAnimator()
     @State private var speaker = Speaker()
+    /// What wiggles now, because you have done nothing for a while.
+    @State private var hint: TurnHint?
+    /// How many times the hint has wiggled.
+    @State private var hintCount = 0
     @AppStorage(SpeechAssistance.settingKey) private var speechOn = SpeechAssistance.standard
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(CardAnimation.settingKey) private var cardAnimationRaw = CardAnimation.standard.rawValue
@@ -31,6 +35,41 @@ struct ContentView: View {
     private var cardAnimation: CardAnimation { CardAnimation.from(cardAnimationRaw).effective(reduceMotion: reduceMotion) }
     private var displaySize: DisplaySize { DisplaySize.from(displaySizeRaw) }
     private var cardWidth: CGFloat { (sizeClass == .regular ? 66 : 46) * displaySize.cardScale }
+
+    /// Everything that counts as doing something: when this changes, the wait for a hint starts again.
+    private struct Activity: Equatable {
+        var waiting: Bool
+        var phase: Phase
+        var hand: [Int]
+        var selected: Set<Int>
+        var messages: Int
+    }
+
+    private var activity: Activity {
+        let covered = showSetup || showRules || showLog || showOptions || askLeave || shownResult != nil
+            || game.jokerChoice != nil || game.askOpenFirst
+        return Activity(waiting: game.hints && game.isMyTurn && !covered && scenePhase == .active
+                            && online?.table?.state?.paused != true,
+                        phase: game.phase, hand: game.players.first?.hand.map(\.id) ?? [],
+                        selected: game.selected, messages: game.messageCount)
+    }
+
+    /// Waits until you have done nothing for a while, then wiggles what you can do until you do something.
+    private func waitForHint() async {
+        hint = nil
+        hintCount = 0
+        guard activity.waiting else { return }
+        try? await Task.sleep(for: TurnHint.delay)
+        guard !Task.isCancelled else { return }
+        hint = game.turnHint
+        while hint != nil, !Task.isCancelled {
+            hintCount += 1
+            try? await Task.sleep(for: TurnHint.interval)
+        }
+    }
+
+    /// The number of wiggles for a part of the table: 0 if the hint is not about that part.
+    private func wiggles(_ isHinted: (TurnHint) -> Bool) -> Int { hint.map(isHinted) == true ? hintCount : 0 }
 
     var body: some View {
         VStack(spacing: 8) {
@@ -55,6 +94,10 @@ struct ContentView: View {
                             // Show the meld that a card is heading to.
                             guard let focus else { return }
                             withAnimation(.easeInOut(duration: cardAnimation.duration / 2)) { proxy.scrollTo(focus.meld) }
+                        }
+                        .onChange(of: hint) { _, hint in
+                            guard let hint, let meld = game.melds.first(where: { hint.melds.contains($0.id) }) else { return }
+                            withAnimation { proxy.scrollTo(meld.id) }
                         }
                     }
                 }
@@ -91,6 +134,7 @@ struct ContentView: View {
             speaker.stop()
         }
         .onChange(of: game.roundResult?.id, initial: true) { showResult() }
+        .task(id: activity) { await waitForHint() }
         .sheet(isPresented: $showSetup) {
             SetupView { setup in
                 showSetup = false
@@ -273,6 +317,7 @@ struct ContentView: View {
             Button { game.humanDraw(fromDiscard: false) } label: {
                 VStack(spacing: 2) {
                     CardBack(width: cardWidth)
+                        .wiggle(wiggles(\.piles))
                         .cardSpot(.stock)
                         .overlay(Text("\(game.stock.count)").font(.headline).foregroundStyle(.white).shadow(radius: 2))
                         .overlay(RoundedRectangle(cornerRadius: radius).stroke(canDraw ? Color.gold : .clear, lineWidth: 3).padding(-3))
@@ -294,6 +339,7 @@ struct ContentView: View {
                                 .frame(width: cardWidth, height: cardWidth * 1.42)
                         }
                     }
+                    .wiggle(wiggles { $0.piles && !game.discard.isEmpty })
                     .cardSpot(.discard)
                     .overlay(RoundedRectangle(cornerRadius: radius)
                         .stroke(canDraw && !game.discard.isEmpty ? Color.gold : .clear, lineWidth: 3).padding(-3))
@@ -319,12 +365,13 @@ struct ContentView: View {
                             title: L.meldTitle(meld.owner, meld.info.type),
                             info: meld.info,
                             cardWidth: cardWidth * 0.82,
-                            highlight: game.selectionFits(meld),
-                            swappableJokers: game.swappableJokers(in: meld),
+                            highlight: game.lightsUp(meld),
+                            swappableJokers: game.litJokers(in: meld),
                             place: .meld(meld.id),
                             onTapMeld: { game.tapMeld(meld.id, slot: nil) },
                             onTapJoker: { slot in game.tapMeld(meld.id, slot: slot) }
                         )
+                        .wiggle(wiggles { $0.melds.contains(meld.id) }, degrees: 2)
                     }
                 }
             }
@@ -376,39 +423,50 @@ struct ContentView: View {
             .padding(.top, 13)
             .animation(.easeOut(duration: 0.12), value: game.selected)
 
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    Button(L.layMeld) { game.humanMeld() }
-                        .buttonStyle(PillButton())
-                        .disabled(!game.canPlay || game.selected.count < 3)
-                    if !game.me.opened {
-                        Button(L.goDown) { game.humanOpen() }
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        Button(L.layMeld) { game.humanMeld() }
+                            .buttonStyle(PillButton())
+                            .disabled(!game.canPlay || game.selected.count < 3)
+                            .hintedButton(.layMeld, wiggles { $0.button == .layMeld })
+                        if !game.me.opened {
+                            Button(L.goDown) { game.humanOpen() }
+                                .buttonStyle(PillButton(primary: true))
+                                .disabled(!game.canPlay || game.stagedTotal < game.minOpen)
+                                .hintedButton(.goDown, wiggles { $0.button == .goDown })
+                        }
+                        if !game.staged.isEmpty {
+                            Button(L.takeBack) { game.unstage() }.buttonStyle(PillButton())
+                        }
+                        Button(L.discard) { game.humanDiscard() }
                             .buttonStyle(PillButton(primary: true))
-                            .disabled(!game.canPlay || game.stagedTotal < game.minOpen)
+                            .disabled(!game.canPlay || game.selected.count != 1)
+                            .hintedButton(.discard, wiggles { $0.button == .discard })
+                        if game.canPlay && game.canPutDiscardBack {
+                            Button(L.putDiscardBack) { game.undoTake() }.buttonStyle(PillButton())
+                                .hintedButton(.putDiscardBack, wiggles { $0.button == .putDiscardBack })
+                        }
+                        if game.canPlay && game.swappedJokerPending {
+                            Button(L.undoSwap) { game.undoSwaps() }.buttonStyle(PillButton())
+                                .hintedButton(.undoSwap, wiggles { $0.button == .undoSwap })
+                        }
+                        Menu {
+                            Button(L.bySuit) { game.sortHand(bySuit: true) }
+                            Button(L.byRank) { game.sortHand(bySuit: false) }
+                        } label: {
+                            Label(L.sort, systemImage: "arrow.up.arrow.down")
+                                .font(.subheadline.weight(.semibold))
+                                .padding(.horizontal, 14)
+                                .frame(minHeight: 44)
+                                .background(Color.cardFace, in: Capsule())
+                                .foregroundStyle(.black)
+                        }
                     }
-                    if !game.staged.isEmpty {
-                        Button(L.takeBack) { game.unstage() }.buttonStyle(PillButton())
-                    }
-                    Button(L.discard) { game.humanDiscard() }
-                        .buttonStyle(PillButton(primary: true))
-                        .disabled(!game.canPlay || game.selected.count != 1)
-                    if game.canPlay && game.canPutDiscardBack {
-                        Button(L.putDiscardBack) { game.undoTake() }.buttonStyle(PillButton())
-                    }
-                    if game.canPlay && game.swappedJokerPending {
-                        Button(L.undoSwap) { game.undoSwaps() }.buttonStyle(PillButton())
-                    }
-                    Menu {
-                        Button(L.bySuit) { game.sortHand(bySuit: true) }
-                        Button(L.byRank) { game.sortHand(bySuit: false) }
-                    } label: {
-                        Label(L.sort, systemImage: "arrow.up.arrow.down")
-                            .font(.subheadline.weight(.semibold))
-                            .padding(.horizontal, 14)
-                            .frame(minHeight: 44)
-                            .background(Color.cardFace, in: Capsule())
-                            .foregroundStyle(.black)
-                    }
+                }
+                .onChange(of: hint) { _, hint in
+                    guard let button = hint?.button else { return }
+                    withAnimation { proxy.scrollTo(button) }
                 }
             }
         }
@@ -430,6 +488,7 @@ struct ContentView: View {
                                                             dash: isTaken && !isSelected ? [5, 3] : []))
                     .padding(isSelected ? -2 : 0)
             )
+            .wiggle(wiggles { $0.cards.contains(card.id) })
             .cardSpot(.hand, card: card)
             // A card that flies away should not also fade out in your hand.
             .transition(cardAnimation == .none ? .opacity : .identity)

@@ -317,6 +317,11 @@ struct Strings {
         t("Aan: zolang er één kaart op de aflegstapel ligt, mag je die pakken zonder hem te gebruiken. Dat vervalt voor iedereen zodra iemand een kaart van de stapel pakt, tot de volgende ronde. Uit: een aflegkaart moet je altijd meteen gebruiken.",
           "On: while there is a single card on the discard pile, you may take it without using it. This ends for everyone once someone draws from the stock, until the next round. Off: a card from the discard pile must always be used right away.")
     }
+    var hints: String { t("Hints", "Hints") }
+    var hintsFooter: String {
+        t("Aan: alleen combinaties waar je gekozen kaart bij past lichten op, en doe je 20 seconden niets, dan wiebelt wat je kunt doen. Uit: alle combinaties lichten op.",
+          "On: only combinations your selected card fits light up, and if you do nothing for 20 seconds, whatever you can do wiggles. Off: all combinations light up.")
+    }
     var savedRuleSets: String { t("Opgeslagen sets", "Saved rule sets") }
     var savedRuleSetsFooter: String {
         t("Tik op een set om die regels te gebruiken. Veeg naar links om een set te verwijderen.",
@@ -340,6 +345,7 @@ struct Strings {
         var parts = [t("Uitkomen vanaf \(setup.minOpen)", "Go down from \(setup.minOpen)"), end, joker]
         if setup.exactSetSwap { parts.append(t("joker alleen gekozen kleur", "joker only chosen suit")) }
         if setup.freeSingleDiscard { parts.append(t("losse aflegkaart vrij", "single discard free")) }
+        if !setup.hints { parts.append(t("zonder hints", "no hints")) }
         return parts.joined(separator: " · ")
     }
     var opponents: String { t("Tegenstanders", "Opponents") }
