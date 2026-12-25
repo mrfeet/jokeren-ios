@@ -1,3 +1,4 @@
+import AVFoundation
 import Testing
 @testable import Jokeren
 
@@ -41,5 +42,27 @@ struct FireworksTests {
         let fireworks = Fireworks()
         #expect(!fireworks.rockets.isEmpty)
         #expect((8...14).contains(fireworks.duration))
+    }
+
+    /// The tune is in the app, and ends together with the fireworks.
+    @Test func tuneFitsTheFireworks() throws {
+        let tune = try AVAudioPlayer(contentsOf: #require(VictoryMusic.url))
+        #expect(abs(tune.duration - Fireworks().duration) < 1)
+    }
+
+    /// The tune has a beat every 0.6 seconds (100 per minute); the main show bursts exactly on it.
+    @Test func burstsAreOnTheBeat() {
+        for rocket in Fireworks().rockets.prefix(13) {
+            let beats = rocket.burst / 0.6
+            #expect(abs(beats - beats.rounded()) < 0.01)
+        }
+    }
+
+    /// Only the voice may be heard in silent mode, and it stays audible while the tune plays.
+    @Test func voiceAndTuneShareTheAudio() {
+        #expect(AudioSession.mode(for: []) == nil)
+        #expect(AudioSession.mode(for: [.music]) == .music)
+        #expect(AudioSession.mode(for: [.voice]) == .voice)
+        #expect(AudioSession.mode(for: [.voice, .music]) == .voice)
     }
 }
