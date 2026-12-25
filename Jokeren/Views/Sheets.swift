@@ -201,17 +201,38 @@ struct RoundResultView: View {
 
 struct LogView: View {
     let entries: [String]
+    let codes: [(round: Int, code: RoundCode)]
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
-            List(Array(entries.enumerated()), id: \.offset) { item in
-                Text(item.element)
-            }
-            .navigationTitle(L.history)
-            .toolbar { Button(L.done) { dismiss() } }
+            HistoryList(entries: entries, codes: codes)
+                .toolbar { Button(L.done) { dismiss() } }
         }
         .presentationDetents([.medium, .large])
+    }
+}
+
+/// The history of a game, both during the game and afterwards. Debug builds also show the code of each round
+/// at the top, to play it again; online there are no codes.
+struct HistoryList: View {
+    let entries: [String]
+    let codes: [(round: Int, code: RoundCode)]
+
+    var body: some View {
+        List {
+            #if DEBUG
+            if !codes.isEmpty {
+                Section(L.codeSection) {
+                    ForEach(codes, id: \.round) { RoundCodeLabel(code: $0.code.text, round: $0.round) }
+                }
+            }
+            #endif
+            Section {
+                ForEach(Array(entries.enumerated()), id: \.offset) { Text($0.element) }
+            }
+        }
+        .navigationTitle(L.history)
     }
 }
 

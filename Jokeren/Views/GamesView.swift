@@ -66,7 +66,8 @@ struct RootView: View {
         }
         .sheet(isPresented: $showSettings) { AppSettingsView() }
         .sheet(item: $finishedGame) { summary in
-            FinishedGameView(summary: summary, log: store.game(summary.id)?.log ?? []) {
+            let game = store.game(summary.id)
+            FinishedGameView(summary: summary, log: game?.log ?? [], codes: game?.codesByRound ?? []) {
                 finishedGame = nil
                 store.delete(summary.id)
             }
@@ -249,6 +250,7 @@ struct GameRow: View {
 struct FinishedGameView: View {
     let summary: GameSummary
     let log: [String]
+    let codes: [(round: Int, code: RoundCode)]
     var onDelete: () -> Void
     @Environment(\.dismiss) private var dismiss
 
@@ -280,8 +282,7 @@ struct FinishedGameView: View {
                 if !log.isEmpty {
                     Section {
                         NavigationLink(L.history) {
-                            List(Array(log.enumerated()), id: \.offset) { Text($0.element) }
-                                .navigationTitle(L.history)
+                            HistoryList(entries: log, codes: codes)
                         }
                     }
                 }

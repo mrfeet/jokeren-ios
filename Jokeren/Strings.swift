@@ -453,6 +453,7 @@ struct Strings {
     // MARK: Round code (only in debug builds)
 
     func roundCode(_ code: String) -> String { "Code \(code)" }
+    func roundCode(_ code: String, round: Int) -> String { t("Ronde \(round): \(code)", "Round \(round): \(code)") }
     var copyCode: String { t("Kopieer de code", "Copy the code") }
     var copied: String { t("Gekopieerd", "Copied") }
     var codeSection: String { t("Code (alleen debug)", "Code (debug only)") }
