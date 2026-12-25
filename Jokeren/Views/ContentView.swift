@@ -83,24 +83,7 @@ struct ContentView: View {
             }
             if game.started {
                 opponents
-                HStack(alignment: .top, spacing: 12) {
-                    piles
-                    ScrollViewReader { proxy in
-                        ScrollView {
-                            tableMelds.frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        .cardTableArea(animator)
-                        .onChange(of: animator.focus) { _, focus in
-                            // Show the meld that a card is heading to.
-                            guard let focus else { return }
-                            withAnimation(.easeInOut(duration: cardAnimation.duration / 2)) { proxy.scrollTo(focus.meld) }
-                        }
-                        .onChange(of: hint) { _, hint in
-                            guard let hint, let meld = game.melds.first(where: { hint.melds.contains($0.id) }) else { return }
-                            withAnimation { proxy.scrollTo(meld.id) }
-                        }
-                    }
-                }
+                tableArea
                 .frame(maxHeight: .infinity)
                 playerArea
             } else {
@@ -302,6 +285,54 @@ struct ContentView: View {
                 .background(Color.black.opacity(0.2), in: RoundedRectangle(cornerRadius: 12))
                 .overlay(RoundedRectangle(cornerRadius: 12).stroke(active ? Color.gold : .clear, lineWidth: 2))
                 .accessibilityElement(children: .combine)
+            }
+        }
+    }
+
+    /// The piles and the melds next to each other, in the style of the trial.
+    @ViewBuilder private var tableArea: some View {
+        switch TableTrial.style {
+        case .current:
+            HStack(alignment: .top, spacing: 12) {
+                piles
+                meldsScroll
+            }
+        case .areas:
+            HStack(alignment: .top, spacing: 6) {
+                piles.woodenArea()
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(verbatim: "Tafel").font(.caption.bold()).foregroundStyle(Color.gold).padding(.leading, 4)
+                    meldsScroll
+                }
+                .padding(.horizontal, 4)
+                .padding(.vertical, 6)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 12))
+                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.white.opacity(0.25), lineWidth: 1))
+            }
+        case .divider:
+            HStack(alignment: .top, spacing: 12) {
+                piles
+                Rectangle().fill(Color.white.opacity(0.35)).frame(width: 1)
+                meldsScroll
+            }
+        }
+    }
+
+    private var meldsScroll: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                tableMelds.frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .cardTableArea(animator)
+            .onChange(of: animator.focus) { _, focus in
+                // Show the meld that a card is heading to.
+                guard let focus else { return }
+                withAnimation(.easeInOut(duration: cardAnimation.duration / 2)) { proxy.scrollTo(focus.meld) }
+            }
+            .onChange(of: hint) { _, hint in
+                guard let hint, let meld = game.melds.first(where: { hint.melds.contains($0.id) }) else { return }
+                withAnimation { proxy.scrollTo(meld.id) }
             }
         }
     }

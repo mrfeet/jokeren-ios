@@ -4,8 +4,15 @@ import SwiftUI
 struct JokerenApp: App {
     var body: some Scene {
         WindowGroup {
-            RootView()
-                .preferredColorScheme(.dark)
+            Group {
+                if let game = TableTrial.game {
+                    ContentView(game: game)
+                        .frame(maxWidth: TableTrial.width ?? .infinity)
+                } else {
+                    RootView()
+                }
+            }
+            .preferredColorScheme(.dark)
         }
     }
 }
