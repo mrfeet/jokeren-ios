@@ -327,7 +327,7 @@ struct ContentView: View {
             .buttonStyle(.plain)
             .accessibilityLabel(L.stockAccessibility(game.stock.count))
 
-            Button { game.humanDraw(fromDiscard: true) } label: {
+            Button { game.tapDiscardPile() } label: {
                 VStack(spacing: 2) {
                     Group {
                         // As long as the discarded card is on its way, the previous one is still on top.
@@ -345,6 +345,8 @@ struct ContentView: View {
                         .stroke(canDraw && !game.discard.isEmpty ? Color.gold : .clear, lineWidth: 3).padding(-3))
                     Text(L.discardPile).font(.caption2)
                 }
+                // Without this the inside of the empty, dashed pile does not respond to taps.
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(L.discardPile + (game.discard.last.map { ", \($0.name)" } ?? ""))

@@ -194,6 +194,7 @@ De tests dekken:
 
 - Twee spellen van 52 kaarten plus 4 jokers; iedere speler krijgt 13 kaarten.
 - Pak een kaart van de stapel of de aflegstapel. Een aflegkaart moet je in dezelfde beurt in een combinatie gebruiken.
+- Je legt een gekozen kaart af met de knop *Afleggen* of door op de aflegstapel te tikken.
 - Met de regel *Losse aflegkaart vrij pakken* (standaard uit) mag je de aflegkaart houden zonder hem te gebruiken, zolang er één kaart op de aflegstapel ligt. Dat vervalt voor iedereen zodra iemand van de stapel pakt, tot de volgende ronde.
 - Met de optie *Hints* (standaard aan) lichten alleen de combinaties op waar je gekozen kaart bij past. Doe je in je beurt 20 seconden niets, dan wiebelt wat je kunt doen: eerst de stapels, daarna een combinatie in je hand, een kaart die je kunt aanleggen of ruilen (met de combinatie op tafel), of een knop. Staat de optie uit, dan lichten alle combinaties op en wiebelt er niets.
 - Een set is 3–4 gelijke waarden in verschillende kleuren. Een rij is minstens 3 opeenvolgende kaarten van één kleur. De aas telt laag of hoog, niet rond.

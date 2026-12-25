@@ -665,10 +665,21 @@ final class Game {
 
     func humanDraw(fromDiscard: Bool) {
         guard isMyTurn, phase == .draw, !(fromDiscard && discard.isEmpty) else { return }
-        guard play(.draw(fromDiscard: fromDiscard)), remote == nil, phase == .play else { return }
-        say(tookCardPending ? L.useTakenCard : players[0].opened ? L.playOrDiscard : L.stageOrDiscard)
+        guard play(.draw(fromDiscard: fromDiscard)) else { return }
+        // Also online, before the host answers: otherwise a double tap on the discard pile draws and then discards.
         selected = []
+        guard remote == nil, phase == .play else { return }
+        say(tookCardPending ? L.useTakenCard : players[0].opened ? L.playOrDiscard : L.stageOrDiscard)
         save()
+    }
+
+    /// A tap on the discard pile: draws from it, or discards the selected card once you have drawn.
+    func tapDiscardPile() {
+        if phase == .draw {
+            humanDraw(fromDiscard: true)
+        } else if !selectedCards.isEmpty {
+            humanDiscard()
+        }
     }
 
     func humanMeld() {
