@@ -69,7 +69,7 @@ final class OnlineHost {
         host.chooseReserve()
         host.game.newGame(opponents: seats.count - 1, minOpen: setup.minOpen, endScore: setup.endScore,
                           difficulty: setup.difficulty, jokerToHand: setup.jokerToHand, exactSetSwap: setup.exactSetSwap,
-                          freeSingleDiscard: setup.freeSingleDiscard,
+                          freeSingleDiscard: setup.freeSingleDiscard, hints: setup.hints,
                           humans: Set(seats.indices.filter { seats[$0].status == .human }))
         return host
     }
@@ -317,7 +317,7 @@ final class OnlineHost {
             paused: isPaused,
             options: Wire.Options(GameSetup(minOpen: game.minOpen, endScore: game.endScore,
                                             jokerToHand: game.jokerToHand, exactSetSwap: game.exactSetSwap,
-                                            freeSingleDiscard: game.freeSingleDiscard)),
+                                            freeSingleDiscard: game.freeSingleDiscard, hints: game.hints)),
             round: game.round,
             current: game.current,
             players: seats.indices.map { i in

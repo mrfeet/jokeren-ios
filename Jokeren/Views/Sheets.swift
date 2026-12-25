@@ -16,6 +16,7 @@ struct SetupView: View {
     @AppStorage(OptionKey.jokerToHand) private var jokerToHand = true
     @AppStorage(OptionKey.exactSetSwap) private var exactSetSwap = false
     @AppStorage(OptionKey.freeSingleDiscard) private var freeSingleDiscard = false
+    @AppStorage(OptionKey.hints) private var hints = true
 
     #if DEBUG
     @State private var codeText = ""
@@ -34,7 +35,7 @@ struct SetupView: View {
     private var setup: GameSetup {
         GameSetup(opponents: opponents, minOpen: minOpen, endScore: endScore,
                   difficulty: Difficulty(rawValue: difficulty) ?? .standard, jokerToHand: jokerToHand,
-                  exactSetSwap: exactSetSwap, freeSingleDiscard: freeSingleDiscard, code: code)
+                  exactSetSwap: exactSetSwap, freeSingleDiscard: freeSingleDiscard, hints: hints, code: code)
     }
 
     var body: some View {

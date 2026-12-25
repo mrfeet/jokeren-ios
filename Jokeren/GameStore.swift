@@ -132,6 +132,7 @@ final class GameStore {
         game.newGame(opponents: setup.opponents, minOpen: setup.minOpen, endScore: setup.endScore,
                      difficulty: setup.difficulty, jokerToHand: setup.jokerToHand,
                      exactSetSwap: setup.exactSetSwap, freeSingleDiscard: setup.freeSingleDiscard,
+                     hints: setup.hints,
                      code: setup.code)
         return game
     }

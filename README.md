@@ -139,6 +139,7 @@ Een online spel heeft geen code, ook niet in een debug-build en ook niet bij de 
 | `Jokeren/AI.swift` | Hoe de computer combinaties in zijn hand zoekt, en de moeilijkheidsgraden |
 | `Jokeren/RoundCode.swift` | De code van een ronde: seed, aantal spelers en beginner |
 | `Jokeren/Game.swift` | Spelverloop, jouw acties, beurten van de computer en de puntentelling |
+| `Jokeren/Hints.swift` | De speloptie *Hints*: wat er oplicht en wat er wiebelt als je even niets doet |
 | `Jokeren/Moves.swift` | Zetten en regels van het verloop als gegevens |
 | `Jokeren/Online/` | Online spelen: berichten, gastheer, tafel, Game Center en de demo-tafel |
 | `Jokeren/Views/OnlineViews.swift` | Online spelen, de lobby en de meldingen op tafel |
@@ -177,6 +178,7 @@ De tests dekken:
 - **Computer** (`AITests`, `AITurnTests`): combinaties zoeken, uitkomen, aflegkaart pakken, aanleggen, jokers ruilen en uitgaan.
 - **Spelverloop** (`GameTests`): pakken, de aflegkaart-regel, uitkomen met de drempel, aanleggen, joker ruilen, uitgaan, punten en einde van het spel.
 - **Losse aflegkaart** (`FreeDiscardTests`): de regel *Losse aflegkaart vrij pakken*, ook voor de computer, in regelsets en na bewaren.
+- **Hints** (`HighlightTests`, `HintTests`): welke combinaties oplichten met de optie aan en uit, en wat er wiebelt.
 - **Kaartanimaties** (`CardAnimationTests`): de instelling, de tijden, welke kaarten bewegen en het wachten van de computer.
 - **Spraakassistentie** (`SpeechTests`): wat er wordt voorgelezen, in welke volgorde, wat een lopende zin afbreekt en het wachten van de computer.
 - **Taal** (`LocalizationTests`): taalkeuze via de instelling en de toesteltaal de Engelse en Nederlandse teksten en de keuze van de achterkant.
@@ -193,6 +195,7 @@ De tests dekken:
 - Twee spellen van 52 kaarten plus 4 jokers; iedere speler krijgt 13 kaarten.
 - Pak een kaart van de stapel of de aflegstapel. Een aflegkaart moet je in dezelfde beurt in een combinatie gebruiken.
 - Met de regel *Losse aflegkaart vrij pakken* (standaard uit) mag je de aflegkaart houden zonder hem te gebruiken, zolang er één kaart op de aflegstapel ligt. Dat vervalt voor iedereen zodra iemand van de stapel pakt, tot de volgende ronde.
+- Met de optie *Hints* (standaard aan) lichten alleen de combinaties op waar je gekozen kaart bij past. Doe je in je beurt 20 seconden niets, dan wiebelt wat je kunt doen: eerst de stapels, daarna een combinatie in je hand, een kaart die je kunt aanleggen of ruilen (met de combinatie op tafel), of een knop. Staat de optie uit, dan lichten alle combinaties op en wiebelt er niets.
 - Een set is 3–4 gelijke waarden in verschillende kleuren. Een rij is minstens 3 opeenvolgende kaarten van één kleur. De aas telt laag of hoog, niet rond.
 - Om uit te komen heb je de eerste keer minstens 30 punten nodig (instelbaar: 30, 40 of 51).
 - Na het uitkomen mag je aanleggen en jokers ruilen.

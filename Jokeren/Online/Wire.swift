@@ -25,6 +25,7 @@ enum Wire {
         var jokerToHand: Bool
         var exactSetSwap: Bool
         var freeSingleDiscard: Bool
+        var hints: Bool
 
         init(_ setup: GameSetup) {
             minOpen = setup.minOpen
@@ -32,11 +33,23 @@ enum Wire {
             jokerToHand = setup.jokerToHand
             exactSetSwap = setup.exactSetSwap
             freeSingleDiscard = setup.freeSingleDiscard
+            hints = setup.hints
+        }
+
+        // A host with an older version of the app does not send `hints`; its games behave as with hints on.
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            minOpen = try c.decode(Int.self, forKey: .minOpen)
+            endScore = try c.decode(Int.self, forKey: .endScore)
+            jokerToHand = try c.decode(Bool.self, forKey: .jokerToHand)
+            exactSetSwap = try c.decode(Bool.self, forKey: .exactSetSwap)
+            freeSingleDiscard = try c.decode(Bool.self, forKey: .freeSingleDiscard)
+            hints = try c.decodeIfPresent(Bool.self, forKey: .hints) ?? true
         }
 
         var setup: GameSetup {
             GameSetup(minOpen: minOpen, endScore: endScore, jokerToHand: jokerToHand, exactSetSwap: exactSetSwap,
-                      freeSingleDiscard: freeSingleDiscard)
+                      freeSingleDiscard: freeSingleDiscard, hints: hints)
         }
     }
 

@@ -478,6 +478,7 @@ final class OnlineTable: GameRemote {
         g.jokerToHand = s.options.jokerToHand
         g.exactSetSwap = s.options.exactSetSwap
         g.freeSingleDiscard = s.options.freeSingleDiscard
+        g.hints = s.options.hints
         g.round = s.round
         guard s.phase != .lobby else { return }
 

@@ -119,6 +119,9 @@ final class Game {
     /// Game rule "Take single discard freely": as long as there is one card on the discard pile and nobody has drawn
     /// from the draw pile this round, you may take that card without using it.
     var freeSingleDiscard = false
+    /// Game option "Hints": only the melds that the selected cards fit light up, and after a while without
+    /// a move the table shows what you can do (`turnHint`). If it is off, all melds light up.
+    var hints = true
     /// Whether anyone has already drawn a card from the (face-down) draw pile this round.
     var stockDrawn = false
     /// The jokers that were swapped this turn.
@@ -193,6 +196,7 @@ final class Game {
     /// With a `code` the game starts with the round of that code; the number of players then comes from the code.
     func newGame(opponents: Int, minOpen: Int, endScore: Int, difficulty: Difficulty = .standard,
                  jokerToHand: Bool = true, exactSetSwap: Bool = false, freeSingleDiscard: Bool = false,
+                 hints: Bool = true,
                  humans: Set<Int> = [0],
                  code: RoundCode? = nil) {
         aiTask?.cancel()
@@ -203,6 +207,7 @@ final class Game {
         self.jokerToHand = jokerToHand
         self.exactSetSwap = exactSetSwap
         self.freeSingleDiscard = freeSingleDiscard
+        self.hints = hints
         nextSeed = code?.seed ?? RoundCode.randomSeed()
         // `newRound` moves the dealer one seat on, and the player after the dealer starts.
         let starter = code?.starter ?? Int.random(in: 0...opponents)
@@ -1060,6 +1065,7 @@ extension Game {
         var computerRng: SeededGenerator?
         var freeSingleDiscard: Bool?
         var stockDrawn: Bool?
+        var hints: Bool?
     }
 
     var snapshot: Snapshot {
@@ -1070,7 +1076,7 @@ extension Game {
                  jokerToHand: jokerToHand, exactSetSwap: exactSetSwap, swaps: swaps,
                  roundResult: roundResult, started: started, dealer: dealer, meldCounter: meldCounter,
                  roundCode: roundCode, cardRng: cardRng, computerRng: computerRng,
-                 freeSingleDiscard: freeSingleDiscard, stockDrawn: stockDrawn)
+                 freeSingleDiscard: freeSingleDiscard, stockDrawn: stockDrawn, hints: hints)
     }
 
     /// A game as it was saved. Call `resume()` afterwards to let the computer continue.
@@ -1108,5 +1114,6 @@ extension Game {
         if let rng = s.computerRng { computerRng = rng }
         freeSingleDiscard = s.freeSingleDiscard ?? false
         stockDrawn = s.stockDrawn ?? false
+        hints = s.hints ?? true
     }
 }
