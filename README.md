@@ -117,7 +117,7 @@ Kies het team **niet** in Xcode bij *Signing & Capabilities*: Xcode zet het dan 
 
 ## Een ronde naspelen (alleen debug-builds)
 
-In een debug-build (gewoon starten vanuit Xcode) staat onder de titelbalk de code van de huidige ronde, bijvoorbeeld `K7F2QX-3-1`. Tik erop om hem te kopiëren. Vul je die code in bij *Nieuw spel*, dan begint het spel met dezelfde handen, dezelfde stapel en dezelfde beginner. De delen van de code:
+In een debug-build (gewoon starten vanuit Xcode) staat onder de titelbalk de code van de huidige ronde, bijvoorbeeld `K7F2QX-3-1`. Tik erop om hem te kopiëren. In het verloop, tijdens het spel en bij een afgelopen spel, staan de codes van alle gespeelde rondes. Vul je die code in bij *Nieuw spel*, dan begint het spel met dezelfde handen, dezelfde stapel en dezelfde beginner. De delen van de code:
 
 - `K7F2QX`: de seed waarmee geschud is.
 - `3`: het aantal spelers. Dit gaat voor het gekozen aantal tegenstanders.

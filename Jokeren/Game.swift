@@ -135,6 +135,13 @@ final class Game {
     @ObservationIgnored private var aiTask: Task<Void, Never>?
     /// The code to replay this round with; `nil` in a round from an older version of the app and online.
     private(set) var roundCode: RoundCode?
+    /// The codes of the rounds played so far, up to and including the current one. A game from an older
+    /// version of the app only knows the codes from the round in which it was loaded.
+    private(set) var roundCodes: [RoundCode] = []
+    /// `roundCodes` with the number of each round, newest first like `log`.
+    var codesByRound: [(round: Int, code: RoundCode)] {
+        roundCodes.reversed().enumerated().map { (round - $0.offset, $0.element) }
+    }
     /// Online this is off. All hands and all later rounds follow from a code, and the seed is so short
     /// (30 bits) that a player could find it from just their own cards by trying everything.
     @ObservationIgnored var usesRoundCode = true
@@ -208,6 +215,7 @@ final class Game {
         let starter = code?.starter ?? Int.random(in: 0...opponents)
         dealer = (starter - 2 + 2 * players.count) % players.count
         round = 0
+        roundCodes = []
         log = []
         events = []
         finished = false
@@ -229,11 +237,13 @@ final class Game {
         if usesRoundCode {
             let code = RoundCode(seed: nextSeed, players: players.count, starter: current)
             roundCode = code
+            roundCodes.append(code)
             nextSeed = code.nextSeed
             cardRng = code.cardGenerator
             computerRng = code.computerGenerator
         } else {
             roundCode = nil
+            roundCodes = []
             cardRng = SeededGenerator(seed: UInt64.random(in: .min ... .max))
             computerRng = SeededGenerator(seed: UInt64.random(in: .min ... .max))
         }
@@ -1055,6 +1065,7 @@ extension Game {
         var dealer: Int
         var meldCounter: Int
         // These are missing in games from an older version.
+        var roundCodes: [RoundCode]?
         var roundCode: RoundCode?
         var cardRng: SeededGenerator?
         var computerRng: SeededGenerator?
@@ -1069,6 +1080,7 @@ extension Game {
                  warning: warning, log: log, round: round, minOpen: minOpen, endScore: endScore,
                  jokerToHand: jokerToHand, exactSetSwap: exactSetSwap, swaps: swaps,
                  roundResult: roundResult, started: started, dealer: dealer, meldCounter: meldCounter,
+                 roundCodes: roundCodes.isEmpty ? nil : roundCodes,
                  roundCode: roundCode, cardRng: cardRng, computerRng: computerRng,
                  freeSingleDiscard: freeSingleDiscard, stockDrawn: stockDrawn)
     }
@@ -1102,6 +1114,7 @@ extension Game {
         started = s.started
         dealer = s.dealer
         meldCounter = s.meldCounter
+        roundCodes = s.roundCodes ?? s.roundCode.map { [$0] } ?? []
         roundCode = s.roundCode
         if let code = s.roundCode { nextSeed = code.nextSeed }
         if let rng = s.cardRng { cardRng = rng }

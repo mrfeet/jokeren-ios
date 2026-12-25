@@ -119,7 +119,7 @@ struct ContentView: View {
         .sheet(isPresented: $showRules) { RulesView(minOpen: game.minOpen, jokerToHand: game.jokerToHand,
                                                     exactSetSwap: game.exactSetSwap,
                                                     freeSingleDiscard: game.freeSingleDiscard) }
-        .sheet(isPresented: $showLog) { LogView(entries: game.log) }
+        .sheet(isPresented: $showLog) { LogView(entries: game.log, codes: game.codesByRound) }
         .sheet(isPresented: $showOptions) { AppSettingsView(gameInProgress: game.started) }
         .sheet(item: $game.jokerChoice) { choice in
             JokerChoiceView(choice: choice, cardWidth: cardWidth) { info in
@@ -436,25 +436,28 @@ struct ContentView: View {
 }
 
 #if DEBUG
-/// The code of the current round, small below the title bar. Tap to copy.
-private struct RoundCodeLabel: View {
+/// The code of a round: small below the title bar, or with the number of the round in the history. Tap to copy.
+struct RoundCodeLabel: View {
     let code: String
+    var round: Int? = nil
     @State private var copied = false
+
+    private var text: String { round.map { L.roundCode(code, round: $0) } ?? L.roundCode(code) }
 
     var body: some View {
         Button {
             UIPasteboard.general.string = code
             copied = true
         } label: {
-            Label(copied ? L.copied : L.roundCode(code), systemImage: copied ? "checkmark" : "doc.on.doc")
-                .font(.caption2.monospaced())
-                .opacity(0.8)
+            Label(copied ? L.copied : text, systemImage: copied ? "checkmark" : "doc.on.doc")
+                .font((round == nil ? Font.caption2 : .body).monospaced())
+                .opacity(round == nil ? 0.8 : 1)
                 // Fixed minimum height: the checkmark is shorter than the copy icon, otherwise the table jumps.
                 .frame(maxWidth: .infinity, minHeight: 20, alignment: .leading)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(L.roundCode(code))
+        .accessibilityLabel(text)
         .accessibilityHint(L.copyCode)
         .task(id: copied) {
             guard copied else { return }

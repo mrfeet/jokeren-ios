@@ -267,7 +267,7 @@ struct OnlineTests {
             guard let dict = value as? [String: Any] else { return [] }
             return dict.values.reduce(into: Set(dict.keys)) { $0.formUnion(keys($1)) }
         }
-        let secret: Set = ["roundCode", "nextSeed", "seed", "starter", "cardRng", "computerRng"]
+        let secret: Set = ["roundCode", "roundCodes", "nextSeed", "seed", "starter", "cardRng", "computerRng"]
         var snapshots = 0
         for sent in bench.network.sent {
             let packet = try packet(sent)

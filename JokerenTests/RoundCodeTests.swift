@@ -169,11 +169,45 @@ struct RoundCodeTests {
         #expect(sameDeal(game, copy))
     }
 
+    /// The history shows the code of every round, also after saving and loading.
+    @Test func everyPlayedRoundKeepsItsCode() throws {
+        let game = newGame(RoundCode("K7F2QX-3-1"))
+        var codes = [try #require(game.roundCode)]
+        for _ in 0..<2 {
+            game.newRound()
+            game.stop()
+            codes.append(try #require(game.roundCode))
+        }
+        #expect(game.roundCodes == codes)
+        #expect(game.codesByRound.map(\.round) == [3, 2, 1])
+        #expect(game.codesByRound.last?.code.text == "K7F2QX-3-1")
+        let data = try JSONEncoder().encode(game.snapshot)
+        let copy = Game(snapshot: try JSONDecoder().decode(Game.Snapshot.self, from: data))
+        #expect(copy.roundCodes == codes)
+        game.newGame(opponents: 2, minOpen: 30, endScore: 100)
+        game.stop()
+        #expect(game.roundCodes == [game.roundCode], "een nieuw spel begint met een lege lijst")
+    }
+
+    /// Saved in round 2 by a version that only kept the current code: the numbers must still be right.
+    @Test func gameWithOnlyTheCurrentCodeNumbersItsRounds() throws {
+        let game = newGame(nil)
+        game.newRound()
+        game.stop()
+        var old = game.snapshot
+        old.roundCodes = nil
+        let copy = Game(snapshot: old)
+        #expect(copy.codesByRound.map(\.round) == [2])
+        copy.newRound()
+        copy.stop()
+        #expect(copy.codesByRound.map(\.round) == [3, 2])
+    }
+
     @Test func gameFromOlderVersionStillLoads() throws {
         let game = newGame(nil)
         let data = try JSONEncoder().encode(game.snapshot)
         var json = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
-        for key in ["roundCode", "cardRng", "computerRng"] {
+        for key in ["roundCode", "roundCodes", "cardRng", "computerRng"] {
             #expect(json.removeValue(forKey: key) != nil)
         }
         let old = try JSONDecoder().decode(Game.Snapshot.self, from: JSONSerialization.data(withJSONObject: json))
