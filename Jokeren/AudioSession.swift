@@ -68,7 +68,7 @@ final class AudioSession {
                                              options: [.duckOthers, .interruptSpokenAudioAndMixWithOthers])
                     try? session.setActive(true)
                 case .music:
-                    try? session.setCategory(.ambient)
+                    try? session.setCategory(.ambient, mode: .default)
                     try? session.setActive(true)
                 case nil:
                     try? session.setActive(false, options: .notifyOthersOnDeactivation)
