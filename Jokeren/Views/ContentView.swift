@@ -83,8 +83,11 @@ struct ContentView: View {
             }
             if game.started {
                 opponents
-                HStack(alignment: .top, spacing: 12) {
+                // No wider: three melds of three cards must still fit next to each other on an iPhone 17 Pro.
+                HStack(alignment: .top, spacing: 10) {
                     piles
+                    // Separates the piles from the melds on the table.
+                    Rectangle().fill(Color.white.opacity(0.35)).frame(width: 1).accessibilityHidden(true)
                     ScrollViewReader { proxy in
                         ScrollView {
                             tableMelds.frame(maxWidth: .infinity, alignment: .leading)
