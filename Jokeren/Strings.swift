@@ -385,8 +385,29 @@ struct Strings {
     }
     var speechAssistance: String { t("Spraakassistentie", "Voice assistance") }
     var speechAssistanceFooter: String {
-        t("Leest voor wie er aan de beurt is en wat er boven je kaarten staat, ook als je telefoon op stil staat.\n\nEen andere of betere stem kies je in de Instellingen-app: Toegankelijkheid → \(voiceMenu) → Stemmen. Zie je Stemmen niet, zet daar dan eerst Spreek selectie uit aan.",
-          "Reads aloud whose turn it is and the text above your cards, even when your phone is on silent.\n\nTo choose another or better voice, open the Settings app: Accessibility → \(voiceMenu) → Voices. If you don't see Voices, turn on Speak Selection there first.")
+        t("Leest voor wie er aan de beurt is en wat er boven je kaarten staat, ook als je telefoon op stil staat.",
+          "Reads aloud whose turn it is and the text above your cards, even when your phone is on silent.")
+    }
+    var voice: String { t("Stem", "Voice") }
+    var automaticVoice: String { t("Automatisch", "Automatic") }
+    /// For example "Nederlands (België) · vrouw · verbeterd".
+    func voiceDetail(_ voice: VoiceChoice) -> String {
+        var parts = [language.locale.localizedString(forIdentifier: voice.region) ?? voice.region]
+        switch voice.gender {
+        case .male: parts.append(t("man", "male"))
+        case .female: parts.append(t("vrouw", "female"))
+        default: break
+        }
+        switch voice.quality {
+        case .enhanced: parts.append(t("verbeterd", "enhanced"))
+        case .premium: parts.append("premium")
+        default: break
+        }
+        return parts.joined(separator: " · ")
+    }
+    var voiceFooter: String {
+        t("Tik op een stem om hem te kiezen en te horen. De stem die je in iOS zelf kiest, geldt niet voor deze app.\n\nMeer of betere stemmen download je in de Instellingen-app: Toegankelijkheid → \(voiceMenu) → Stemmen. Zie je Stemmen niet, zet daar dan eerst Spreek selectie uit aan. Daarna staan ze in deze lijst. Siri-stemmen geeft iOS niet vrij voor apps.",
+          "Tap a voice to choose and hear it. The voice you choose in iOS itself doesn't apply to this app.\n\nTo download more or better voices, open the Settings app: Accessibility → \(voiceMenu) → Voices. If you don't see Voices, turn on Speak Selection there first. They then appear in this list. iOS doesn't make Siri voices available to apps.")
     }
     /// Where iOS keeps the voices; the menu has a different name since iOS 26.
     private var voiceMenu: String {

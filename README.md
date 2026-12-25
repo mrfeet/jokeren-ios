@@ -39,7 +39,8 @@ Zet je bij *Instellingen* (het tandwiel) of in de Instellingen-app *Spraakassist
 
 - Tegenstanders tellen van links naar rechts; namen worden bij de beurt niet genoemd.
 - De stem klinkt ook als de telefoon op stil staat. Muziek van andere apps gaat even zachter.
-- Een andere of betere stem kies je in iOS bij *Instellingen → Toegankelijkheid → Lezen en spreken → Stemmen* (vóór iOS 26 heet dat menu *Gesproken materiaal*). *Stemmen* verschijnt daar pas als *Spreek selectie uit* of *Spreek scherm uit* aanstaat.
+- De stem kies je in de app, bij *Instellingen → Stem*, apart voor Nederlands en Engels. Tik op een stem om hem te horen. De stem die in iOS zelf gekozen is, geldt niet: sinds iOS 26 krijgen apps die keuze niet meer betrouwbaar door.
+- Meer of betere stemmen download je bij *Instellingen → Toegankelijkheid → Lezen en spreken → Stemmen* (vóór iOS 26 heet dat menu *Gesproken materiaal*). *Stemmen* verschijnt daar pas als *Spreek selectie uit* of *Spreek scherm uit* aanstaat. Siri-stemmen zijn niet beschikbaar voor apps.
 - Computerspelers wachten tot de zin over hun beurt is uitgesproken.
 - Staat VoiceOver aan, dan leest VoiceOver de teksten voor.
 
@@ -150,6 +151,7 @@ Een online spel heeft geen code, ook niet in een debug-build en ook niet bij de 
 | `Jokeren/CardAnimator.swift` | De kaarten die onderweg zijn, en het wachten van de computer daarop |
 | `Jokeren/TableSpeech.swift` | De instelling *Spraakassistentie* en wat er te vertellen valt |
 | `Jokeren/Speaker.swift` | Het voorlezen: volgorde, afbreken, stem en geluid |
+| `Jokeren/VoiceChoice.swift`, `Jokeren/Views/VoicePickerView.swift` | De stemmen op het toestel en het scherm *Stem* |
 | `Jokeren/AudioSession.swift` | Het geluid van de app, gedeeld door de spraakassistentie en het overwinningsliedje |
 | `Jokeren/VictoryMusic.swift` | Het overwinningsliedje bij het vuurwerk |
 | `Jokeren/Views/CardFlightViews.swift` | De laag met vliegende kaarten boven de tafel |

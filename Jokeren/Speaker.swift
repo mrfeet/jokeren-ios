@@ -25,7 +25,7 @@ final class Speaker {
     static let longestWait = 6.0
 
     init(output: SpeechOutput? = nil) {
-        self.output = output ?? SystemSpeech()
+        self.output = output ?? SystemSpeech.shared
     }
 
     /// The table changed: say what is new.
@@ -86,11 +86,17 @@ final class Speaker {
 /// The speech of iOS itself. If VoiceOver is on, VoiceOver reads the text instead of us talking over it.
 @MainActor
 final class SystemSpeech: NSObject, SpeechOutput {
+    /// One for the whole app, so a preview and the table never use the audio at the same time.
+    static let shared = SystemSpeech()
+
     private var synthesizer: AVSpeechSynthesizer?
-    private var voices: [Language: AVSpeechSynthesisVoice] = [:]
+    private struct VoiceKey: Hashable { let language: Language, chosen: String }
+    private var voices: [VoiceKey: AVSpeechSynthesisVoice] = [:]
+    private var isPreviewing = false
     private var speaking: (id: ObjectIdentifier, finished: @MainActor () -> Void)?
 
     func speak(_ text: String, in language: Language, finished: @escaping @MainActor () -> Void) {
+        isPreviewing = false
         if UIAccessibility.isVoiceOverRunning {
             UIAccessibility.post(notification: .announcement, argument: NSAttributedString(
                 string: text, attributes: [.accessibilitySpeechQueueAnnouncement: true]))
@@ -112,8 +118,27 @@ final class SystemSpeech: NSObject, SpeechOutput {
         }
     }
 
+    /// Lets you hear the chosen voice. A sentence from the table that this interrupts counts as done afterwards.
+    func preview(_ text: String, in language: Language) {
+        let interrupted = speaking?.finished
+        speaking = nil
+        synthesizer?.stopSpeaking(at: .immediate)
+        speak(text, in: language) { [weak self] in
+            self?.isPreviewing = false
+            interrupted?()
+        }
+        isPreviewing = true
+    }
+
+    func stopPreview() {
+        guard isPreviewing, let finished = speaking?.finished else { return }
+        stop()
+        finished()
+    }
+
     func stop() {
         speaking = nil
+        isPreviewing = false
         synthesizer?.stopSpeaking(at: .immediate)
         releaseAudio()
     }
@@ -135,24 +160,23 @@ final class SystemSpeech: NSObject, SpeechOutput {
     }
 
     private func voice(for language: Language) async -> AVSpeechSynthesisVoice? {
-        if let voice = voices[language] { return voice }
+        let chosen = UserDefaults.standard.string(forKey: VoiceChoice.settingKey(language)) ?? ""
+        let key = VoiceKey(language: language, chosen: chosen)
+        if let voice = voices[key] { return voice }
         let voice = await withCheckedContinuation { (found: CheckedContinuation<AVSpeechSynthesisVoice?, Never>) in
-            Self.voiceQueue.async { found.resume(returning: Self.findVoice(for: language)) }
+            Self.voiceQueue.async { found.resume(returning: Self.findVoice(chosen, for: language)) }
         }
-        voices[language] = voice
+        voices[key] = voice
         return voice
     }
 
-    /// The iOS voice for this language. If that is the basic one and a better one is installed, the better one.
-    nonisolated private static func findVoice(for language: Language) -> AVSpeechSynthesisVoice? {
-        let code = language.speechCode
-        let standard = AVSpeechSynthesisVoice(language: code)
-        let better = AVSpeechSynthesisVoice.speechVoices()
-            .filter { $0.language == code && !$0.voiceTraits.contains(.isNoveltyVoice) }
-            .max { $0.quality.rawValue < $1.quality.rawValue }
-        if standard == nil || standard?.quality == .default, let better,
-           better.quality.rawValue > (standard?.quality.rawValue ?? 0) { return better }
-        return standard
+    nonisolated private static func findVoice(_ chosen: String, for language: Language) -> AVSpeechSynthesisVoice? {
+        let standard = AVSpeechSynthesisVoice(language: language.speechCode)
+        let voice = VoiceChoice.pick(
+            from: VoiceChoice.installed(for: language), chosen: chosen,
+            standard: standard.map { VoiceChoice(id: $0.identifier, name: $0.name, region: $0.language, quality: $0.quality) },
+            for: language)
+        return voice.flatMap { AVSpeechSynthesisVoice(identifier: $0.id) } ?? standard
     }
 
     /// Done speaking, unless a new sentence has already taken over.

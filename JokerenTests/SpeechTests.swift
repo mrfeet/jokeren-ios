@@ -171,4 +171,36 @@ struct SpeechTests {
         #expect(waited > 0.1 && waited < Speaker.longestWait)
         #expect(speaker.current == nil)
     }
+
+    private let voices = [
+        VoiceChoice(id: "ellen", name: "Ellen", region: "nl-BE"),
+        VoiceChoice(id: "xander", name: "Xander", region: "nl-NL", gender: .male),
+        VoiceChoice(id: "claire", name: "Claire", region: "nl-NL", gender: .female, quality: .enhanced),
+        VoiceChoice(id: "samantha", name: "Samantha", region: "en-US"),
+        VoiceChoice(id: "daniel", name: "Daniel", region: "en-GB", gender: .male),
+    ]
+
+    @Test func voicesOfTheLanguageBestFirst() {
+        #expect(VoiceChoice.sorted(voices, for: .dutch).map(\.id) == ["claire", "xander", "ellen"])
+        #expect(VoiceChoice.sorted(voices, for: .english).map(\.id) == ["samantha", "daniel"])
+        #expect(VoiceChoice.settingKey(.dutch) != VoiceChoice.settingKey(.english))
+    }
+
+    @Test func chosenVoiceWins() {
+        let dutch = VoiceChoice.sorted(voices, for: .dutch), english = VoiceChoice.sorted(voices, for: .english)
+        func pick(_ chosen: String?) -> String? {
+            VoiceChoice.pick(from: dutch, chosen: chosen, standard: voices[1], for: .dutch)?.id
+        }
+        #expect(pick("ellen") == "ellen")
+        #expect(pick("xander") == "xander") // also when a better voice is installed
+        #expect(pick("") == "claire")
+        #expect(pick("removed") == "claire")
+        #expect(VoiceChoice.pick(from: english, chosen: "daniel", standard: voices[3], for: .english)?.id == "daniel")
+        #expect(VoiceChoice.pick(from: english, chosen: nil, standard: voices[3], for: .english)?.id == "samantha")
+    }
+
+    @Test func voiceDetails() {
+        #expect(Strings(language: .dutch).voiceDetail(voices[2]) == "Nederlands (Nederland) · vrouw · verbeterd")
+        #expect(Strings(language: .english).voiceDetail(voices[4]) == "English (United Kingdom) · male")
+    }
 }
