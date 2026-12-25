@@ -1,8 +1,8 @@
 @testable import Jokeren
 
-/// Maakt kaarten uit een korte notatie, bijvoorbeeld `"5H 6H 7H * AS"`.
-/// Rang: A, 2–10, B (boer), V (vrouw), H (heer). Kleur: S ♠, H ♥, D ♦, C ♣. `*` is een joker.
-/// Elke kaart krijgt een eigen id vanaf `base`, zodat twee gelijke kaarten (twee spellen) verschillen.
+/// Creates cards from a short notation, for example `"5H 6H 7H * AS"`.
+/// Rank: A, 2–10, B (jack), V (queen), H (king). Suit: S ♠, H ♥, D ♦, C ♣. `*` is a joker.
+/// Every card gets its own id starting at `base`, so that two equal cards (two decks) differ.
 func cards(_ spec: String, from base: Int = 0) -> [Card] {
     spec.split(separator: " ").enumerated().map { offset, token in
         let id = base + offset
@@ -31,15 +31,15 @@ func cards(_ spec: String, from base: Int = 0) -> [Card] {
     }
 }
 
-/// Een combinatie op tafel.
+/// A meld on the table.
 func meld(_ spec: String, id: Int = 0, owner: Int = 1, from base: Int = 500) -> Meld {
     let cs = cards(spec, from: base)
     guard let info = analyze(cs) else { fatalError("Ongeldige combinatie in test: \(spec)") }
     return Meld(id: id, ownerID: owner, cards: cs, info: info)
 }
 
-/// Een spel in een bekende toestand, zonder te delen en zonder dat een computerbeurt start.
-/// Speler 0 is altijd de mens en is aan de beurt.
+/// A game in a known state, without dealing and without starting a computer turn.
+/// Player 0 is always the human and it is their turn.
 @MainActor
 func makeGame(
     hands: [[Card]],
@@ -72,7 +72,7 @@ func makeGame(
 }
 
 extension Game {
-    /// Selecteert kaarten in de hand van speler 0 op naam, bijvoorbeeld `"5H 6H"`.
+    /// Selects cards in the hand of player 0 by name, for example `"5H 6H"`.
     func select(_ names: String) {
         selected = []
         for name in names.split(separator: " ") {
@@ -84,7 +84,7 @@ extension Game {
         }
     }
 
-    /// Alle kaarten in het spel, waar ze ook liggen.
+    /// All cards in the game, wherever they are.
     var allCards: [Card] {
         players.flatMap(\.hand) + stock + discard + melds.flatMap(\.cards) + staged.flatMap { $0 }
     }

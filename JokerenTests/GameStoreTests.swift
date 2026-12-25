@@ -15,7 +15,7 @@ struct GameStoreTests {
         ((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []).filter { $0.hasSuffix(".json") }
     }
 
-    /// Wacht tot de computer klaar is en jij aan de beurt bent (of de ronde voorbij is).
+    /// Waits until the computer is done and it is your turn (or the round is over).
     private func waitForHuman(_ game: Game) async {
         for _ in 0..<2000 where !game.isStable { await Task.yield() }
     }
@@ -97,7 +97,7 @@ struct GameStoreTests {
         let folder = tempFolder()
         defer { try? FileManager.default.removeItem(at: folder) }
 
-        // Een spel dat bewaard werd aan het begin van een beurt van de computer.
+        // A game that was saved at the start of a computer turn.
         let game = makeGame(
             hands: [cards("2C 3D"), cards("9S 9H 2D 5C", from: 50)],
             stock: cards("4S 8H 10C", from: 100),
@@ -120,7 +120,7 @@ struct GameStoreTests {
         let store = GameStore(folder: nil, aiPauseScale: 0)
         let game = store.newComputerGame(GameSetup(opponents: 1, endScore: 0))
         await waitForHuman(game)
-        // Jij gaat uit met je laatste kaart: met "1 ronde" is het spel dan voorbij.
+        // You go out with your last card: with "1 round" the game is then over.
         game.players[0].hand = cards("5H")
         game.current = 0
         game.phase = .play

@@ -13,7 +13,7 @@ extension Color {
 struct CardView: View {
     let card: Card
     var width: CGFloat = 52
-    /// Voor een joker in een combinatie: welke kaart hij voorstelt.
+    /// For a joker in a meld: which card it represents.
     var jokerLabel: String?
 
     private var radius: CGFloat { width * 0.13 }
@@ -69,7 +69,7 @@ struct CardView: View {
     }
 }
 
-/// Zet kinderen naast elkaar en begint een nieuwe regel als het niet meer past.
+/// Places children next to each other and starts a new line when they no longer fit.
 struct FlowLayout: Layout {
     var spacing: CGFloat = 8
 
@@ -133,16 +133,16 @@ struct OpenedBadge: View {
     }
 }
 
-/// Een combinatie: op tafel (tikbaar) of klaargelegd.
+/// A meld: on the table (tappable) or staged.
 struct MeldView: View {
     let title: String
     let info: MeldInfo
     var cardWidth: CGFloat = 40
-    /// Goud: de gekozen kaarten kunnen hierbij.
+    /// Gold: the selected cards can be added here.
     var highlight = false
-    /// Paars: deze jokers kun je tegen de gekozen kaart ruilen.
+    /// Purple: you can swap these jokers for the selected card.
     var swappableJokers: Set<Int> = []
-    /// Waar deze kaarten liggen, voor de animaties (nil = zonder).
+    /// Where these cards lie, for the animations (nil = none).
     var place: CardPlace?
     var onTapMeld: (() -> Void)?
     var onTapJoker: ((Slot) -> Void)?

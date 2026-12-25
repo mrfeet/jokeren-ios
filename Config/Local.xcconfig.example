@@ -1,11 +1,11 @@
-// Kopieer dit bestand naar Local.xcconfig (in deze map) en vul je eigen Team ID in.
-// Local.xcconfig staat in .gitignore en wordt dus niet gecommit.
+// Copy this file to Local.xcconfig (in this folder) and fill in your own Team ID.
+// Local.xcconfig is listed in .gitignore, so it is not committed.
 //
-// Je Team ID vind je op https://developer.apple.com/account onder Membership details,
-// of in Xcode bij Settings → Accounts.
+// You can find your Team ID at https://developer.apple.com/account under Membership details,
+// or in Xcode under Settings → Accounts.
 
 DEVELOPMENT_TEAM = ABCDE12345
 
-// Online spelen via Game Center op een echt toestel. Haal de schuine strepen alleen weg met een betaald
-// Apple Developer-account: met een gratis account (Personal Team) weigert Xcode de app te ondertekenen.
+// Online play through Game Center on a real device. Only remove the slashes if you have a paid
+// Apple Developer account: with a free account (Personal Team) Xcode refuses to sign the app.
 // JOKEREN_GAME_CENTER = YES

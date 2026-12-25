@@ -1,15 +1,15 @@
 import SwiftUI
 
-/// Het begin van de app: het overzicht van spellen, met de speltafel van het gekozen spel erachter.
+/// The start of the app: the overview of games, with the game table of the chosen game behind it.
 struct RootView: View {
     @State private var store: GameStore
-    /// Het spel dat open staat (leeg = het overzicht).
+    /// The game that is open (empty = the overview).
     @State private var path: [UUID] = []
     @State private var showSetup = false
     @State private var showSettings = false
-    /// Online spelen via Game Center.
+    /// Online play through Game Center.
     @State private var online: OnlineSession
-    /// Een afgelopen spel waarvan je de eindstand bekijkt.
+    /// A finished game whose final score you are viewing.
     @State private var finishedGame: GameSummary?
     @State private var language = Language.current
     @Environment(\.scenePhase) private var scenePhase
@@ -41,23 +41,23 @@ struct RootView: View {
         .sheet(isPresented: $showSetup) {
             SetupView(onStart: startGame, onOnline: {
                 showSetup = false
-                // Pas openen als het andere scherm dicht is.
+                // Only open once the other screen is closed.
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { online.isShowingSetup = true }
             })
         }
         .sheet(isPresented: $online.isShowingSetup) { OnlineSetupView(session: online) }
         .onChange(of: online.table?.status, initial: true) { old, new in
-            // Het spel begint (of je bent terug): naar de tafel.
+            // The game starts (or you are back): go to the table.
             guard new == .playing, old != .playing, let table = online.table else { return }
             online.isShowingSetup = false
             if path.last != table.game.id { path = [table.game.id] }
         }
         .onChange(of: online.table?.game.id) { _, id in
-            // De tafel is weg of vervangen: blijf niet op een oude tafel staan.
+            // The table is gone or replaced: do not stay at an old table.
             if let last = path.last, last != id, store.game(last) == nil { path = [] }
         }
         .task {
-            // De unit tests draaien in deze app; die hebben Game Center niet nodig.
+            // The unit tests run inside this app; they do not need Game Center.
             guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
             #if DEBUG
             if OnlineDemo.startIfAsked(in: online) { return }
@@ -73,7 +73,7 @@ struct RootView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { store.saveAll() }
-            // Terug uit de Instellingen-app: misschien is de taal gewijzigd.
+            // Back from the Settings app: the language may have changed.
             guard phase == .active, Language.reload() else { return }
             language = Language.current
             for game in store.games.values { game.refreshMessage() }
@@ -91,7 +91,7 @@ struct RootView: View {
         }
     }
 
-    /// Begint een nieuw spel en schakelt er direct naartoe. De andere spellen blijven in het overzicht staan.
+    /// Starts a new game and switches straight to it. The other games stay in the overview.
     private func startGame(_ setup: GameSetup) {
         let game = store.newComputerGame(setup)
         showSetup = false
@@ -99,7 +99,7 @@ struct RootView: View {
     }
 }
 
-/// De lijst met lopende en afgelopen spellen.
+/// The list of running and finished games.
 struct GamesListView: View {
     let store: GameStore
     var online: OnlineSession?
@@ -179,7 +179,7 @@ struct GamesListView: View {
     }
 }
 
-/// Eén spel in het overzicht.
+/// One game in the overview.
 struct GameRow: View {
     let summary: GameSummary
 
@@ -245,7 +245,7 @@ struct GameRow: View {
     }
 }
 
-/// De eindstand van een afgelopen spel. Verder spelen kan niet meer.
+/// The final score of a finished game. It cannot be played further.
 struct FinishedGameView: View {
     let summary: GameSummary
     let log: [String]

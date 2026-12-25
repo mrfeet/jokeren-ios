@@ -34,7 +34,7 @@ struct AITests {
     }
 
     @Test func prefersNaturalMeldsOverJokers() {
-        // Met de joker kan een set van 8, zonder joker een rij van 4-5-6.
+        // With the joker a set of 8s is possible, without the joker a run of 4-5-6.
         let found = findMelds(in: cards("4D 5D 6D 8S 8H *"))
         let first = found[0]
         #expect(first.jokers == 0)

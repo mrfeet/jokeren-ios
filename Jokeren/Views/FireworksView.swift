@@ -1,20 +1,20 @@
 import SwiftUI
 
-/// Het vuurwerk als je het spel wint: welke pijlen er wanneer afgaan, en waar elke vonk dan is.
+/// The fireworks when you win the game: which rockets go off when, and where each spark is at that time.
 ///
-/// Alles volgt uit de verstreken tijd, dus er is geen toestand die per beeld bijgewerkt wordt.
-/// Posities zijn een deel van het scherm (0...1), afstanden een deel van de kortste zijde.
+/// Everything follows from the elapsed time, so there is no state that is updated per frame.
+/// Positions are a fraction of the screen (0...1), distances a fraction of the shortest side.
 struct Fireworks {
     struct Spark {
         let angle: Double
         let reach: Double
-        /// Hoe lang de vonk te zien is, in seconden.
+        /// How long the spark is visible, in seconds.
         let life: Double
     }
 
     struct Rocket: Identifiable {
         let id: Int
-        /// Moment van vertrek, in seconden na het begin.
+        /// Moment of departure, in seconds after the start.
         let launch: Double
         let x: Double
         let y: Double
@@ -25,13 +25,13 @@ struct Fireworks {
         var end: Double { burst + (sparks.map(\.life).max() ?? 0) }
     }
 
-    /// Zo lang is een pijl onderweg voordat hij uit elkaar spat.
+    /// How long a rocket is on its way before it bursts.
     static let climb = 0.8
     let rockets: [Rocket]
     var duration: Double { rockets.map(\.end).max() ?? 0 }
 
     init() {
-        // Eerst om en om links en rechts, daarna een finale met pijlen vlak na elkaar.
+        // First alternating left and right, then a finale with rockets in quick succession.
         let show: [Double] = (0..<13).map { 0.4 + Double($0) * 0.6 }
         let finale: [Double] = (0..<8).map { 8.6 + Double($0) * 0.16 }
         let launches = show + finale
@@ -40,7 +40,7 @@ struct Fireworks {
 
     private static func rocket(_ index: Int, launch: Double) -> Rocket {
         let x: Double = index.isMultiple(of: 2) ? .random(in: 0.12...0.48) : .random(in: 0.52...0.88)
-        // Meestal boven de uitslag, soms eronder.
+        // Usually above the result, sometimes below it.
         let y: Double = index % 4 == 3 ? .random(in: 0.72...0.82) : .random(in: 0.1...0.34)
         let reach = Double.random(in: 0.24...0.4)
         let count = 56
@@ -52,7 +52,7 @@ struct Fireworks {
         return Rocket(id: index, launch: launch, x: x, y: y, hue: .random(in: 0..<1), sparks: sparks)
     }
 
-    /// Waar een vonk `age` seconden na de knal is: eerst snel naar buiten, daarna langzaam omlaag.
+    /// Where a spark is `age` seconds after the bang: first quickly outwards, then slowly down.
     static func offset(of spark: Spark, age: Double) -> CGVector {
         let out = spark.reach * (1 - exp(-3 * age))
         return CGVector(dx: cos(spark.angle) * out, dy: sin(spark.angle) * out + 0.05 * age * age)
@@ -87,7 +87,7 @@ struct Fireworks {
             return CGPoint(x: center.x + offset.dx * unit, y: center.y + offset.dy * unit)
         }
         for (index, spark) in rocket.sparks.enumerated() where age < spark.life {
-            // De binnenste vonken zijn goud, de buitenste hebben de kleur van de pijl.
+            // The innermost sparks are gold, the outermost have the color of the rocket.
             let color = index.isMultiple(of: 3) ? Color.gold : Color(hue: rocket.hue, saturation: 0.65, brightness: 1)
             let fade = 1 - pow(age / spark.life, 2)
             var trail = Path()
@@ -98,7 +98,7 @@ struct Fireworks {
     }
 }
 
-/// Speelt het vuurwerk één keer af. Met Verminder beweging staat er een stilstaand beeld.
+/// Plays the fireworks once. With Reduce Motion a still image is shown.
 struct FireworksView: View {
     @State private var fireworks = Fireworks()
     @State private var start = Date.now
@@ -108,7 +108,7 @@ struct FireworksView: View {
     var body: some View {
         Group {
             if reduceMotion {
-                // Midden in de finale, als er veel tegelijk te zien is.
+                // In the middle of the finale, when there is a lot to see at once.
                 Canvas { context, size in fireworks.draw(in: context, size: size, at: 10.2) }
             } else if !isDone {
                 TimelineView(.animation) { timeline in

@@ -1,12 +1,12 @@
 import SwiftUI
 
-/// Online spelen: aanmelden bij Game Center, spelers zoeken, en daarna wachten in de lobby tot het spel begint.
+/// Play online: sign in to Game Center, find players, and then wait in the lobby until the game starts.
 struct OnlineSetupView: View {
     let session: OnlineSession
     @Environment(\.dismiss) private var dismiss
 
     private var gameCenter: GameCenter { session.gameCenter }
-    /// De tafel waarvan het spel nog niet begonnen is.
+    /// The table whose game has not started yet.
     private var lobby: OnlineTable? {
         guard let table = session.table, !table.game.started else { return nil }
         return table
@@ -83,7 +83,7 @@ struct OnlineSetupView: View {
     }
 }
 
-/// De lobby: wie er zijn en welke regels gelden. De gastheer kiest de regels, zet er computers bij en start.
+/// The lobby: who is there and which rules apply. The host chooses the rules, adds computers and starts.
 private struct OnlineLobby: View {
     let table: OnlineTable
     var onLeave: () -> Void
@@ -164,7 +164,7 @@ private struct OnlineLobby: View {
     }
 }
 
-/// Meldingen op de online tafel: iemand valt weg of komt terug, of er is geen verbinding.
+/// Messages on the online table: someone drops out or comes back, or there is no connection.
 struct OnlineBanner: View {
     let session: OnlineSession
     let table: OnlineTable
@@ -203,7 +203,7 @@ struct OnlineBanner: View {
     }
 }
 
-/// Bij een andere speler: wie er speelt als het niet die speler zelf is.
+/// Next to another player: who is playing if it is not that player.
 struct SeatStatusLabel: View {
     let player: Player
 

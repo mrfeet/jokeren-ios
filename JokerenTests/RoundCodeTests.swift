@@ -7,7 +7,7 @@ import Testing
 struct RoundCodeTests {
     init() { Language.current = .dutch }
 
-    /// Een spel tegen de computer waarin nog geen computerbeurt gespeeld is.
+    /// A game against the computer in which no computer turn has been played yet.
     private func newGame(_ code: RoundCode?, opponents: Int = 2) -> Game {
         let game = Game()
         game.aiPauseScale = 0
@@ -21,14 +21,14 @@ struct RoundCodeTests {
             && a.discard == b.discard && a.current == b.current
     }
 
-    /// Speelt de lopende ronde uit met alleen (makkelijke) computerspelers, die ook willekeurig afleggen.
-    /// Geeft `true` als de aflegstapel onderweg opnieuw geschud is.
+    /// Plays out the current round with only (easy) computer players, which also discard randomly.
+    /// Returns `true` if the discard pile was reshuffled along the way.
     private func playRound(_ game: Game) async throws -> Bool {
         game.newRound()
         var reshuffled = false
         for _ in 0..<2_000_000 where game.roundResult == nil {
             await Task.yield()
-            // Tijdens de ronde kijken: het verloop bewaart maar 80 regels.
+            // Look during the round: the history only keeps 80 lines.
             reshuffled = reshuffled || game.log.first == L.reshuffled || game.log.dropFirst().first == L.reshuffled
         }
         _ = try #require(game.roundResult, "de ronde eindigde niet")
@@ -40,13 +40,13 @@ struct RoundCodeTests {
         game.aiPauseScale = 0
         game.nextSeed = seed
         game.players = (0..<4).map { Player(id: $0, isHuman: false, difficulty: .easy) }
-        // Laat uitkomen: dan duurt een ronde lang genoeg om de stapel op te maken.
+        // Go down late: a round then lasts long enough to use up the draw pile.
         game.minOpen = 70
         game.started = true
         return game
     }
 
-    // MARK: Schrijven en lezen
+    // MARK: Writing and reading
 
     @Test func textRoundTrip() {
         for seed: UInt32 in [0, 1, 31, 32, 123_456_789, 0x3FFF_FFFF] {
@@ -75,13 +75,13 @@ struct RoundCodeTests {
         #expect(RoundCode(text) == nil)
     }
 
-    // MARK: Naspelen
+    // MARK: Replaying
 
     @Test(arguments: 2...4)
     func sameCodeGivesSameDeal(players: Int) {
         for starter in 0..<players {
             let code = RoundCode(seed: 987_654, players: players, starter: starter)
-            // Het gekozen aantal tegenstanders (hier 1) wijkt af: de code wint.
+            // The chosen number of opponents (here 1) differs: the code wins.
             let a = newGame(code, opponents: 1), b = newGame(code, opponents: 3)
             #expect(a.players.count == players)
             #expect(a.current == starter)
@@ -107,7 +107,7 @@ struct RoundCodeTests {
         #expect(Set((0..<20).compactMap { _ in newGame(nil).roundCode?.seed }).count > 1, "zonder code is het willekeurig")
     }
 
-    /// Verandert deze volgorde, dan geven eerder genoteerde codes andere kaarten.
+    /// If this order changes, codes noted earlier will deal different cards.
     @Test func shuffleStaysTheSameBetweenVersions() throws {
         var generator = try #require(RoundCode("K7F2QX-3-1")).cardGenerator
         #expect(makeDeck(using: &generator).prefix(8).map(\.id) == [6, 103, 39, 31, 26, 58, 18, 67])
@@ -148,7 +148,7 @@ struct RoundCodeTests {
         #expect(cards.next() != computer.next())
     }
 
-    // MARK: Bewaren
+    // MARK: Saving
 
     @Test func savedGameKeepsCodeAndReshufflesTheSame() throws {
         let game = newGame(RoundCode("ZZZZZZ-2-1"))

@@ -1,6 +1,6 @@
 import Foundation
 
-/// Een mogelijke combinatie in een hand, voor de computerspelers.
+/// A possible meld in a hand, for the computer players.
 struct Candidate {
     let cards: [Card]
     let value: Int
@@ -9,7 +9,7 @@ struct Candidate {
     var score: Int { value - jokers * 12 + cards.count }
 }
 
-/// Alle sets en rijen die in deze hand te maken zijn (met hooguit één joker).
+/// All sets and runs that can be made from this hand (with at most one joker).
 func candidates(in hand: [Card]) -> [Candidate] {
     var out: [Candidate] = []
     let naturals = hand.filter { !$0.isJoker }
@@ -34,7 +34,7 @@ func candidates(in hand: [Card]) -> [Candidate] {
         if group.count == 2, let joker { add(group + [joker]) }
     }
 
-    // Rijen
+    // Runs
     for suit in Suit.allCases {
         var byRank: [Int: Card] = [:]
         for card in naturals where card.suit == suit && byRank[card.rank] == nil {
@@ -67,7 +67,7 @@ func candidates(in hand: [Card]) -> [Candidate] {
     return out
 }
 
-/// Kiest steeds de beste combinatie uit de resterende kaarten.
+/// Always picks the best meld from the remaining cards.
 func findMelds(in hand: [Card]) -> [Candidate] {
     var rest = hand
     var result: [Candidate] = []
@@ -79,17 +79,17 @@ func findMelds(in hand: [Card]) -> [Candidate] {
     return result
 }
 
-// MARK: - Moeilijkheidsgraad
+// MARK: - Difficulty
 
-/// Hoe sterk de computertegenstanders spelen.
+/// How strong the computer opponents play.
 enum Difficulty: Int, CaseIterable, Identifiable, Codable {
-    /// Pakt nooit van de aflegstapel, legt een willekeurige kaart af, ruilt geen jokers
-    /// en legt per beurt hooguit één kaart aan.
+    /// Never takes from the discard pile, discards a random card, does not swap jokers
+    /// and lays off at most one card per turn.
     case easy
-    /// De gewone computer: zoekt gretig de beste combinatie en legt slim af.
+    /// The regular computer: greedily looks for the best meld and discards sensibly.
     case normal
-    /// Zoekt bij het uitkomen de beste verdeling van de hele hand in combinaties
-    /// en gooit eerst dure kaarten weg als een tegenstander bijna uit is.
+    /// When going down, searches for the best division of the whole hand into melds,
+    /// and throws away expensive cards first when an opponent is almost out.
     case hard
 
     static let settingKey = "difficulty"
@@ -98,8 +98,8 @@ enum Difficulty: Int, CaseIterable, Identifiable, Codable {
     var id: Int { rawValue }
 }
 
-/// Voorspelbare toevalsgenerator (SplitMix64), zodat een spel met dezelfde seed
-/// precies hetzelfde verloopt. Dat maakt de tests tussen moeilijkheidsgraden herhaalbaar.
+/// Predictable random number generator (SplitMix64), so that a game with the same seed
+/// plays out exactly the same. This makes the tests between difficulty levels repeatable.
 struct SeededGenerator: RandomNumberGenerator, Codable, Equatable {
     private var state: UInt64
 
@@ -113,11 +113,11 @@ struct SeededGenerator: RandomNumberGenerator, Codable, Equatable {
         return z ^ (z >> 31)
     }
 
-    /// Een getal van 0 tot `count`. `count` moet groter dan 0 zijn.
+    /// A number from 0 up to but not including `count`. `count` must be greater than 0.
     mutating func index(below count: Int) -> Int { Int(next() % UInt64(count)) }
 
-    /// Schudt met Fisher-Yates. Bewust niet `shuffled(using:)`: hoe Swift dat doet kan per versie
-    /// verschillen, en dan zou een bewaarde code andere kaarten geven.
+    /// Shuffles with Fisher-Yates. Deliberately not `shuffled(using:)`: how Swift does that may differ
+    /// between versions, and then a saved code would deal different cards.
     mutating func shuffled<T>(_ items: [T]) -> [T] {
         var result = items
         for i in result.indices.dropFirst().reversed() { result.swapAt(i, index(below: i + 1)) }
@@ -125,9 +125,9 @@ struct SeededGenerator: RandomNumberGenerator, Codable, Equatable {
     }
 }
 
-/// Voor de moeilijke computer: alle combinaties die in de hand te maken zijn, ook kortere
-/// stukken van een rij en sets van drie uit een set van vier, zodat een kaart vrij kan blijven
-/// voor een andere combinatie.
+/// For the hard computer: all melds that can be made from the hand, including shorter
+/// parts of a run and sets of three out of a set of four, so that a card can stay free
+/// for another meld.
 func allCandidates(in hand: [Card]) -> [Candidate] {
     var out: [Candidate] = []
     var seen = Set<[Int]>()
@@ -152,8 +152,8 @@ func allCandidates(in hand: [Card]) -> [Candidate] {
     return out
 }
 
-/// Zoekt de verdeling van de hand in combinaties met de hoogste totale score
-/// (in plaats van steeds gretig de beste losse combinatie te kiezen).
+/// Searches for the division of the hand into melds with the highest total score
+/// (instead of greedily picking the best single meld each time).
 func bestMelds(in hand: [Card]) -> [Candidate] {
     var memo: [[Int]: (score: Int, picks: [Candidate])] = [:]
     var budget = 20_000
@@ -176,7 +176,7 @@ func bestMelds(in hand: [Card]) -> [Candidate] {
     }
 
     let found = search(hand).picks
-    // Gretig is soms beter als de zoektocht werd afgekapt.
+    // Greedy is sometimes better if the search was cut short.
     let greedy = findMelds(in: hand)
     return greedy.reduce(0) { $0 + $1.score } > found.reduce(0) { $0 + $1.score } ? greedy : found
 }

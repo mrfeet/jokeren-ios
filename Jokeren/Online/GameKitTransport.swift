@@ -1,21 +1,21 @@
 import Foundation
 import GameKit
 
-/// Berichten via een GameKit-match: rechtstreeks tussen de toestellen, zonder eigen server.
+/// Messages through a GameKit match: directly between the devices, without a server of our own.
 @MainActor
 final class GameKitTransport: NSObject, OnlineTransport {
     let local: OnlinePeer
     var onEvent: ((TransportEvent) -> Void)?
     private(set) var peers: [OnlinePeer] = []
     private let match: GKMatch
-    /// Spelers die ooit in deze match zaten, om ze opnieuw uit te kunnen nodigen.
+    /// Players who were ever in this match, so that they can be invited again.
     private var known: [String: GKPlayer] = [:]
     private var missing: Set<String> = []
     private var bringBackTask: Task<Void, Never>?
     private var closed = false
-    /// Dit toestel is gastheer. GameKit vraagt daarnaar op een eigen thread.
+    /// This device is the host. GameKit asks about that on its own thread.
     private nonisolated(unsafe) var isHosting = false
-    /// GameKit nodigt de ander zelf al uit (alleen bij twee spelers).
+    /// GameKit already invites the other player by itself (only with two players).
     private nonisolated(unsafe) var gameKitInvites = false
 
     init(match: GKMatch) {
@@ -32,7 +32,7 @@ final class GameKitTransport: NSObject, OnlineTransport {
     private func add(_ player: GKPlayer) {
         known[player.gamePlayerID] = player
         guard !peers.contains(where: { $0.id == player.gamePlayerID }) else { return }
-        // `displayName` is hoe deze speler op dit toestel heet; `alias` is voor iedereen gelijk.
+        // `displayName` is what this player is called on this device; `alias` is the same for everyone.
         peers.append(OnlinePeer(id: player.gamePlayerID, name: player.alias))
     }
 
@@ -54,20 +54,20 @@ final class GameKitTransport: NSObject, OnlineTransport {
         match.disconnect()
     }
 
-    // MARK: Spelers terughalen
+    // MARK: Bringing players back
     //
-    // Een match heeft geen functie om zelf weer binnen te komen. Alleen de gastheer kan spelers toevoegen
-    // (`addPlayers`), en `shouldReinviteDisconnectedPlayer` werkt alleen bij twee spelers. Daarom:
-    //   1. de gastheer stuurt de wegvaller één keer een nieuwe uitnodiging via Game Center;
-    //   2. daarna zoekt hij in de spelersgroep van deze tafel. De wegvaller zoekt met "Terug naar tafel" in
-    //      dezelfde groep. De kenmerken (`playerAttributes`) zorgen dat alleen een gastheer en een
-    //      terugkeerder bij elkaar komen, niet twee terugkeerders.
+    // A match has no function to get back in by yourself. Only the host can add players
+    // (`addPlayers`), and `shouldReinviteDisconnectedPlayer` only works with two players. Therefore:
+    //   1. the host sends the dropped player a new invitation through Game Center, once;
+    //   2. after that it searches in the player group of this table. The dropped player searches in the same
+    //      group with "Back to the table". The attributes (`playerAttributes`) make sure that only a host and a
+    //      returning player are matched, not two returning players.
 
-    /// De spelersgroep van een tafel; die is ook het adres voor "Terug naar tafel".
+    /// The player group of a table; it is also the address for "Back to the table".
     var tableGroup = 0
 
     nonisolated static func group(for table: String) -> Int {
-        // FNV-1a: op elk toestel hetzelfde (Hasher is dat niet). Klein en positief gehouden.
+        // FNV-1a: the same on every device (Hasher is not). Kept small and positive.
         var hash: UInt32 = 2_166_136_261
         for byte in table.utf8 { hash = (hash ^ UInt32(byte)) &* 16_777_619 }
         return Int(hash & 0x3FFF_FFFF) + 1000
@@ -92,7 +92,7 @@ final class GameKitTransport: NSObject, OnlineTransport {
     }
 
     private func searchForMissing() async {
-        // Een korte onderbreking lost zichzelf soms op.
+        // A short interruption sometimes resolves itself.
         try? await Task.sleep(for: .seconds(3))
         let recipients = missing.compactMap { known[$0] }
         if !gameKitInvites, !recipients.isEmpty, !Task.isCancelled {
@@ -103,7 +103,7 @@ final class GameKitTransport: NSObject, OnlineTransport {
             request.inviteMessage = L.comeBackInvite
             await add(request, timeout: 30)
         } else {
-            // GameKit nodigt zelf al uit; geef dat eerst de tijd.
+            // GameKit already sends an invitation itself; give that some time first.
             try? await Task.sleep(for: .seconds(20))
         }
         while !Task.isCancelled, !closed, !missing.isEmpty, tableGroup != 0 {
@@ -132,7 +132,7 @@ final class GameKitTransport: NSObject, OnlineTransport {
 }
 
 extension GameKitTransport: GKMatchDelegate {
-    // GameKit belooft niet op welke thread het deze functies aanroept; de volgorde blijft zo behouden.
+    // GameKit does not promise which thread it calls these functions on; this way the order is preserved.
     private nonisolated func onMain(_ work: @escaping @MainActor () -> Void) {
         DispatchQueue.main.async { MainActor.assumeIsolated(work) }
     }
@@ -162,9 +162,9 @@ extension GameKitTransport: GKMatchDelegate {
         onMain { [weak self] in self?.onEvent?(.failed(error?.localizedDescription ?? L.noMatch)) }
     }
 
-    /// Alleen bij twee spelers: GameKit stuurt de ander dan zelf een nieuwe uitnodiging.
+    /// Only with two players: GameKit then sends the other player a new invitation by itself.
     nonisolated func match(_ match: GKMatch, shouldReinviteDisconnectedPlayer player: GKPlayer) -> Bool {
-        // Alleen de gastheer, anders nodigen beide toestellen elkaar uit.
+        // Only the host, otherwise both devices invite each other.
         gameKitInvites = isHosting
         return isHosting
     }

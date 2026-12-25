@@ -1,8 +1,8 @@
 #if DEBUG
 import Foundation
 
-/// Een netwerk in het geheugen, voor de tests en de demo-tafel. Berichten wachten tot `deliver()`,
-/// zodat ze net als bij een echt netwerk later aankomen dan ze verstuurd zijn.
+/// An in-memory network, for the tests and the demo table. Messages wait until `deliver()`,
+/// so that, as on a real network, they arrive later than they were sent.
 @MainActor
 final class MemoryNetwork {
     struct Sent {
@@ -13,9 +13,9 @@ final class MemoryNetwork {
 
     fileprivate var players: [String: MemoryTransport] = [:]
     fileprivate var queue: [Sent] = []
-    /// Alles wat ooit verstuurd is, zoals het over de lijn ging.
+    /// Everything that was ever sent, as it went over the wire.
     private(set) var sent: [Sent] = []
-    /// Bij de demo: bezorg vanzelf.
+    /// For the demo: deliver automatically.
     var automatic = false
     private var scheduled = false
 
@@ -25,7 +25,7 @@ final class MemoryNetwork {
         return transport
     }
 
-    /// Verbindt spelers onderling.
+    /// Connects players to each other.
     func connect(_ ids: [String]) {
         for a in ids {
             for b in ids where a < b { link(a, b) }
@@ -49,7 +49,7 @@ final class MemoryNetwork {
         players[b]?.onEvent?(.disconnected(a))
     }
 
-    /// Eén speler verliest alle verbindingen.
+    /// One player loses all connections.
     func isolate(_ id: String) {
         for other in (players[id]?.links ?? []).sorted() { unlink(id, other) }
     }
@@ -66,10 +66,10 @@ final class MemoryNetwork {
         }
     }
 
-    /// Verstuurt een zelfgemaakt bericht, om een valse speler na te doen.
+    /// Sends a handmade message, to imitate a dishonest player.
     func inject(_ data: Data, from: String, to: String) { enqueue(Sent(from: from, to: to, data: data)) }
 
-    /// Bezorgt alle wachtende berichten, ook die daardoor ontstaan. Geeft `true` als er iets bezorgd is.
+    /// Delivers all waiting messages, including those that result from them. Returns `true` if anything was delivered.
     @discardableResult
     func deliver() -> Bool {
         var any = false
@@ -91,7 +91,7 @@ final class MemoryTransport: OnlineTransport {
     private(set) var isComplete = false
     var onEvent: ((TransportEvent) -> Void)?
     fileprivate var links: Set<String> = []
-    /// Wie de gastheer terug wil halen.
+    /// The players the host wants to bring back.
     private(set) var missing: [String] = []
     private let network: MemoryNetwork
 

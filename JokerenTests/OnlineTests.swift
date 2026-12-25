@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import Jokeren
 
-/// Klok die alleen loopt als de test dat zegt.
+/// Clock that only runs when the test says so.
 @MainActor
 private final class ManualClock: OnlineClock {
     private struct Entry { let id: Int; let at: Double; let action: @MainActor () -> Void }
@@ -17,7 +17,7 @@ private final class ManualClock: OnlineClock {
         return { [weak self] in MainActor.assumeIsolated { self?.entries.removeAll { $0.id == id } } }
     }
 
-    /// Voert de eerstvolgende wachttijd uit die binnen `limit` valt.
+    /// Runs the next waiting time that falls within `limit`.
     func step(until limit: Double) -> Bool {
         guard let next = entries.filter({ $0.at <= limit }).min(by: { ($0.at, $0.id) < ($1.at, $1.id) }) else {
             now = max(now, limit)
@@ -32,7 +32,7 @@ private final class ManualClock: OnlineClock {
     var time: Double { now }
 }
 
-/// Een tafel met nagemaakte toestellen, verbonden via het netwerk in het geheugen.
+/// A table with simulated devices, connected through the in-memory network.
 @MainActor
 private final class Bench {
     let network = MemoryNetwork()
@@ -56,7 +56,7 @@ private final class Bench {
     var hosts: [OnlineTable] { tables.values.filter { $0.host != nil } }
     var host: OnlineHost { hosts[0].host! }
 
-    /// Bezorgt berichten en laat de computer spelen tot alles stil is.
+    /// Delivers messages and lets the computer play until everything is quiet.
     func settle() async {
         var quiet = 0
         while quiet < 60 {
@@ -71,14 +71,14 @@ private final class Bench {
         await settle()
     }
 
-    /// Wie volgens de gastheer aan de beurt is, als dat een mens is.
+    /// Whose turn it is according to the host, if that is a person.
     var turn: OnlineTable? {
         let host = host
         guard host.game.phase != .roundOver, let id = host.seats[host.game.current].playerID else { return nil }
         return host.seats[host.game.current].status == .human ? tables[id] : nil
     }
 
-    /// Speelt één beurt via de gewone knoppen van de speltafel.
+    /// Plays one turn through the regular buttons of the game table.
     func playTurn(_ table: OnlineTable) async {
         let g = table.game
         guard g.isMyTurn else { return }
@@ -97,7 +97,7 @@ private final class Bench {
         }
         if g.canPlay, g.me.opened {
             for card in g.me.hand where g.canPlay {
-                // Een joker alleen aanleggen om uit te gaan.
+                // Only lay off a joker to go out.
                 if card.isJoker, g.me.hand.count > 2 { continue }
                 guard let meld = g.melds.first(where: { analyze($0.cards + [card]) != nil }) else { continue }
                 g.selected = [card.id]
@@ -121,7 +121,7 @@ private final class Bench {
         await settle()
     }
 
-    /// Speelt tot het spel uit is, en controleert na elke beurt de kaarten.
+    /// Plays until the game is over, and checks the cards after every turn.
     func playToTheEnd(limit: Int = 4000) async {
         for _ in 0..<limit {
             if hosts.isEmpty || host.game.finished { return }
@@ -138,7 +138,7 @@ private final class Bench {
         Issue.record("het spel kwam niet uit")
     }
 
-    /// Alle 108 kaarten bestaan precies één keer, en iedereen ziet zijn echte hand.
+    /// All 108 cards exist exactly once, and everyone sees their real hand.
     func checkCards(_ location: SourceLocation = #_sourceLocation) {
         let host = host
         #expect(host.game.allCards.map(\.id).sorted() == Array(0..<108), sourceLocation: location)
@@ -171,7 +171,7 @@ struct OnlineTests {
             #expect(bench[id].status == .lobby)
             #expect(bench[id].state?.options.minOpen == 51)
             #expect(bench[id].state?.options.jokerToHand == false)
-            bench[id].start(GameSetup(), bots: 0) // alleen de gastheer kan beginnen
+            bench[id].start(GameSetup(), bots: 0) // only the host can start
         }
         #expect(bench.hosts.isEmpty)
         bench["A"].start(GameSetup(minOpen: 51, endScore: 0, jokerToHand: false), bots: 1)
@@ -186,13 +186,13 @@ struct OnlineTests {
         let network = MemoryNetwork(), clock = ManualClock()
         let a = OnlineTable(transport: network.join("A", name: "A"), clock: clock)
         let b = OnlineTable(transport: network.join("B", name: "B"), clock: clock)
-        network.link("A", "B") // er wordt nog op iemand gewacht
+        network.link("A", "B") // someone is still being waited for
         network.deliver()
         #expect(a.hostID == nil && b.hostID == nil)
         #expect(a.status == .connecting)
     }
 
-    // MARK: Volledige spellen
+    // MARK: Complete games
 
     @Test(arguments: [(["A", "B"], 0), (["A", "B", "C", "D"], 0), (["A", "B"], 2)])
     func fullGame(_ ids: [String], _ bots: Int) async throws {
@@ -207,7 +207,7 @@ struct OnlineTests {
             #expect(bench[id].game.log.contains { $0.contains("wint ronde") })
         }
 
-        // Controleer de bytes die echt verstuurd zijn: niemand krijgt andermans kaarten.
+        // Check the bytes that were really sent: nobody gets someone else's cards.
         var hands: [String: Set<Int>] = [:]
         for sent in bench.network.sent {
             #expect(sent.data.count < 80_000, "past in één GameKit-bericht")
@@ -220,7 +220,7 @@ struct OnlineTests {
                 #expect(text.components(separatedBy: "\"hand\":").count == 2, "precies één hand in het bericht")
                 if state.phase != .lobby { #expect(state.hand.count == state.players[state.you].cards) }
                 hands[sent.to] = Set(state.hand.map(\.id))
-                // Geen kaart die een ander op dit moment in de hand heeft.
+                // No card that someone else holds in their hand at this moment.
                 let visible = Set((state.discard + state.melds.flatMap { $0.layout.map(\.card) }).map(\.id))
                 #expect(visible.isDisjoint(with: hands[sent.to] ?? []))
             default:
@@ -242,7 +242,7 @@ struct OnlineTests {
                 let data = Wire.Packet(table: "t", epoch: 1, .state(bench.host.view(for: seat))).data
                 let object = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
                 var ids: Set<Int> = []
-                // Elke kaart in het bericht is een object met `id` en `rank`; het verloop mag oude, open kaarten noemen.
+                // Every card in the message is an object with `id` and `rank`; the history may mention old, face-up cards.
                 func collect(_ value: Any) {
                     if let list = value as? [Any] { list.forEach(collect) }
                     if let dict = value as? [String: Any] {
@@ -258,8 +258,8 @@ struct OnlineTests {
         }
     }
 
-    /// Uit een rondecode of een toevalsgenerator volgen alle handen. Die staan dus in geen enkel bericht aan een
-    /// gewone speler en op geen enkel toestel op tafel; alleen de reserve krijgt de generatoren.
+    /// All hands follow from a round code or a random number generator. So those are in no message to a
+    /// regular player and on no device at the table; only the reserve gets the generators.
     private func checkNothingRevealsTheDeal(_ bench: Bench, reserves: [Int: String],
                                             _ location: SourceLocation = #_sourceLocation) throws {
         func keys(_ value: Any) -> Set<String> {
@@ -302,7 +302,7 @@ struct OnlineTests {
         bench.tables["A"] = nil
         let host = try #require(bench["B"].host)
         #expect(bench["C"].hostID == "B")
-        // De computer (A) speelt vanzelf; daarna is een mens aan de beurt en begint met een lege stapel.
+        // The computer (A) plays by itself; after that it is a person's turn, who starts with an empty draw pile.
         try #require(host.game.phase == .draw)
         let table = try #require(bench.turn)
         host.game.discard = host.game.stock + host.game.discard
@@ -313,7 +313,7 @@ struct OnlineTests {
         #expect(host.game.stock.count > 1)
         bench.checkCards()
 
-        // Speel door tot in de volgende ronde, die de nieuwe gastheer schudt en deelt.
+        // Play on into the next round, which the new host shuffles and deals.
         let round = host.game.round
         for _ in 0..<2000 where host.game.round == round {
             if host.game.phase == .roundOver {
@@ -330,7 +330,7 @@ struct OnlineTests {
     }
 
     @Test func roundsWithoutCodeAreNotDerivedFromTheSeed() {
-        // Zelfde seed, maar online: dan mogen de kaarten er niet uit volgen, ook niet in latere rondes.
+        // Same seed, but online: the cards must then not follow from it, not in later rounds either.
         let games = (0..<2).map { _ in
             let game = Game()
             game.aiPauseScale = 0
@@ -351,7 +351,7 @@ struct OnlineTests {
         bench["A"].start(GameSetup(endScore: 100), bots: 0)
         await bench.settle()
         let host = bench.host, g = host.game
-        // Zet de tafel vlak voor de patstelling: alleen volle sets, en wie aan de beurt is heeft nog twee kaarten.
+        // Set the table just before the deadlock: only full sets, and whoever's turn it is has two cards left.
         g.melds = [meld("5S 5H 5D 5C", id: 90, from: 500), meld("9S 9H 9D 9C", id: 91, from: 510)]
         g.stock = cards("2S 3H", from: 520)
         g.discard = cards("4D", from: 530)
@@ -371,7 +371,7 @@ struct OnlineTests {
         for (i, id) in ["A", "B", "C"].enumerated() {
             let result = try #require(bench[id].game.roundResult)
             #expect(result.stuck == true && result.winner == nil && result.winnerName == nil && !result.humanWon)
-            // Op elk toestel sta jij bovenaan.
+            // On every device you are at the top.
             #expect(result.rows.map(\.points) == (0..<3).map { points[(i + $0) % 3] })
             #expect(bench[id].game.log.first == "Niemand kan nog uitgaan.")
         }
@@ -382,7 +382,7 @@ struct OnlineTests {
         #expect(bench["C"].game.roundResult == nil)
     }
 
-    // MARK: Zetten die niet mogen
+    // MARK: Moves that are not allowed
 
     @Test func movesOutOfTurnAndInvalidMovesAreRefused() async throws {
         let bench = await Bench(["A", "B", "C"])
@@ -401,18 +401,18 @@ struct OnlineTests {
             #expect(host.game.phase == phase && host.game.current == current)
         }
         unchanged(.draw(fromDiscard: false), by: other)
-        unchanged(.discard(host.game.players[current].hand[0].id), by: me) // nog niet gepakt
-        unchanged(.draw(fromDiscard: false), by: "Z") // zit niet aan tafel
+        unchanged(.discard(host.game.players[current].hand[0].id), by: me) // not drawn yet
+        unchanged(.draw(fromDiscard: false), by: "Z") // is not at the table
         host.receive(.draw(fromDiscard: false), from: me)
         #expect(host.game.phase == .play)
         let hand = host.game.players[current].hand
         unchanged(.draw(fromDiscard: false), by: me)
-        unchanged(.discard(host.game.players[(current + 1) % 3].hand[0].id), by: me) // kaart van een ander
+        unchanged(.discard(host.game.players[(current + 1) % 3].hand[0].id), by: me) // someone else's card
         var twice = MeldPlan([hand[0]], as: MeldInfo(type: .set, layout: [], value: 0))
         twice.cards = [hand[0].id, hand[0].id, hand[0].id]
         unchanged(.open([twice]), by: me)
         unchanged(.open([]), by: me)
-        unchanged(.meld(twice), by: me) // nog niet uitgekomen
+        unchanged(.meld(twice), by: me) // not gone down yet
         unchanged(.ready, by: me)
         await bench.settle()
         #expect(bench[me].game.warning, "de speler ziet waarom het niet mocht")
@@ -427,34 +427,34 @@ struct OnlineTests {
         let table = bench["A"].table, current = host.game.current
         let ids = ["A", "B", "C"]
         let liar = ids.first { $0 != ids[current] && $0 != "A" }!
-        // Een zet waarin de afzender een andere stoel opgeeft: het stoelnummer telt niet.
+        // A move in which the sender specifies a different seat: the seat number does not count.
         let text = "{\"v\":1,\"table\":\"\(table!)\",\"epoch\":1,\"type\":\"draw\",\"from\":\"stock\",\"seat\":\(current),\"you\":\(current)}"
         bench.network.inject(Data(text.utf8), from: liar, to: "A")
         await bench.settle()
         #expect(host.game.phase == .draw)
 
-        // Een toestand van iemand die geen gastheer is, wordt genegeerd, ook met een hoger termijnnummer.
+        // A state from someone who is not the host is ignored, even with a higher epoch number.
         let victim = liar == "B" ? "C" : "B"
         let before = bench[victim].game.players[0].hand
         for epoch in [1, 9] {
             let fake = Wire.State(you: 0, host: 0, phase: .play, options: .init(GameSetup()),
                                   players: [.init(seat: 0, id: victim, name: "x", status: .human, cards: 0,
                                                   opened: false, score: 0, ready: false)])
-            // Alleen de reserve (B) mag een nieuwe termijn beginnen; C dus nooit.
+            // Only the reserve (B) may start a new epoch; so C never may.
             if liar == "B" && epoch == 9 { continue }
             bench.network.inject(Wire.Packet(table: table, epoch: epoch, .state(fake)).data, from: liar, to: victim)
         }
         await bench.settle()
         #expect(bench[victim].game.players[0].hand == before)
         #expect(bench[victim].hostID == "A")
-        // Rommel laat niets omvallen.
+        // Garbage does not break anything.
         bench.network.inject(Data("geen json".utf8), from: liar, to: "A")
         bench.network.inject(Data("{\"v\":2}".utf8), from: liar, to: "A")
         await bench.settle()
         #expect(bench["A"].status == .playing)
     }
 
-    // MARK: Wegvallen
+    // MARK: Dropping out
 
     @Test func computerTakesOverAndPlayerReturns() async {
         let bench = await Bench(["A", "B", "C"])
@@ -472,11 +472,11 @@ struct OnlineTests {
         #expect(bench["B"].game.players.first { $0.name == "Naam-C" }?.onlineStatus == .computer)
         #expect(bench["B"].notice == "De computer speelt voor Naam-C.")
         #expect(bench.hosts.count == 1, "wie alleen zelf offline is, wordt geen gastheer")
-        // De computer speelt de beurten van C.
+        // The computer plays C's turns.
         for _ in 0..<6 { if let table = bench.turn { await bench.playTurn(table) } }
         #expect(bench.host.game.events.contains { $0.p == 2 && $0.t == .discarded } || bench.host.game.phase == .roundOver)
 
-        // C komt terug op een nieuw opgestarte app: alleen de Game Center-speler telt.
+        // C comes back on a freshly started app: only the Game Center player counts.
         bench.add("C")
         bench.network.connect(["A", "B", "C"])
         await bench.settle()
@@ -506,7 +506,7 @@ struct OnlineTests {
         let bench = await Bench(["A", "B", "C"])
         bench["A"].start(GameSetup(), bots: 0)
         await bench.settle()
-        // Speel tot C aan de beurt is; C pakt een aflegkaart en valt dan weg.
+        // Play until it is C's turn; C takes a discard and then drops out.
         while bench.host.game.current != 2, let table = bench.turn { await bench.playTurn(table) }
         bench["C"].game.humanDraw(fromDiscard: true)
         await bench.settle()
@@ -562,7 +562,7 @@ struct OnlineTests {
         #expect(bench["Z"].state == nil)
     }
 
-    // MARK: De gastheer valt weg
+    // MARK: The host drops out
 
     @Test func reserveTakesOverAndOldHostReturnsAsPlayer() async {
         let bench = await Bench(["A", "B", "C", "D"])
@@ -586,7 +586,7 @@ struct OnlineTests {
         await bench.pass(6)
         #expect(bench["B"].host?.seats[0].status == .computer)
 
-        // De oude gastheer komt terug en wordt gewone speler.
+        // The old host comes back and becomes a regular player.
         bench.network.connect(["A", "B", "C", "D"])
         await bench.settle()
         #expect(bench["A"].host == nil && bench["A"].epoch == 2 && bench["A"].hostID == "B")
@@ -595,7 +595,7 @@ struct OnlineTests {
         #expect(bench.hosts.count == 1)
         bench.checkCards()
 
-        // Een oud bericht uit de eerste termijn verandert niets meer.
+        // An old message from the first epoch no longer changes anything.
         let before = bench["C"].game.players[0].hand
         if let old = bench.network.sent.first(where: { $0.from == "A" && $0.to == "C" && (try? packet($0))?.epoch == 1 }) {
             bench.network.inject(old.data, from: "A", to: "C")
@@ -610,7 +610,7 @@ struct OnlineTests {
         let bench = await Bench(["A", "B", "C"])
         bench["A"].start(GameSetup(), bots: 0)
         await bench.settle()
-        bench.network.unlink("A", "B") // B merkt eerst dat A weg is en pas later dat C weg is
+        bench.network.unlink("A", "B") // B first notices that A is gone and only later that C is gone
         await bench.pass(6)
         #expect(bench["B"].host == nil, "C heeft A nog, dus C gaat niet akkoord")
         bench.network.unlink("B", "C")
@@ -642,7 +642,7 @@ struct OnlineTests {
         bench["A"].start(GameSetup(), bots: 0)
         await bench.settle()
         bench.network.isolate("A")
-        bench.tables["A"] = nil // de app van de gastheer is afgesloten
+        bench.tables["A"] = nil // the host's app has been closed
         await bench.pass(12)
         #expect(bench["B"].host?.seats[0].status == .computer)
         #expect(bench["B"].status == .playing)
@@ -653,10 +653,10 @@ struct OnlineTests {
         bench.checkCards()
     }
 
-    // MARK: Bewaren en berichten
+    // MARK: Saving and messages
 
     @Test func oldSavedGameStillLoads() throws {
-        // Zoals een versie zonder online spelen het bewaarde: zonder displayName, onlineStatus, winner en ownerName.
+        // As a version without online play saved it: without displayName, onlineStatus, winner and ownerName.
         let game = makeGame(hands: [cards("2C 5H *"), cards("9S 9H", from: 50)], melds: [meld("5H * 7H")], phase: .play)
         game.roundResult = RoundResult(winnerName: "Anna", humanWon: false, rows: [], gameOver: false, champions: [],
                                        humanSoleChampion: false, winner: 1)
@@ -692,7 +692,7 @@ struct OnlineTests {
         #expect(GameKitTransport.group(for: "abc") == GameKitTransport.group(for: "abc"))
         #expect(GameKitTransport.group(for: "abc") != GameKitTransport.group(for: "abd"))
         #expect(GameKitTransport.group(for: "abc") > Wire.version)
-        // Alleen gastheer + terugkeerder vormen samen een volledige match.
+        // Only host + returning player together form a complete match.
         #expect(GameKitTransport.hostAttributes | GameKitTransport.returningAttributes == .max)
     }
 }

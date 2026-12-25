@@ -1,11 +1,11 @@
 import Testing
 @testable import Jokeren
 
-/// Laat twee computerspelers met verschillende moeilijkheidsgraden 30 potjes tegen elkaar spelen.
-/// Een potje is een heel spel tot 100 strafpunten; wie dan de minste strafpunten heeft, wint.
-/// Een potje dat vastloopt of gelijk eindigt, telt voor geen van beide.
-/// De spelers wisselen elk potje van plaats, zodat geen van beide steeds als eerste begint.
-/// Elk potje heeft een vaste seed, zodat de uitkomst herhaalbaar is.
+/// Lets two computer players with different difficulty levels play 30 matches against each other.
+/// A match is a whole game up to 100 penalty points; whoever then has the fewest penalty points wins.
+/// A match that gets stuck or ends in a tie counts for neither of them.
+/// The players change seats every match, so that neither of them always starts first.
+/// Every match has a fixed seed, so that the outcome is repeatable.
 @MainActor
 @Suite("Moeilijkheidsgraden tegen elkaar", .serialized)
 struct DifficultyTests {
@@ -20,7 +20,7 @@ struct DifficultyTests {
         var description: String { "makkelijker \(easier), moeilijker \(harder), gelijk \(draws)" }
     }
 
-    /// Speelt één heel spel en geeft de index van de winnaar, of nil bij gelijkspel.
+    /// Plays one whole game and returns the index of the winner, or nil for a tie.
     static func playGame(_ levels: [Difficulty], seed: UInt32) async -> Int? {
         let game = Game()
         game.aiPauseScale = 0
@@ -37,8 +37,8 @@ struct DifficultyTests {
                 await Task.yield()
                 steps += 1
             }
-            // Heel soms kan niemand meer iets: alle sets liggen vol en beide spelers leggen
-            // eindeloos af. Zo'n potje telt als gelijkspel.
+            // Very rarely nobody can do anything any more: all sets are full and both players keep
+            // discarding endlessly. Such a match counts as a tie.
             guard let result = game.roundResult else { return nil }
             if result.gameOver { break }
         }
@@ -50,7 +50,7 @@ struct DifficultyTests {
     static func match(_ easier: Difficulty, _ harder: Difficulty, games: Int = games) async -> Tally {
         var tally = Tally()
         for n in 0..<games {
-            // Om en om: de moeilijkere speler zit op plaats 0 of 1.
+            // Alternating: the harder player is in seat 0 or 1.
             let harderSeat = n % 2
             let levels = harderSeat == 0 ? [harder, easier] : [easier, harder]
             let seed = UInt32(1000 + n)
@@ -69,7 +69,7 @@ struct DifficultyTests {
         #expect(tally.easier <= tally.harder, "Makkelijk won vaker dan Normaal: \(tally)")
     }
 
-    /// Het verschil is klein (Moeilijk wint ongeveer 53% van 1000 potjes), dus 30 potjes zeggen te weinig.
+    /// The difference is small (Hard wins about 53% of 1000 matches), so 30 matches say too little.
     @Test func hardBeatsNormal() async {
         let tally = await Self.match(.normal, .hard, games: 300)
         print("Normaal tegen Moeilijk:", tally)
@@ -100,7 +100,7 @@ struct DifficultyTests {
     }
 
     @Test func hardSplitsHandBetterThanGreedy() {
-        // Gretig pakt de rij 7-8-9-10♥ en houdt dan 10♠ 10♦ over; beter is 7-8-9♥ plus drie tienen.
+        // Greedy takes the run 7-8-9-10♥ and is then left with 10♠ 10♦; better is 7-8-9♥ plus three tens.
         let hand = cards("7H 8H 9H 10H 10S 10D")
         let greedy = findMelds(in: hand).reduce(0) { $0 + $1.cards.count }
         let best = bestMelds(in: hand).reduce(0) { $0 + $1.cards.count }

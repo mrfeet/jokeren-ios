@@ -3,7 +3,7 @@ import Testing
 
 @Suite("Kaarten en deck")
 struct CardsTests {
-    /// Deze tests controleren Nederlandse teksten, ongeacht de taal van de testmachine.
+    /// These tests check Dutch texts, regardless of the language of the test machine.
     init() { Language.current = .dutch }
 
     @Test func deckHas108UniqueCards() {

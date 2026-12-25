@@ -27,7 +27,7 @@ struct GameOptionsTests {
     }
 
     @Test func keysStayTheSameAsBefore() {
-        // Opgeslagen keuzes van eerdere versies moeten blijven werken.
+        // Saved choices from earlier versions must keep working.
         #expect([OptionKey.opponents, OptionKey.minOpen, OptionKey.endScore, OptionKey.difficulty,
                  OptionKey.displaySize, OptionKey.cardBack, OptionKey.jokerToHand]
                 == ["opponents", "minOpen", "endScore", "difficulty", "displaySize", "cardBack", "jokerToHand"])

@@ -1,47 +1,47 @@
 import Foundation
 
-/// Een stoel zoals de gastheer hem bijhoudt.
+/// A seat as the host keeps track of it.
 struct HostSeat: Codable, Equatable {
-    /// Kenmerk van de speler; nil bij een computertegenstander.
+    /// Identifier of the player; nil for a computer opponent.
     let playerID: String?
     let name: String
     var status: SeatStatus
-    /// Klaar voor de volgende ronde.
+    /// Ready for the next round.
     var ready = false
-    /// De speler is terug, maar de computer maakt deze beurt nog af.
+    /// The player is back, but the computer still finishes this turn.
     var returning = false
-    /// De speler is met opzet weggegaan.
+    /// The player left on purpose.
     var left = false
 
     var isPerson: Bool { status == .human || status == .away }
 }
 
-/// Alles wat een andere speler nodig heeft om gastheer te worden. Bevat alle kaarten, dus dit gaat
-/// alleen naar de reserve en is nergens in de app te zien.
+/// Everything another player needs to become the host. Contains all cards, so this goes
+/// only to the reserve and is not visible anywhere in the app.
 struct HostSnapshot: Codable {
     var game: Game.Snapshot
     var events: [GameEvent]
     var seats: [HostSeat]
 }
 
-/// De gastheer van een online spel. Schudt, deelt, controleert elke zet met de regels van `Game`, laat de
-/// computer invallen en bepaalt wat elke speler te zien krijgt. Weet niets van GameKit.
+/// The host of an online game. Shuffles, deals, checks every move with the rules of `Game`, lets the
+/// computer step in and decides what each player gets to see. Knows nothing about GameKit.
 @MainActor
 final class OnlineHost {
     private(set) var seats: [HostSeat]
     let game: Game
     let localID: String
-    /// Verstuurt een bericht naar één speler (ook naar de gastheer zelf).
+    /// Sends a message to one player (including the host itself).
     private let send: (Wire.Body, String) -> Void
-    /// Welke spelers nu gemist worden, zodat het transport ze kan terughalen.
+    /// Which players are missing right now, so that the transport can bring them back.
     var onMissing: (([String]?) -> Void)?
 
     private let clock: OnlineClock
     private var graceTimers: [Int: () -> Void] = [:]
-    /// De laatste rustige toestand van het spel; die gaat naar de reserve.
+    /// The last quiet state of the game; this goes to the reserve.
     private var lastQuiet: (game: Game.Snapshot, events: [GameEvent])?
     private(set) var reserveID: String?
-    /// Te weinig spelers bereikbaar: waarschijnlijk is de gastheer zelf offline. Dan staat het spel stil.
+    /// Too few players reachable: the host itself is probably offline. The game then stands still.
     private(set) var isPaused = false
     private var stopped = false
 
@@ -53,12 +53,12 @@ final class OnlineHost {
         self.clock = clock
         self.send = send
         game.aiPauseScale = aiPauseScale
-        game.usesRoundCode = false // ook na een overname: de volgende ronde mag voor niemand te berekenen zijn
+        game.usesRoundCode = false // after a takeover too: nobody may be able to compute the next round
         game.onStep = { [weak self] in self?.broadcast() }
         game.onSave = { [weak self] game in self?.quiet(game) }
     }
 
-    /// Begint een nieuw spel. Lege stoelen worden met `bots` computerspelers gevuld.
+    /// Starts a new game. Empty seats are filled with `bots` computer players.
     static func start(players: [OnlinePeer], bots: Int, setup: GameSetup, localID: String, clock: OnlineClock,
                       aiPauseScale: Double = 1, send: @escaping (Wire.Body, String) -> Void) -> OnlineHost {
         var seats = players.prefix(4).map { HostSeat(playerID: $0.id, name: String($0.name.prefix(24)), status: .human) }
@@ -74,7 +74,7 @@ final class OnlineHost {
         return host
     }
 
-    /// Neemt een spel over van een gastheer die wegviel.
+    /// Takes over a game from a host that dropped out.
     static func takeOver(_ snapshot: HostSnapshot, connected: Set<String>, departed: Set<String>, localID: String,
                          clock: OnlineClock, aiPauseScale: Double = 1,
                          send: @escaping (Wire.Body, String) -> Void) -> OnlineHost {
@@ -97,7 +97,7 @@ final class OnlineHost {
             } else if host.seats[i].isPerson {
                 host.seats[i].status = .away
                 game.addLog(GameEvent(.disconnected, i))
-                // De reserve wachtte zelf al even.
+                // The reserve already waited a while itself.
                 host.startGrace(i, OnlineTiming.grace - OnlineTiming.hostGrace)
             }
             game.players[i].isHuman = host.seats[i].isPerson
@@ -107,7 +107,7 @@ final class OnlineHost {
         return host
     }
 
-    /// Deze speler is geen gastheer meer.
+    /// This player is no longer the host.
     func stop() {
         stopped = true
         game.stop()
@@ -118,11 +118,11 @@ final class OnlineHost {
         onMissing?(nil)
     }
 
-    // MARK: Spelers
+    // MARK: Players
 
     func seat(of playerID: String) -> Int? { seats.firstIndex { $0.playerID == playerID } }
 
-    /// Een speler is (weer) verbonden. Een bekende krijgt de eigen plaats terug; een vreemde niet.
+    /// A player is connected (again). A known player gets their own seat back; a stranger does not.
     func connected(_ playerID: String) {
         guard let seat = seat(of: playerID) else {
             send(.error(.gameStarted), playerID)
@@ -136,7 +136,7 @@ final class OnlineHost {
         case .computer where !seats[seat].returning:
             game.addLog(GameEvent(.playerBack, seat))
             if game.current == seat, game.phase == .play {
-                seats[seat].returning = true // de computer heeft al gepakt en maakt de beurt af
+                seats[seat].returning = true // the computer has already drawn and finishes the turn
             } else {
                 giveBack(seat)
             }
@@ -146,7 +146,7 @@ final class OnlineHost {
         changed()
     }
 
-    /// De verbinding met een speler is weg. Na de wachttijd speelt de computer voor die plaats.
+    /// The connection with a player is gone. After the waiting time the computer plays for that seat.
     func disconnected(_ playerID: String) {
         guard let seat = seat(of: playerID) else { return }
         if seats[seat].returning {
@@ -160,7 +160,7 @@ final class OnlineHost {
         changed()
     }
 
-    /// Een speler verlaat de tafel met opzet: de computer neemt het meteen over.
+    /// A player leaves the table on purpose: the computer takes over immediately.
     func left(_ playerID: String) {
         guard let seat = seat(of: playerID) else { return }
         cancelGrace(seat)
@@ -174,7 +174,7 @@ final class OnlineHost {
         graceTimers[seat] = clock.after(seconds) { [weak self] in
             guard let self, !self.stopped else { return }
             self.graceTimers[seat] = nil
-            // Staat het spel stil, dan begint de wachttijd opnieuw zodra het verder gaat.
+            // If the game is standing still, the waiting time starts again once it continues.
             guard !self.isPaused, self.seats[seat].status == .away else { return }
             self.computerTakes(seat)
         }
@@ -196,12 +196,12 @@ final class OnlineHost {
         seats[seat].returning = false
         seats[seat].status = .human
         game.players[seat].isHuman = true
-        if game.current == seat { game.stop() } // de computer had nog niets gedaan
+        if game.current == seat { game.stop() } // the computer had not done anything yet
     }
 
-    // MARK: Zetten
+    // MARK: Moves
 
-    /// Een zet van een speler. De stoel volgt uit de afzender, nooit uit het bericht.
+    /// A move of a player. The seat follows from the sender, never from the message.
     func receive(_ move: GameMove, from playerID: String) {
         guard !stopped, let seat = seat(of: playerID) else { return }
         do {
@@ -215,29 +215,29 @@ final class OnlineHost {
                 try game.perform(move, by: seat)
             }
         } catch {
-            // Eerst de echte toestand, dan waarom het niet mocht.
+            // First the real state, then why it was not allowed.
             sendState(to: seat)
             send(.error(error as? MoveError ?? .notYourTurn), playerID)
         }
     }
 
-    // MARK: Verloop
+    // MARK: Progress
 
-    /// Het spel is in een rustige toestand: begin van een beurt, na een zet, of einde van een ronde.
+    /// The game is in a quiet state: start of a turn, after a move, or end of a round.
     private func quiet(_ game: Game) {
         guard !stopped else { return }
-        // Wie terugkwam terwijl de computer de beurt afmaakte, speelt nu weer zelf.
+        // Whoever came back while the computer was finishing the turn now plays for themselves again.
         for i in seats.indices where seats[i].returning && (game.current != i || game.phase == .roundOver) {
             giveBack(i)
         }
         var snapshot = game.snapshot
-        snapshot.log = [] // de reserve maakt het verloop uit `events`
+        snapshot.log = [] // the reserve builds the history from `events`
         snapshot.message = ""
         lastQuiet = (snapshot, game.events)
         changed()
     }
 
-    /// Na elke verandering: is er nog genoeg verbinding, wie is reserve, kan de volgende ronde beginnen.
+    /// After every change: are there still enough connections, who is the reserve, can the next round start.
     private func changed() {
         guard !stopped, lastQuiet != nil else { return }
         checkConnection()
@@ -246,12 +246,12 @@ final class OnlineHost {
             for i in seats.indices where !seats[i].isPerson { seats[i].ready = true }
             if seats.allSatisfy(\.ready) {
                 for i in seats.indices { seats[i].ready = false }
-                game.newRound() // komt via `quiet` hier terug
+                game.newRound() // comes back here through `quiet`
                 return
             }
         }
         onMissing?(seats.filter { !$0.left && !$0.returning && ($0.status == .away || $0.status == .computer) }.compactMap(\.playerID))
-        // Eerst de toestand: pas daardoor kent de reserve dit spel en neemt hij de momentopname aan.
+        // First the state: only through that does the reserve know this game and accept the snapshot.
         broadcast()
         sendSnapshot()
     }
@@ -260,8 +260,8 @@ final class OnlineHost {
         if !isPaused { game.resume() }
     }
 
-    /// Met drie of meer mensen aan tafel speelt de gastheer alleen verder als minstens de helft bereikbaar is.
-    /// Anders is waarschijnlijk zijn eigen verbinding weg en heeft de reserve het spel overgenomen.
+    /// With three or more people at the table the host only continues if at least half of them are reachable.
+    /// Otherwise its own connection is probably gone and the reserve has taken over the game.
     private func checkConnection() {
         let people = seats.filter(\.isPerson).count
         let here = seats.filter { $0.status == .human }.count
@@ -276,7 +276,7 @@ final class OnlineHost {
         }
     }
 
-    /// De reserve blijft dezelfde zolang die verbonden is.
+    /// The reserve stays the same as long as it is connected.
     private func chooseReserve() {
         let candidates = seats.filter { $0.status == .human && $0.playerID != localID }.compactMap(\.playerID)
         if let reserveID, candidates.contains(reserveID) { return }
@@ -288,7 +288,7 @@ final class OnlineHost {
         send(.snapshot(HostSnapshot(game: lastQuiet.game, events: lastQuiet.events, seats: seats)), reserveID)
     }
 
-    // MARK: Wat elke speler ziet
+    // MARK: What each player sees
 
     private func broadcast() {
         guard !stopped, lastQuiet != nil else { return }
