@@ -322,6 +322,9 @@ struct AppSettingsView: View {
 
                 Section {
                     Toggle(L.speechAssistance, isOn: $speechAssistance)
+                    if speechAssistance {
+                        NavigationLink(L.voice) { VoicePickerView() }
+                    }
                 } footer: {
                     Text(L.speechAssistanceFooter)
                 }
