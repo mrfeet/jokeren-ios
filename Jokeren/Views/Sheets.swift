@@ -316,6 +316,8 @@ struct AppSettingsView: View {
     @Environment(\.dismiss) private var dismiss
     /// In the middle of a game: there is then also a link to the game rules.
     var gameInProgress = false
+    /// The game on the table, for Report a problem.
+    var game: Game?
 
     var body: some View {
         NavigationStack {
@@ -369,6 +371,8 @@ struct AppSettingsView: View {
                         Label(L.ruleSet, systemImage: "list.bullet.rectangle")
                     }
                 }
+
+                ReportProblemSection(game: game)
             }
             .navigationTitle(L.settings)
             .navigationBarTitleDisplayMode(.inline)

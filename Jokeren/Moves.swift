@@ -191,6 +191,29 @@ struct GameEvent: Codable, Equatable {
     }
 }
 
+extension GameEvent {
+    /// Adds the latest events from the host to the ones already known, both newest first. The host sends at most
+    /// `limit` events, so a shorter list is the whole history. Events that a new host does not have were
+    /// undone by the takeover and disappear here too.
+    static func merge(_ latest: [GameEvent], into known: [GameEvent], limit: Int = Wire.historyLength) -> [GameEvent] {
+        guard latest.count >= limit, !known.isEmpty else { return latest }
+        /// Whether the lists are the same from these positions on, over at least `least` events.
+        func overlaps(_ new: Int, _ old: Int, least: Int) -> Bool {
+            let count = min(latest.count - new, known.count - old)
+            return count >= least && latest[new..<(new + count)] == known[old..<(old + count)]
+        }
+        let least = min(20, known.count)
+        for undone in 0..<min(known.count, limit) {
+            for new in latest.indices where overlaps(new, undone, least: least) {
+                return Array(latest[..<new]) + Array(known[undone...])
+            }
+        }
+        // Long out of touch: use what little overlap there is. Without any, a part in between is missing.
+        let new = latest.indices.first { overlaps($0, 0, least: 1) } ?? latest.count
+        return Array(latest[..<new]) + known
+    }
+}
+
 /// Carries out your moves elsewhere (online: at the host). The new state comes back afterwards.
 @MainActor
 protocol GameRemote: AnyObject {

@@ -105,6 +105,7 @@ final class Game {
     /// How many messages there have been, so a repeated message is noticed too. Not saved.
     private(set) var messageCount = 0
     var warning = false
+    /// The whole history of the game, newest first.
     var log: [String] = []
     var round = 0
     var minOpen = 30
@@ -128,7 +129,8 @@ final class Game {
     var swaps: [JokerSwap] = []
     var roundResult: RoundResult?
     var started = false
-    /// The same history as `log`, but as data (the host sends this to the other players).
+    /// The history as data, newest first. The host keeps the latest part, to send to the other players; at an online
+    /// table it is everything this device has seen, with yourself as player 0.
     @ObservationIgnored var events: [GameEvent] = []
     /// Online: carries out your moves at the host. Nil offline.
     @ObservationIgnored weak var remote: GameRemote?
@@ -345,7 +347,6 @@ final class Game {
 
     func addLog(_ event: GameEvent) {
         log.insert(event.text(you: 0) { players[$0].name }, at: 0)
-        if log.count > 80 { log.removeLast() }
         events.insert(event, at: 0)
         if events.count > 80 { events.removeLast() }
     }

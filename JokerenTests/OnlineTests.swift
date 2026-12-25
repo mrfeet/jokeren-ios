@@ -223,6 +223,13 @@ struct OnlineTests {
             #expect(bench[id].isOver)
             #expect(bench[id].game.roundResult?.gameOver == true)
             #expect(bench[id].game.log.contains { $0.contains("wint ronde") })
+            // The host sends only the latest part each time, but everyone keeps the whole history.
+            let game = bench[id].game
+            #expect(game.log.last?.hasPrefix("Ronde 1 begint.") == true)
+            #expect(game.events.filter { $0.t == .roundStarts }.compactMap(\.round) == Array((1...game.round).reversed()))
+            let report = ProblemReport(game: game).text
+            #expect(!report.contains("Naam-"), "geen namen van andere spelers in een melding")
+            #expect(report.contains("Speler 2") && report.contains("Een online spel heeft geen codes."))
         }
 
         // Check the bytes that were really sent: nobody gets someone else's cards.
