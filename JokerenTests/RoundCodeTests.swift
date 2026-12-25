@@ -24,13 +24,15 @@ struct RoundCodeTests {
     /// Plays out the current round with only (easy) computer players, which also discard randomly.
     /// Returns `true` if the discard pile was reshuffled along the way.
     private func playRound(_ game: Game) async throws -> Bool {
-        game.newRound()
         var reshuffled = false
-        for _ in 0..<2_000_000 where game.roundResult == nil {
-            await Task.yield()
-            // Look during the round: the history only keeps 80 lines.
-            reshuffled = reshuffled || game.log.first == L.reshuffled || game.log.dropFirst().first == L.reshuffled
+        // Look during the round, because the history only keeps 80 lines, and at every step of the computer: this
+        // loop does not get a turn between all moves when other tests are running too.
+        game.onStep = { [unowned game] in
+            reshuffled = reshuffled || game.log.prefix(2).contains(L.reshuffled)
         }
+        game.newRound()
+        for _ in 0..<2_000_000 where game.roundResult == nil { await Task.yield() }
+        game.onStep = nil
         _ = try #require(game.roundResult, "de ronde eindigde niet")
         return reshuffled
     }
