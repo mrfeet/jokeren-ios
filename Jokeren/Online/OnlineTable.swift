@@ -532,7 +532,13 @@ final class OnlineTable: GameRemote {
         g.tookID = s.tookID
         g.newID = s.newID
         g.swaps = s.swaps
-        g.log = s.log.map { $0.text(you: s.you, name: name) }
+        let latest = s.log.map { event in
+            var event = event
+            event.p = event.p.map(local)
+            return event
+        }
+        g.events = GameEvent.merge(latest, into: g.events)
+        g.log = g.events.map { $0.text(you: 0) { g.players.indices.contains($0) ? g.players[$0].name : "" } }
         g.started = true
         g.updatedAt = Date()
 

@@ -105,6 +105,7 @@ final class Game {
     /// How many messages there have been, so a repeated message is noticed too. Not saved.
     private(set) var messageCount = 0
     var warning = false
+    /// The whole history of the game, newest first.
     var log: [String] = []
     var round = 0
     var minOpen = 30
@@ -128,7 +129,8 @@ final class Game {
     var swaps: [JokerSwap] = []
     var roundResult: RoundResult?
     var started = false
-    /// The same history as `log`, but as data (the host sends this to the other players).
+    /// The history as data, newest first. The host keeps the latest part, to send to the other players; at an online
+    /// table it is everything this device has seen, with yourself as player 0.
     @ObservationIgnored var events: [GameEvent] = []
     /// Online: carries out your moves at the host. Nil offline.
     @ObservationIgnored weak var remote: GameRemote?
@@ -145,6 +147,11 @@ final class Game {
     var codesByRound: [(round: Int, code: RoundCode)] {
         roundCodes.reversed().enumerated().map { (round - $0.offset, $0.element) }
     }
+    /// From where this game can be replayed: its first round, or in a game from an older version of the app
+    /// the first round of which all moves were kept. Nil online.
+    private(set) var replayStart: ReplayStart?
+    /// Your moves since `replayStart`, oldest first. The moves of the computer follow from the code.
+    @ObservationIgnored private(set) var moves: [PlayedMove] = []
     /// Online this is off. All hands and all later rounds follow from a code, and the seed is so short
     /// (30 bits) that a player could find it from just their own cards by trying everything.
     @ObservationIgnored var usesRoundCode = true
@@ -201,14 +208,18 @@ final class Game {
 
     /// `humans` are the seats played by people: offline only you (seat 0).
     /// With a `code` the game starts with the round of that code; the number of players then comes from the code.
+    /// With a `start` a game is replayed from there; `code` is then the code of that round.
     func newGame(opponents: Int, minOpen: Int, endScore: Int, difficulty: Difficulty = .standard,
                  jokerToHand: Bool = true, exactSetSwap: Bool = false, freeSingleDiscard: Bool = false,
                  hints: Bool = true,
                  humans: Set<Int> = [0],
-                 code: RoundCode? = nil) {
+                 code: RoundCode? = nil,
+                 start: ReplayStart? = nil) {
         aiTask?.cancel()
         let opponents = code.map { $0.players - 1 } ?? opponents
         players = (0...opponents).map { Player(id: $0, isHuman: humans.contains($0), difficulty: difficulty) }
+        for (i, score) in zip(players.indices, start?.scores ?? []) { players[i].score = score }
+        if let start { meldCounter = start.firstMeld }
         self.minOpen = minOpen
         self.endScore = endScore
         self.jokerToHand = jokerToHand
@@ -219,8 +230,10 @@ final class Game {
         // `newRound` moves the dealer one seat on, and the player after the dealer starts.
         let starter = code?.starter ?? Int.random(in: 0...opponents)
         dealer = (starter - 2 + 2 * players.count) % players.count
-        round = 0
+        round = (start?.round ?? 1) - 1
         roundCodes = []
+        replayStart = nil
+        moves = []
         log = []
         events = []
         finished = false
@@ -246,6 +259,10 @@ final class Game {
             nextSeed = code.nextSeed
             cardRng = code.cardGenerator
             computerRng = code.computerGenerator
+            if replayStart == nil {
+                replayStart = ReplayStart(round: round, code: code.text, scores: players.map(\.score),
+                                          firstMeld: meldCounter)
+            }
         } else {
             roundCode = nil
             roundCodes = []
@@ -345,7 +362,6 @@ final class Game {
 
     func addLog(_ event: GameEvent) {
         log.insert(event.text(you: 0) { players[$0].name }, at: 0)
-        if log.count > 80 { log.removeLast() }
         events.insert(event, at: 0)
         if events.count > 80 { events.removeLast() }
     }
@@ -650,7 +666,12 @@ final class Game {
     private func play(_ move: GameMove) -> Bool {
         do {
             let checked = try check(move, by: 0)
-            if let remote { remote.send(move) } else { carryOut(checked, by: 0) }
+            if let remote {
+                remote.send(move)
+            } else {
+                if replayStart != nil { moves.append(PlayedMove(round: round, check: checksum, move: move)) }
+                carryOut(checked, by: 0)
+            }
             return true
         } catch {
             warn(error)
@@ -1088,6 +1109,8 @@ extension Game {
         var freeSingleDiscard: Bool?
         var stockDrawn: Bool?
         var hints: Bool?
+        var replayStart: ReplayStart?
+        var moves: [PlayedMove]?
     }
 
     var snapshot: Snapshot {
@@ -1099,7 +1122,8 @@ extension Game {
                  roundResult: roundResult, started: started, dealer: dealer, meldCounter: meldCounter,
                  roundCodes: roundCodes.isEmpty ? nil : roundCodes,
                  roundCode: roundCode, cardRng: cardRng, computerRng: computerRng,
-                 freeSingleDiscard: freeSingleDiscard, stockDrawn: stockDrawn, hints: hints)
+                 freeSingleDiscard: freeSingleDiscard, stockDrawn: stockDrawn, hints: hints,
+                 replayStart: replayStart, moves: moves.isEmpty ? nil : moves)
     }
 
     /// A game as it was saved. Call `resume()` afterwards to let the computer continue.
@@ -1139,5 +1163,7 @@ extension Game {
         freeSingleDiscard = s.freeSingleDiscard ?? false
         stockDrawn = s.stockDrawn ?? false
         hints = s.hints ?? true
+        replayStart = s.replayStart
+        moves = s.moves ?? []
     }
 }

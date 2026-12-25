@@ -335,7 +335,7 @@ final class OnlineHost {
             tookID: mine ? game.tookID : nil,
             newID: mine ? game.newID : nil,
             swaps: mine ? game.swaps : [],
-            log: Array(game.events.prefix(60)),
+            log: Array(game.events.prefix(Wire.historyLength)),
             result: game.roundResult.map { r in
                 Wire.Result(round: game.round, winner: r.winner,
                             rows: r.rows.map { .init(p: $0.id, points: $0.points, total: $0.total) },

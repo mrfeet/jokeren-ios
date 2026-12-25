@@ -52,6 +52,18 @@ Win je het hele spel, dan is er ongeveer 12 seconden vuurwerk achter de eindstan
 
 Bij het vuurwerk klinkt een overwinningsliedje (`Jokeren/victory.m4a`). De maat valt samen met de knallen: elke 0,6 seconde een tel. Het liedje volgt de stilknop van de telefoon, stopt als je verdergaat en blijft weg als een andere app al muziek speelt.
 
+## Probleem melden
+
+Onderaan *Instellingen* (het tandwiel) en bij een afgelopen spel staat **Probleem melden**. De knop opent een mail aan dev@potje-jokeren.nl met een tekstbestand als bijlage. Is Mail niet ingesteld, dan opent het deelmenu van iOS. De speler ziet het bestand en verstuurt zelf.
+
+In het bestand staan:
+
+- de versies van de app en iOS;
+- alle instellingen van de app en de opties voor een nieuw spel;
+- bij een melding vanuit een spel ook de opties van dat spel, de codes van de rondes, de stand (jouw hand, de tafel, de stapels), het hele verloop van begin tot eind en jouw exacte zetten om het spel na te spelen.
+
+Van andere spelers staat er alleen hoeveel kaarten ze hebben. In een online spel heten ze *Speler 2*, *Speler 3* enzovoort; hun namen gaan niet mee. Kom je na een herstart van de app terug in een online spel, dan begint het verloop bij het laatste stuk dat de gastheer stuurt. Een nieuwe instelling of speloptie hoort ook in `ProblemReport`.
+
 ## Online spelen via Game Center
 
 Met 2 tot 4 mensen tegelijk aan één tafel, rechtstreeks tussen de toestellen (GameKit, `GKMatch`). Er is geen eigen server. Tegen de computer spelen werkt zoals altijd, zonder in te loggen.
@@ -123,7 +135,16 @@ In een debug-build (gewoon starten vanuit Xcode) staat onder de titelbalk de cod
 - `3`: het aantal spelers. Dit gaat voor het gekozen aantal tegenstanders.
 - `1`: wie begint (1 = jij, 2 = Anna, 3 = Bram, 4 = Cor).
 
-De spelregels, de moeilijkheid en de stand zitten niet in de code. Kies je die hetzelfde en speel je dezelfde zetten, dan verloopt ook de rest van het spel hetzelfde, inclusief de volgende rondes. Release-builds tonen niets van de code en schudden altijd willekeurig.
+De spelregels, de moeilijkheid en de stand zitten niet in de code. Kies je die hetzelfde en speel je dezelfde zetten, dan verloopt ook de rest van het spel hetzelfde, inclusief de volgende rondes. Release-builds tonen niets van de code en schudden altijd willekeurig; de codes staan daar alleen in het bestand van *Probleem melden*.
+
+### Een melding naspelen
+
+In een debug-build staat bij *Nieuw spel* ook **Melding naspelen…**. Kies daar het tekstbestand van *Probleem melden* (bijvoorbeeld eerst uit de mail bewaard in Bestanden). Je loopt dan zet voor zet door het spel, vooruit, terug of per ronde, of je laat het afspelen.
+
+- Onderaan het bestand staan de regels, de code van de eerste ronde en al jouw zetten als JSON (`ReplayScript`). De computer speelt zijn beurten zelf opnieuw.
+- Bij elke zet staat een controlegetal van de hele tafel (`Game.checksum`). Loopt het spel anders dan toen, dan meldt het scherm vanaf welke zet. Dat gebeurt als de computer in deze versie van de app anders speelt; gebruik dan de versie die in de melding staat.
+- Een spel dat begon in een versie zonder deze zetten, is na te spelen vanaf de eerstvolgende ronde. Verandert er iets aan het schudden, de regels of de computer, dan kunnen oudere meldingen anders lopen.
+- Online spellen zijn niet na te spelen.
 
 Een online spel heeft geen code, ook niet in een debug-build en ook niet bij de gastheer: wie de code kent, kent alle kaarten.
 
@@ -159,6 +180,9 @@ Een online spel heeft geen code, ook niet in een debug-build en ook niet bij de 
 | `Jokeren/Views/CardViews.swift` | Kaarten, combinaties, knoppen en de layout die over meerdere regels loopt |
 | `Jokeren/Views/CardBacks.swift` | De acht achterkanten van de kaarten en de keuze daarvan bij *Nieuw spel* |
 | `Jokeren/Views/Sheets.swift` | Nieuw spel, rondeuitslag en verloop |
+| `Jokeren/ProblemReport.swift`, `Jokeren/Views/ReportProblemView.swift` | *Probleem melden*: het bestand met alle gegevens, en de knop met het mailvenster en het deelmenu |
+| `Jokeren/ReplayScript.swift` | De zetten in een melding, en het controlegetal van de tafel |
+| `Jokeren/Replayer.swift`, `Jokeren/Views/ReplayView.swift` | Een melding naspelen (alleen in debug-builds) |
 | `Jokeren/Views/RulesView.swift` | De spelregels met kaartvoorbeelden, vanaf de tafel en bij *Nieuw spel* |
 | `JokerenTests/` | Unit tests (Swift Testing) voor de spelregels, de computer en het spelverloop |
 
@@ -185,6 +209,8 @@ De tests dekken:
 - **Online** (`OnlineTests`): volledige spellen met 2 en 4 toestellen op een netwerk in het geheugen, wat er werkelijk verstuurd wordt (nooit andermans kaarten of iets waaruit die te berekenen zijn), geweigerde en vervalste zetten, wegvallen, overname, terugkeer en een nieuwe gastheer.
 - **Moeilijkheidsgraden** (`DifficultyTests`): Makkelijk tegen Normaal, Normaal tegen Moeilijk en Makkelijk tegen Moeilijk spelen elk 30 potjes, en Normaal tegen Moeilijk 300 omdat het verschil daar klein is (hele spellen tot 100 strafpunten, om en om beginnend). De test faalt als de makkelijkere graad vaker wint dan de moeilijkere. Elk potje heeft een vaste seed, dus de uitslag is herhaalbaar.
 - **Code van een ronde** (`RoundCodeTests`): codes lezen en schrijven, dezelfde kaarten bij dezelfde code (ook na opnieuw schudden, in latere rondes en na bewaren) en laden van spellen zonder code.
+- **Probleem melden** (`ProblemReportTests`): wat er in de melding staat, en dat het hele verloop bewaard blijft, ook online.
+- **Melding naspelen** (`ReplayTests`): hele spellen op elke moeilijkheid, via het tekstbestand nagespeeld, met elke soort zet; ook na bewaren, bij een ouder spel en als er iets afwijkt.
 - **Patstelling** (`StuckTests`): de ronde stopt als niemand nog kan uitgaan, en nooit eerder; ook online, in de beurt van de computer en na het laden van een spel.
 - **Simulatie** (`SimulationTests`): twintig volledige rondes tussen vier computerspelers; daarna moeten alle 108 kaarten nog precies één keer bestaan en moet elke combinatie op tafel geldig zijn.
 

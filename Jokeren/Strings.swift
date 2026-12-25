@@ -471,7 +471,97 @@ struct Strings {
         return t("\(players) spelers, \(you ? "jij begint" : playerNames[starter] + " begint"). De code bepaalt het aantal tegenstanders.",
                  "\(players) players, \(you ? "you go" : playerNames[starter] + " goes") first. The code sets the number of opponents.")
     }
+
+    // MARK: Replaying a report (only in debug builds)
+
+    var replayReport: String { t("Melding naspelen…", "Replay a report…") }
+    var replayFooter: String {
+        t("Kies het tekstbestand van Probleem melden om dat spel zet voor zet na te spelen.",
+          "Choose the text file from Report a problem to replay that game move by move.")
+    }
+    var replayNothing: String {
+        t("In dit bestand staan geen zetten om na te spelen.", "This file has no moves to replay.")
+    }
+    func replayPosition(_ step: Int, of count: Int) -> String { t("Zet \(step) van \(count)", "Move \(step) of \(count)") }
+    func replayNext(_ move: String) -> String { t("Hierna: \(move)", "Next: \(move)") }
+    var replayComputers: String { t("De computer speelt…", "The computer is playing…") }
+    func replayDone(checked: Bool) -> String {
+        checked ? t("Einde: de stand is dezelfde als in de melding.", "End: the state is the same as in the report.")
+            : t("Einde van de zetten in de melding.", "End of the moves in the report.")
+    }
+    func replayDiffers(_ step: Int) -> String {
+        t("Loopt vanaf zet \(step) anders dan in de melding.", "Differs from the report from move \(step).")
+    }
+    func replayStopped(_ step: Int) -> String {
+        t("Zet \(step) kan hier niet, dus het naspelen stopt.", "Move \(step) isn't possible here, so the replay stops.")
+    }
+    func replayVersion(_ report: String, here: String) -> String {
+        t("De melding komt uit versie \(report); dit is \(here).", "The report is from version \(report); this is \(here).")
+    }
+    var replayBack: String { t("Zet terug", "Move back") }
+    var replayForward: String { t("Volgende zet", "Next move") }
+    var replayPlay: String { t("Afspelen", "Play") }
+    var replayPause: String { t("Pauze", "Pause") }
+    var replayPreviousRound: String { t("Vorige ronde", "Previous round") }
+    var replayNextRound: String { t("Volgende ronde", "Next round") }
+    var close: String { t("Sluiten", "Close") }
     #endif
+
+    // MARK: Report a problem
+
+    var reportProblem: String { t("Probleem melden", "Report a problem") }
+    func reportFooter(hasGame: Bool, isOnline: Bool, hasMail: Bool, address: String) -> String {
+        var parts = [hasMail
+            ? t("Opent een mail aan \(address).", "Opens an email to \(address).")
+            : t("Mail is op dit toestel niet ingesteld. Kies daarom een andere app en stuur de melding naar \(address).",
+                "Mail isn't set up on this device. Choose another app instead and send the report to \(address).")]
+        if hasGame {
+            parts.append(t("In de bijlage staan het hele verloop en de stand van dit spel, de spelcodes, alle opties en de versies van de app en iOS.",
+                           "The attachment has the full history and state of this game, the game codes, all options and the app and iOS versions."))
+        } else {
+            parts.append(t("In de bijlage staan alle opties en de versies van de app en iOS. Gaat het over een spel? Open dan eerst dat spel, dan gaat ook het verloop mee.",
+                           "The attachment has all options and the app and iOS versions. Is it about a game? Open that game first, so its history is included."))
+        }
+        if isOnline { parts.append(t("Namen van andere spelers gaan niet mee.", "Names of other players are not included.")) }
+        parts.append(t("Je verstuurt de melding zelf.", "Nothing is sent until you send it yourself."))
+        return parts.joined(separator: " ")
+    }
+    func reportSubject(_ version: String) -> String {
+        t("Probleem met Potje Jokeren \(version)", "Problem with Potje Jokeren \(version)")
+    }
+    var reportBody: String { t("Wat ging er mis?\n\n", "What went wrong?\n\n") }
+    func reportShareText(_ address: String) -> String { t("Stuur naar: \(address)", "Send to: \(address)") }
+    var reportFileName: String { t("potje-jokeren-melding.txt", "potje-jokeren-report.txt") }
+    var reportDate: String { t("Gemeld op", "Reported on") }
+    var reportAppVersion: String { t("Versie van de app", "App version") }
+    func reportLanguage(automatic: Bool) -> String {
+        let name = nl ? "Nederlands" : "English"
+        return automatic ? "\(automaticVoice) (\(name))" : name
+    }
+    func onOff(_ on: Bool) -> String { on ? t("aan", "on") : t("uit", "off") }
+    var reportNextGame: String { t("Opties voor een nieuw spel", "Options for a new game") }
+    var reportThisGame: String { t("Dit spel", "This game") }
+    var reportAgainstComputer: String { t("Tegen de computer", "Against the computer") }
+    var reportStarted: String { t("Begonnen", "Started") }
+    var reportLastPlayed: String { t("Laatst gespeeld", "Last played") }
+    /// Instead of the name of another player; 1 is yourself.
+    func reportPlayer(_ number: Int) -> String { t("Speler \(number)", "Player \(number)") }
+    var reportCodes: String { t("Spelcodes", "Game codes") }
+    func reportCode(_ code: String, round: Int) -> String { t("Ronde \(round): \(code)", "Round \(round): \(code)") }
+    var reportNoCodesOnline: String { t("Een online spel heeft geen codes.", "An online game has no codes.") }
+    var reportCodesMissing: String {
+        t("De codes van eerdere rondes zijn niet bewaard.", "The codes of earlier rounds were not kept.")
+    }
+    var reportTable: String { t("Stand op dit moment", "Current state") }
+    func reportTurn(_ name: String, drew: Bool) -> String {
+        t("aan de beurt: \(name), \(drew ? "heeft gepakt" : "moet nog pakken")",
+          "turn: \(name), \(drew ? "has drawn" : "has yet to draw")")
+    }
+    func reportCards(_ count: Int) -> String { t("\(count) kaarten", "\(count) cards") }
+    var reportReplay: String { t("Zetten om na te spelen", "Moves for replaying") }
+    var reportHand: String { t("Jouw hand", "Your hand") }
+    var reportStaged: String { t("Klaargelegd", "Prepared") }
+    var reportOnTable: String { t("Op tafel", "On the table") }
 
     // MARK: Result
 

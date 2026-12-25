@@ -67,7 +67,7 @@ struct RootView: View {
         .sheet(isPresented: $showSettings) { AppSettingsView() }
         .sheet(item: $finishedGame) { summary in
             let game = store.game(summary.id)
-            FinishedGameView(summary: summary, log: game?.log ?? [], codes: game?.codesByRound ?? []) {
+            FinishedGameView(summary: summary, log: game?.log ?? [], codes: game?.codesByRound ?? [], game: game) {
                 finishedGame = nil
                 store.delete(summary.id)
             }
@@ -251,6 +251,8 @@ struct FinishedGameView: View {
     let summary: GameSummary
     let log: [String]
     let codes: [(round: Int, code: RoundCode)]
+    /// The game itself, for Report a problem.
+    var game: Game?
     var onDelete: () -> Void
     @Environment(\.dismiss) private var dismiss
 
@@ -286,6 +288,7 @@ struct FinishedGameView: View {
                         }
                     }
                 }
+                ReportProblemSection(game: game)
                 Section {
                     Button(L.delete, role: .destructive, action: onDelete)
                 }

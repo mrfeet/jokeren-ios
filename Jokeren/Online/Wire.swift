@@ -18,6 +18,8 @@ enum SeatStatus: String, Codable {
 enum Wire {
     /// Increase this when an older app can no longer read the messages.
     static let version = 2
+    /// How many events of the history the host sends along.
+    static let historyLength = 60
 
     struct Options: Codable, Equatable {
         var minOpen: Int

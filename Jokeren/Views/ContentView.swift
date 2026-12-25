@@ -164,7 +164,7 @@ struct ContentView: View {
                                                     exactSetSwap: game.exactSetSwap,
                                                     freeSingleDiscard: game.freeSingleDiscard) }
         .sheet(isPresented: $showLog) { LogView(entries: game.log, codes: game.codesByRound) }
-        .sheet(isPresented: $showOptions) { AppSettingsView(gameInProgress: game.started) }
+        .sheet(isPresented: $showOptions) { AppSettingsView(gameInProgress: game.started, game: game) }
         .sheet(item: $game.jokerChoice) { choice in
             JokerChoiceView(choice: choice, cardWidth: cardWidth) { info in
                 game.resolveJokerChoice(choice, with: info)
