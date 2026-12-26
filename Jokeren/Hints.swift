@@ -110,6 +110,10 @@ private struct Wiggle: ViewModifier, Animatable {
     let degrees: Double
     let still: Bool
 
+    /// How many times the view swings back and forth, and how long that takes in seconds.
+    static let swings = 5.0
+    static let duration = 1.3
+
     var animatableData: Double {
         get { progress }
         set { progress = newValue }
@@ -117,7 +121,7 @@ private struct Wiggle: ViewModifier, Animatable {
 
     func body(content: Content) -> some View {
         content
-            .rotationEffect(.degrees(still ? 0 : degrees * sin(progress * 6 * .pi)))
+            .rotationEffect(.degrees(still ? 0 : degrees * sin(progress * 2 * Self.swings * .pi)))
             .opacity(still ? 1 - 0.5 * pow(sin(progress * .pi), 2) : 1)
     }
 }
@@ -129,7 +133,7 @@ private struct WiggleOnHint: ViewModifier {
 
     func body(content: Content) -> some View {
         // Only the wiggle itself: other changes of the view keep their own animation, and stopping is immediate.
-        content.animation(count > 0 ? .linear(duration: 0.8) : nil) {
+        content.animation(count > 0 ? .linear(duration: Wiggle.duration) : nil) {
             $0.modifier(Wiggle(progress: Double(count), degrees: degrees, still: reduceMotion))
         }
     }
@@ -137,12 +141,12 @@ private struct WiggleOnHint: ViewModifier {
 
 extension View {
     /// Wiggles each time `count` goes up; 0 = at rest.
-    func wiggle(_ count: Int, degrees: Double = 5) -> some View {
+    func wiggle(_ count: Int, degrees: Double = 7) -> some View {
         modifier(WiggleOnHint(count: count, degrees: degrees))
     }
 
     /// A button below your hand that a hint can point to (and scroll to).
     func hintedButton(_ button: TurnHint.Button, _ count: Int) -> some View {
-        wiggle(count, degrees: 4).id(button)
+        wiggle(count, degrees: 6).id(button)
     }
 }
