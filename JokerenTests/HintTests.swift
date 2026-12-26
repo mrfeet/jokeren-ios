@@ -26,10 +26,11 @@ struct HintTests {
         #expect(game.turnHint == nil)
     }
 
-    /// The sound is in the app, and lasts as long as the wiggle.
+    /// The sound is in the app, lasts at least as long as the wiggle, and is over before the next one.
     @Test func soundFitsTheWiggle() throws {
         let sound = try AVAudioPlayer(contentsOf: #require(HintSound.url))
-        #expect(abs(sound.duration - Wiggle.duration) < 0.1)
+        #expect(sound.duration >= Wiggle.duration)
+        #expect(Duration.seconds(sound.duration) < TurnHint.interval)
     }
 
     @Test func nothingWithoutHints() {

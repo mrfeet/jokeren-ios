@@ -1,6 +1,6 @@
 import AVFoundation
 
-/// The sound of the hint wiggle: five sliding hums, one for each swing of the cards.
+/// The sound of the hint wiggle: a little bell that rings once for each swing of the cards.
 /// Made by `Sound/make_wiggle.py`. Follows the silent switch and leaves music from other apps alone.
 @MainActor
 final class HintSound {
