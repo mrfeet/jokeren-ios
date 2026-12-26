@@ -24,7 +24,8 @@ final class AudioSession {
 
     /// Changing the audio session can block, so it does not happen on the main thread. The queue is serial:
     /// a session that is just being released is activated again afterwards, so it never cuts off new sound.
-    private let queue = DispatchQueue(label: "com.mrfeet.jokeren.audio", qos: .userInitiated)
+    /// `SoundPlayer` uses it too.
+    nonisolated static let queue = DispatchQueue(label: "com.mrfeet.jokeren.audio", qos: .userInitiated)
 
     /// The voice wins: it has to be audible, also while the music or an effect plays.
     nonisolated static func mode(for uses: Set<Use>) -> Mode? {
@@ -53,14 +54,14 @@ final class AudioSession {
     /// Whether another app is playing music that ours should not play over.
     func otherMusicPlays() async -> Bool {
         await withCheckedContinuation { (found: CheckedContinuation<Bool, Never>) in
-            queue.async { found.resume(returning: AVAudioSession.sharedInstance().secondaryAudioShouldBeSilencedHint) }
+            Self.queue.async { found.resume(returning: AVAudioSession.sharedInstance().secondaryAudioShouldBeSilencedHint) }
         }
     }
 
     private func apply() async {
         let mode = Self.mode(for: uses)
         await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
-            queue.async {
+            Self.queue.async {
                 let session = AVAudioSession.sharedInstance()
                 switch mode {
                 case .voice:

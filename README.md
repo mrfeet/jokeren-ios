@@ -203,6 +203,7 @@ Een online spel heeft geen code, ook niet in een debug-build en ook niet bij de 
 | `Jokeren/Speaker.swift` | Het voorlezen: volgorde, afbreken, stem en geluid |
 | `Jokeren/VoiceChoice.swift`, `Jokeren/Views/VoicePickerView.swift` | De stemmen op het toestel en het scherm *Stem* |
 | `Jokeren/AudioSession.swift` | Het geluid van de app, gedeeld door de spraakassistentie, het overwinningsliedje en het geluid bij een hint |
+| `Jokeren/SoundPlayer.swift` | Speelt een geluidsbestand af zonder de hoofdthread op te houden |
 | `Jokeren/VictoryMusic.swift` | Het overwinningsliedje bij het vuurwerk |
 | `Jokeren/HintSound.swift` | Het geluid bij het wiebelen van een hint |
 | `Sound/make_wiggle.py` | Maakt dat geluid (`Jokeren/wiggle.m4a`) |
