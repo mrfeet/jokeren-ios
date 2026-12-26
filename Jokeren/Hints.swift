@@ -120,9 +120,12 @@ private struct Wiggle: ViewModifier, Animatable {
     }
 
     func body(content: Content) -> some View {
-        content
-            .rotationEffect(.degrees(still ? 0 : degrees * sin(progress * 2 * Self.swings * .pi)))
-            .opacity(still ? 1 - 0.5 * pow(sin(progress * .pi), 2) : 1)
+        // `progress` is already animated. Without nil here SwiftUI animates the angle once more on its way
+        // to every new value, which flattens the swings to almost nothing.
+        content.animation(nil) {
+            $0.rotationEffect(.degrees(still ? 0 : degrees * sin(progress * 2 * Self.swings * .pi)))
+                .opacity(still ? 1 - 0.5 * pow(sin(progress * .pi), 2) : 1)
+        }
     }
 }
 
@@ -141,12 +144,12 @@ private struct WiggleOnHint: ViewModifier {
 
 extension View {
     /// Wiggles each time `count` goes up; 0 = at rest.
-    func wiggle(_ count: Int, degrees: Double = 7) -> some View {
+    func wiggle(_ count: Int, degrees: Double = 4) -> some View {
         modifier(WiggleOnHint(count: count, degrees: degrees))
     }
 
     /// A button below your hand that a hint can point to (and scroll to).
     func hintedButton(_ button: TurnHint.Button, _ count: Int) -> some View {
-        wiggle(count, degrees: 6).id(button)
+        wiggle(count, degrees: 3).id(button)
     }
 }

@@ -376,7 +376,7 @@ struct ContentView: View {
                             onTapMeld: { game.tapMeld(meld.id, slot: nil) },
                             onTapJoker: { slot in game.tapMeld(meld.id, slot: slot) }
                         )
-                        .wiggle(wiggles { $0.melds.contains(meld.id) }, degrees: 3)
+                        .wiggle(wiggles { $0.melds.contains(meld.id) }, degrees: 2)
                     }
                 }
             }
