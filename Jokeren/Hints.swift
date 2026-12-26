@@ -105,12 +105,13 @@ extension Game {
 
 /// Turns a view back and forth a few times each time `progress` goes up by one; at a whole number it is at rest.
 /// With Reduce Motion the view dims briefly instead.
-private struct Wiggle: ViewModifier, Animatable {
+struct Wiggle: ViewModifier, Animatable {
     var progress: Double
     let degrees: Double
     let still: Bool
 
     /// How many times the view swings back and forth, and how long that takes in seconds.
+    /// The sound follows the swings: after a change here, also change `Sound/make_wiggle.py`.
     static let swings = 5.0
     static let duration = 1.3
 

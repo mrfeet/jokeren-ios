@@ -24,6 +24,7 @@ struct ContentView: View {
     @State private var hint: TurnHint?
     /// How many times the hint has wiggled.
     @State private var hintCount = 0
+    @State private var hintSound = HintSound()
     @AppStorage(SpeechAssistance.settingKey) private var speechOn = SpeechAssistance.standard
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(CardAnimation.settingKey) private var cardAnimationRaw = CardAnimation.standard.rawValue
@@ -62,8 +63,13 @@ struct ContentView: View {
         try? await Task.sleep(for: TurnHint.delay)
         guard !Task.isCancelled else { return }
         hint = game.turnHint
-        while hint != nil, !Task.isCancelled {
+        guard hint != nil else { return }
+        // Doing something cancels this task, and that ends the sound too.
+        defer { hintSound.stop() }
+        await hintSound.prepare()
+        while !Task.isCancelled {
             hintCount += 1
+            hintSound.play()
             try? await Task.sleep(for: TurnHint.interval)
         }
     }

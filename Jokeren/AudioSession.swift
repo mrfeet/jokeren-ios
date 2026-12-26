@@ -1,10 +1,10 @@
 import AVFoundation
 
-/// The one audio session of the app, shared by Voice assistance and the victory tune.
+/// The one audio session of the app, shared by Voice assistance, the victory tune and the hint sound.
 /// Without this, a sentence that just ended would switch off the sound under the music.
 @MainActor
 final class AudioSession {
-    enum Use { case voice, music }
+    enum Use { case voice, music, effect }
 
     /// How the session is set up for what is playing now.
     enum Mode {
@@ -26,10 +26,10 @@ final class AudioSession {
     /// a session that is just being released is activated again afterwards, so it never cuts off new sound.
     private let queue = DispatchQueue(label: "com.mrfeet.jokeren.audio", qos: .userInitiated)
 
-    /// The voice wins: it has to be audible, also while the music plays.
+    /// The voice wins: it has to be audible, also while the music or an effect plays.
     nonisolated static func mode(for uses: Set<Use>) -> Mode? {
         if uses.contains(.voice) { return .voice }
-        return uses.contains(.music) ? .music : nil
+        return uses.isEmpty ? nil : .music
     }
 
     /// Returns when the session is ready for `use`.

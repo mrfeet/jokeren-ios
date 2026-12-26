@@ -202,8 +202,10 @@ Een online spel heeft geen code, ook niet in een debug-build en ook niet bij de 
 | `Jokeren/TableSpeech.swift` | De instelling *Spraakassistentie* en wat er te vertellen valt |
 | `Jokeren/Speaker.swift` | Het voorlezen: volgorde, afbreken, stem en geluid |
 | `Jokeren/VoiceChoice.swift`, `Jokeren/Views/VoicePickerView.swift` | De stemmen op het toestel en het scherm *Stem* |
-| `Jokeren/AudioSession.swift` | Het geluid van de app, gedeeld door de spraakassistentie en het overwinningsliedje |
+| `Jokeren/AudioSession.swift` | Het geluid van de app, gedeeld door de spraakassistentie, het overwinningsliedje en het geluid bij een hint |
 | `Jokeren/VictoryMusic.swift` | Het overwinningsliedje bij het vuurwerk |
+| `Jokeren/HintSound.swift` | Het geluid bij het wiebelen van een hint |
+| `Sound/make_wiggle.py` | Maakt dat geluid (`Jokeren/wiggle.m4a`) |
 | `Jokeren/Views/CardFlightViews.swift` | De laag met vliegende kaarten boven de tafel |
 | `Jokeren/Views/CardViews.swift` | Kaarten, combinaties, knoppen en de layout die over meerdere regels loopt |
 | `Jokeren/Views/CardBacks.swift` | De acht achterkanten van de kaarten en de keuze daarvan bij *Nieuw spel* |
@@ -251,7 +253,7 @@ De tests dekken:
 - Pak een kaart van de stapel of de aflegstapel. Een aflegkaart moet je in dezelfde beurt in een combinatie gebruiken.
 - Je legt een gekozen kaart af met de knop *Afleggen* of door op de aflegstapel te tikken.
 - Met de regel *Losse aflegkaart vrij pakken* (standaard uit) mag je de aflegkaart houden zonder hem te gebruiken, zolang er één kaart op de aflegstapel ligt. Dat vervalt voor iedereen zodra iemand van de stapel pakt, tot de volgende ronde.
-- Met de optie *Hints* (standaard aan) lichten alleen de combinaties op waar je gekozen kaart bij past. Doe je in je beurt 20 seconden niets, dan wiebelt wat je kunt doen: eerst de stapels, daarna een combinatie in je hand, een kaart die je kunt aanleggen of ruilen (met de combinatie op tafel), of een knop. Staat de optie uit, dan lichten alle combinaties op en wiebelt er niets.
+- Met de optie *Hints* (standaard aan) lichten alleen de combinaties op waar je gekozen kaart bij past. Doe je in je beurt 20 seconden niets, dan wiebelt wat je kunt doen: eerst de stapels, daarna een combinatie in je hand, een kaart die je kunt aanleggen of ruilen (met de combinatie op tafel), of een knop. Staat de optie uit, dan lichten alle combinaties op en wiebelt er niets. Bij elke keer wiebelen klinkt een kort geluid (`Jokeren/wiggle.m4a`), met één toon per zwaai. Het volgt de stilknop van de telefoon en stopt zodra je iets doet.
 - Een set is 3–4 gelijke waarden in verschillende kleuren. Een rij is minstens 3 opeenvolgende kaarten van één kleur. De aas telt laag of hoog, niet rond.
 - Om uit te komen heb je de eerste keer minstens 30 punten nodig (instelbaar: 30, 40 of 51).
 - Na het uitkomen mag je aanleggen en jokers ruilen.

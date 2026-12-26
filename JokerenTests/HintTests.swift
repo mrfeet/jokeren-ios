@@ -1,4 +1,4 @@
-import Foundation
+import AVFoundation
 import Testing
 @testable import Jokeren
 
@@ -24,6 +24,12 @@ struct HintTests {
         #expect(game.turnHint == TurnHint(piles: true))
         game.current = 1
         #expect(game.turnHint == nil)
+    }
+
+    /// The sound is in the app, and lasts as long as the wiggle.
+    @Test func soundFitsTheWiggle() throws {
+        let sound = try AVAudioPlayer(contentsOf: #require(HintSound.url))
+        #expect(abs(sound.duration - Wiggle.duration) < 0.1)
     }
 
     @Test func nothingWithoutHints() {

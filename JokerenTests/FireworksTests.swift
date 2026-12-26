@@ -62,7 +62,9 @@ struct FireworksTests {
     @Test func voiceAndTuneShareTheAudio() {
         #expect(AudioSession.mode(for: []) == nil)
         #expect(AudioSession.mode(for: [.music]) == .music)
+        #expect(AudioSession.mode(for: [.effect]) == .music)
         #expect(AudioSession.mode(for: [.voice]) == .voice)
+        #expect(AudioSession.mode(for: [.voice, .effect]) == .voice)
         #expect(AudioSession.mode(for: [.voice, .music]) == .voice)
     }
 }
