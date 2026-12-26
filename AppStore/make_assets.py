@@ -125,7 +125,7 @@ def screenshot(job):
 
     target = out / LANGUAGES[lang] / device
     target.mkdir(parents=True, exist_ok=True)
-    canvas.save(target / f"{number + 1:02}-{name}.jpg", quality=94, subsampling=0)
+    canvas.save(target / f"{number + 1:02}-{name}-{device}-{lang}.jpg", quality=94, subsampling=0)
 
 
 def joker(art):
@@ -196,16 +196,16 @@ def creative(job):
         a = (i - 1.5) * step
         lay(canvas, card, (cx + math.sin(math.radians(a)) * pivot * height, base - math.cos(math.radians(a)) * pivot * height),
             height, a)
-    for folder in LANGUAGES.values():
+    for lang, folder in LANGUAGES.items():
         target = out / folder / "creative"
         target.mkdir(parents=True, exist_ok=True)
-        canvas.save(target / f"{name}.png", optimize=False)
+        canvas.save(target / f"{name}-{lang}.png", optimize=False)
 
 
 def check(out):
-    wanted = {f"{lang}/{device}/{i + 1:02}-{shot[0]}.jpg": DEVICES[device][0]
-              for lang in LANGUAGES.values() for device in DEVICES for i, shot in enumerate(SHOTS)}
-    wanted |= {f"{lang}/creative/{name}.png": size for lang in LANGUAGES.values() for name, size, _ in CREATIVE}
+    wanted = {f"{folder}/{device}/{i + 1:02}-{shot[0]}-{device}-{lang}.jpg": DEVICES[device][0]
+              for lang, folder in LANGUAGES.items() for device in DEVICES for i, shot in enumerate(SHOTS)}
+    wanted |= {f"{folder}/creative/{name}-{lang}.png": size for lang, folder in LANGUAGES.items() for name, size, _ in CREATIVE}
     for path, size in wanted.items():
         with Image.open(out / path) as im:
             im.load()
