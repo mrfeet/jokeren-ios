@@ -21,6 +21,7 @@
 		4A0B00000000000000000011 /* JokerenTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = JokerenTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		4A0B0000000000000000001C /* Shared.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Shared.xcconfig; sourceTree = "<group>"; };
 		4A0B0000000000000000001D /* Local.xcconfig.example */ = {isa = PBXFileReference; lastKnownFileType = text; path = Local.xcconfig.example; sourceTree = "<group>"; };
+		4A0B0000000000000000001E /* Achievements.gamekit */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = Achievements.gamekit; path = GameCenter/Achievements.gamekit; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -58,6 +59,7 @@
 			isa = PBXGroup;
 			children = (
 				4A0B0000000000000000001B /* Config */,
+				4A0B0000000000000000001E /* Achievements.gamekit */,
 				4A0B00000000000000000002 /* Jokeren */,
 				4A0B00000000000000000012 /* JokerenTests */,
 				4A0B00000000000000000005 /* Products */,

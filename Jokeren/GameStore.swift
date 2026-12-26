@@ -93,6 +93,10 @@ final class GameStore {
     @ObservationIgnored private let folder: URL?
     /// The computer's thinking pauses, passed on to every game (0 in tests).
     @ObservationIgnored var aiPauseScale: Double = 1
+    /// Where the achievements are counted, passed on to every game.
+    @ObservationIgnored var achievements: AchievementTracker? {
+        didSet { for game in games.values { game.achievements = achievements } }
+    }
 
     init(folder: URL? = GameStore.defaultFolder, aiPauseScale: Double = 1) {
         self.folder = folder
@@ -152,6 +156,7 @@ final class GameStore {
 
     private func attach(_ game: Game) {
         game.aiPauseScale = aiPauseScale
+        game.achievements = achievements
         game.onSave = { [weak self] game in self?.write(game) }
         games[game.id] = game
     }

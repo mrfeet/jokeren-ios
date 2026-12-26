@@ -29,13 +29,16 @@ struct SavedTable: Codable, Equatable {
 @MainActor
 @Observable
 final class OnlineSession {
-    let gameCenter = GameCenter()
+    let gameCenter: GameCenter
+    @ObservationIgnored private let achievements: AchievementTracker?
     private(set) var table: OnlineTable?
     private(set) var saved = SavedTable.load()
     /// The Play online screen is open.
     var isShowingSetup = false
 
-    init() {
+    init(achievements: AchievementTracker? = nil) {
+        self.achievements = achievements
+        gameCenter = GameCenter(achievements: achievements)
         gameCenter.onMatch = { [weak self] in self?.found($0, $1) }
         gameCenter.onInvite = { [weak self] in self?.isShowingSetup = true }
     }
@@ -52,6 +55,7 @@ final class OnlineSession {
         var rejoining = false
         if case .rejoin = origin { rejoining = true }
         let new = OnlineTable(transport: transport, rejoining: rejoining)
+        new.game.achievements = achievements
         show(new)
         use(transport, for: new)
     }

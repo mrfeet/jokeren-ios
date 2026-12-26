@@ -39,7 +39,12 @@ final class GameCenter: NSObject {
     @ObservationIgnored private var started = false
     @ObservationIgnored private var listening = false
 
-    override init() {
+    @ObservationIgnored private let achievements: AchievementTracker?
+    /// The player whose achievements are being fetched.
+    @ObservationIgnored private var fetching: String?
+
+    init(achievements: AchievementTracker? = nil) {
+        self.achievements = achievements
         access = Self.isInBuild ? .checking : .notInBuild
         super.init()
     }
@@ -67,6 +72,7 @@ final class GameCenter: NSObject {
         let me = GKLocalPlayer.local
         guard me.isAuthenticated else {
             access = .signedOut
+            achievements?.signedOut()
             return
         }
         problem = nil
@@ -74,6 +80,43 @@ final class GameCenter: NSObject {
         if !listening {
             listening = true
             me.register(self)
+        }
+        syncAchievements(of: me.gamePlayerID)
+    }
+
+    // MARK: Achievements
+
+    /// Fetches what this player already has, after which new achievements go straight to Game Center. If this fails,
+    /// everything stays on the device until the next time GameKit reports the sign-in.
+    private func syncAchievements(of player: String) {
+        guard let achievements, fetching != player else { return }
+        fetching = player
+        achievements.signedOut()
+        Task {
+            do {
+                let known = try await GKAchievement.loadAchievements().compactMap { item in
+                    Achievement(id: item.identifier).map { ($0, item.percentComplete) }
+                }
+                guard fetching == player, GKLocalPlayer.local.isAuthenticated,
+                      GKLocalPlayer.local.gamePlayerID == player else { return }
+                achievements.signedIn(as: player, known: Dictionary(known, uniquingKeysWith: max)) { Self.report($0) }
+            } catch {
+                print("Achievements could not be loaded: \(error)")
+            }
+            if fetching == player { fetching = nil }
+        }
+    }
+
+    /// If this fails, the achievements follow at the next sign-in, because the device keeps them.
+    private static func report(_ percentages: [Achievement: Double]) {
+        let items = percentages.map { achievement, percentage in
+            let item = GKAchievement(identifier: achievement.id)
+            item.percentComplete = percentage
+            item.showsCompletionBanner = true
+            return item
+        }
+        GKAchievement.report(items) { error in
+            if let error { print("Achievements could not be reported: \(error)") }
         }
     }
 

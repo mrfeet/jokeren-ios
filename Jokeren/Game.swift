@@ -134,6 +134,11 @@ final class Game {
     @ObservationIgnored var events: [GameEvent] = []
     /// Online: carries out your moves at the host. Nil offline.
     @ObservationIgnored weak var remote: GameRemote?
+    /// Where your achievements are counted. Nil in a replay and at the host's own copy of an online game.
+    @ObservationIgnored var achievements: AchievementTracker?
+    @ObservationIgnored var achievementNotes = AchievementNotes()
+    /// Online: moves of yours that count for the achievements, until the host has carried them out.
+    @ObservationIgnored private var unconfirmed: [GameMove] = []
 
     @ObservationIgnored private var dealer = 0
     @ObservationIgnored private var meldCounter = 0
@@ -234,6 +239,7 @@ final class Game {
         roundCodes = []
         replayStart = nil
         moves = []
+        achievementNotes = AchievementNotes()
         log = []
         events = []
         finished = false
@@ -501,6 +507,7 @@ final class Game {
             winner: winner,
             stuck: stuck ? true : nil
         )
+        if let roundResult { noteResult(roundResult) }
         save()
     }
 
@@ -667,8 +674,10 @@ final class Game {
         do {
             let checked = try check(move, by: 0)
             if let remote {
+                if move.notedCards != nil { unconfirmed.append(move) }
                 remote.send(move)
             } else {
+                noteMove(move) // first, because the move can end the round
                 if replayStart != nil { moves.append(PlayedMove(round: round, check: checksum, move: move)) }
                 carryOut(checked, by: 0)
             }
@@ -678,6 +687,16 @@ final class Game {
             return false
         }
     }
+
+    /// Online: the host sent this hand. Your moves whose cards are gone from it have been carried out.
+    func confirmMoves(hand: Set<Int>) {
+        let done = unconfirmed.filter { hand.isDisjoint(with: $0.notedCards ?? []) }
+        unconfirmed.removeAll(where: done.contains)
+        done.forEach(noteMove)
+    }
+
+    /// Online: a move was refused or could not be sent, or there is a new round.
+    func forgetUnconfirmedMoves() { unconfirmed = [] }
 
     private func warn(_ error: Error) {
         guard let error = error as? MoveError else { return }
@@ -1111,6 +1130,7 @@ extension Game {
         var hints: Bool?
         var replayStart: ReplayStart?
         var moves: [PlayedMove]?
+        var achievementNotes: AchievementNotes?
     }
 
     var snapshot: Snapshot {
@@ -1123,7 +1143,8 @@ extension Game {
                  roundCodes: roundCodes.isEmpty ? nil : roundCodes,
                  roundCode: roundCode, cardRng: cardRng, computerRng: computerRng,
                  freeSingleDiscard: freeSingleDiscard, stockDrawn: stockDrawn, hints: hints,
-                 replayStart: replayStart, moves: moves.isEmpty ? nil : moves)
+                 replayStart: replayStart, moves: moves.isEmpty ? nil : moves,
+                 achievementNotes: achievementNotes)
     }
 
     /// A game as it was saved. Call `resume()` afterwards to let the computer continue.
@@ -1165,5 +1186,6 @@ extension Game {
         hints = s.hints ?? true
         replayStart = s.replayStart
         moves = s.moves ?? []
+        achievementNotes = s.achievementNotes ?? AchievementNotes()
     }
 }

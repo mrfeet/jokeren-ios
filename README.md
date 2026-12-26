@@ -64,6 +64,31 @@ In het bestand staan:
 
 Van andere spelers staat er alleen hoeveel kaarten ze hebben. In een online spel heten ze *Speler 2*, *Speler 3* enzovoort; hun namen gaan niet mee. Kom je na een herstart van de app terug in een online spel, dan begint het verloop bij het laatste stuk dat de gastheer stuurt. Een nieuwe instelling of speloptie hoort ook in `ProblemReport`.
 
+## Achievements
+
+Veertien achievements in Game Center. Ze tellen tegen de computer en online; *Aan tafel* alleen online. Bij het naspelen van een melding telt niets mee.
+
+| Achievement | Wanneer | Punten |
+| --- | --- | --- |
+| Uitgekomen! | Voor het eerst uitgekomen | 10 |
+| Eerste winst | Een heel spel gewonnen (ook gedeeld, en ook een spel van één ronde) | 25 |
+| Aan tafel | Een online spel uitgespeeld | 25 |
+| Jokerdief | Een joker van tafel geruild | 25 |
+| Lange rij | In één keer een rij van 7 of meer kaarten gelegd; aanleggen telt niet | 50 |
+| Zonder hulp | Uitgekomen zonder joker | 25 |
+| Hoge inzet | Een spel gewonnen met uitkomen vanaf 51 punten | 50 |
+| In één klap | Uitgekomen en uitgegaan in dezelfde beurt | 100 |
+| Schone lei | Een spel van minstens twee rondes gewonnen met 0 strafpunten | 100 |
+| Drie op een rij | In één spel drie rondes achter elkaar gewonnen | 75 |
+| Stamgast | 100 rondes gespeeld (met voortgang) | 75 |
+| Kampioen | 50 spellen gewonnen (met voortgang) | 100 |
+| Volle hand | Troostprijs: een ander gaat uit en jij bent nog niet uitgekomen | 10 |
+| Valse start | Troostprijs: een spel tot 100 strafpunten verloren met 100 of meer strafpunten in de eerste ronde | 25 |
+
+- `Jokeren/Achievements.swift` bepaalt wanneer iets verdiend is en bewaart de voortgang op het toestel. Wie niet is ingelogd bij Game Center, krijgt zijn achievements bij de volgende keer inloggen.
+- Namen, beschrijvingen en punten staan in `GameCenter/achievements.json`, de plaatjes in `GameCenter/images/`. `GameCenter/make_images.py` tekent de plaatjes; `GameCenter/make_gamekit.py` maakt van alles samen `GameCenter/Achievements.gamekit`, dat Xcode 26 of nieuwer naar App Store Connect kan sturen.
+- Een achievement-ID is `com.mrfeet.jokeren.` plus de naam uit `Achievement`. Die kan na het aanmaken in App Store Connect niet meer veranderen.
+
 ## Online spelen via Game Center
 
 Met 2 tot 4 mensen tegelijk aan één tafel, rechtstreeks tussen de toestellen (GameKit, `GKMatch`). Er is geen eigen server. Tegen de computer spelen werkt zoals altijd, zonder in te loggen.
@@ -160,6 +185,8 @@ Een online spel heeft geen code, ook niet in een debug-build en ook niet bij de 
 | `Jokeren/AI.swift` | Hoe de computer combinaties in zijn hand zoekt, en de moeilijkheidsgraden |
 | `Jokeren/RoundCode.swift` | De code van een ronde: seed, aantal spelers en beginner |
 | `Jokeren/Game.swift` | Spelverloop, jouw acties, beurten van de computer en de puntentelling |
+| `Jokeren/Achievements.swift` | De achievements: wanneer ze verdiend zijn, en het bewaren van de voortgang |
+| `GameCenter/` | Teksten, punten en plaatjes van de achievements voor App Store Connect |
 | `Jokeren/Hints.swift` | De speloptie *Hints*: wat er oplicht en wat er wiebelt als je even niets doet |
 | `Jokeren/Moves.swift` | Zetten en regels van het verloop als gegevens |
 | `Jokeren/Online/` | Online spelen: berichten, gastheer, tafel, Game Center en de demo-tafel |
@@ -211,6 +238,7 @@ De tests dekken:
 - **Code van een ronde** (`RoundCodeTests`): codes lezen en schrijven, dezelfde kaarten bij dezelfde code (ook na opnieuw schudden, in latere rondes en na bewaren) en laden van spellen zonder code.
 - **Probleem melden** (`ProblemReportTests`): wat er in de melding staat, en dat het hele verloop bewaard blijft, ook online.
 - **Melding naspelen** (`ReplayTests`): hele spellen op elke moeilijkheid, via het tekstbestand nagespeeld, met elke soort zet; ook na bewaren, bij een ouder spel en als er iets afwijkt.
+- **Achievements** (`AchievementTests`): wanneer elke achievement wel en niet verdiend is, de voortgang, inloggen en wisselen van speler, en of de lijst voor App Store Connect compleet is. `OnlineTests` telt mee in hele online spellen.
 - **Patstelling** (`StuckTests`): de ronde stopt als niemand nog kan uitgaan, en nooit eerder; ook online, in de beurt van de computer en na het laden van een spel.
 - **Simulatie** (`SimulationTests`): twintig volledige rondes tussen vier computerspelers; daarna moeten alle 108 kaarten nog precies één keer bestaan en moet elke combinatie op tafel geldig zijn.
 
