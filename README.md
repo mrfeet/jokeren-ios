@@ -194,6 +194,7 @@ Een online spel heeft geen code, ook niet in een debug-build en ook niet bij de 
 | `Config/Jokeren.entitlements` | Het recht om Game Center te gebruiken (zie *Game Center op een echt toestel*) |
 | `Jokeren/Strings.swift` | Alle teksten in het Nederlands en het Engels, en de taalkeuze |
 | `Jokeren/Settings.bundle/` | De taalkeuze, de kaartanimaties en de spraakassistentie in de Instellingen-app |
+| `Jokeren/PrivacyInfo.xcprivacy` | Het privacymanifest voor de App Store: geen tracking, geen verzamelde gegevens, en de reden (`CA92.1`) voor het gebruik van `UserDefaults`. Gebruikt de app later een andere API uit de lijst van Apple, vul het dan aan |
 | `Jokeren/Views/ContentView.swift` | Het speellaken: tegenstanders, stapels, tafel en je hand |
 | `Jokeren/CardAnimation.swift` | De instelling *Kaartanimaties* en alle tijden daarvan |
 | `Jokeren/CardMoves.swift` | Welke kaarten bewogen: het verschil tussen twee toestanden van de tafel |
