@@ -4,3 +4,4 @@ DerivedData/
 *.xcuserstate
 build/
 Config/Local.xcconfig
+AppStore/assets/
