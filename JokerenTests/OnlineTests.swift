@@ -215,9 +215,23 @@ struct OnlineTests {
     @Test(arguments: [(["A", "B"], 0), (["A", "B", "C", "D"], 0), (["A", "B"], 2)])
     func fullGame(_ ids: [String], _ bots: Int) async throws {
         let bench = await Bench(ids)
+        var trackers: [String: AchievementTracker] = [:]
+        for id in ids {
+            let defaults = try #require(UserDefaults(suiteName: "JokerenTests.\(UUID().uuidString)"))
+            trackers[id] = AchievementTracker(defaults: defaults)
+            bench[id].game.achievements = trackers[id]
+        }
         bench["A"].start(GameSetup(endScore: 100), bots: bots)
         await bench.settle()
         await bench.playToTheEnd()
+        // The achievements follow from what the host sends, also for the host itself.
+        for id in ids {
+            let tracker = try #require(trackers[id]), game = bench[id].game
+            #expect(tracker.count(.regular) == game.round, "elke ronde telt één keer")
+            #expect(tracker.isEarned(.onlineGame))
+            #expect(tracker.isEarned(.wentDown) == game.events.contains { $0.t == .wentDown && $0.p == 0 })
+            #expect(tracker.isEarned(.firstWin) == game.roundResult?.humanWonGame)
+        }
         #expect(bench.host.game.finished)
         for id in ids {
             #expect(bench[id].isOver)

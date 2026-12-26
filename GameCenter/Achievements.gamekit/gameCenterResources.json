@@ -1,0 +1,531 @@
+{
+  "meta": {
+    "version": "2024-11-15"
+  },
+  "resources": {
+    "achievementImages": {
+      "com.mrfeet.jokeren.allAtOnce-en-US": [
+        {
+          "localID": "com.mrfeet.jokeren.allAtOnce-en-US",
+          "url": "com.mrfeet.jokeren.allAtOnce-en-US.jpg"
+        }
+      ],
+      "com.mrfeet.jokeren.allAtOnce-nl-NL": [
+        {
+          "localID": "com.mrfeet.jokeren.allAtOnce-nl-NL",
+          "url": "com.mrfeet.jokeren.allAtOnce-nl-NL.jpg"
+        }
+      ],
+      "com.mrfeet.jokeren.champion-en-US": [
+        {
+          "localID": "com.mrfeet.jokeren.champion-en-US",
+          "url": "com.mrfeet.jokeren.champion-en-US.jpg"
+        }
+      ],
+      "com.mrfeet.jokeren.champion-nl-NL": [
+        {
+          "localID": "com.mrfeet.jokeren.champion-nl-NL",
+          "url": "com.mrfeet.jokeren.champion-nl-NL.jpg"
+        }
+      ],
+      "com.mrfeet.jokeren.cleanSlate-en-US": [
+        {
+          "localID": "com.mrfeet.jokeren.cleanSlate-en-US",
+          "url": "com.mrfeet.jokeren.cleanSlate-en-US.jpg"
+        }
+      ],
+      "com.mrfeet.jokeren.cleanSlate-nl-NL": [
+        {
+          "localID": "com.mrfeet.jokeren.cleanSlate-nl-NL",
+          "url": "com.mrfeet.jokeren.cleanSlate-nl-NL.jpg"
+        }
+      ],
+      "com.mrfeet.jokeren.falseStart-en-US": [
+        {
+          "localID": "com.mrfeet.jokeren.falseStart-en-US",
+          "url": "com.mrfeet.jokeren.falseStart-en-US.jpg"
+        }
+      ],
+      "com.mrfeet.jokeren.falseStart-nl-NL": [
+        {
+          "localID": "com.mrfeet.jokeren.falseStart-nl-NL",
+          "url": "com.mrfeet.jokeren.falseStart-nl-NL.jpg"
+        }
+      ],
+      "com.mrfeet.jokeren.firstWin-en-US": [
+        {
+          "localID": "com.mrfeet.jokeren.firstWin-en-US",
+          "url": "com.mrfeet.jokeren.firstWin-en-US.jpg"
+        }
+      ],
+      "com.mrfeet.jokeren.firstWin-nl-NL": [
+        {
+          "localID": "com.mrfeet.jokeren.firstWin-nl-NL",
+          "url": "com.mrfeet.jokeren.firstWin-nl-NL.jpg"
+        }
+      ],
+      "com.mrfeet.jokeren.fullHand-en-US": [
+        {
+          "localID": "com.mrfeet.jokeren.fullHand-en-US",
+          "url": "com.mrfeet.jokeren.fullHand-en-US.jpg"
+        }
+      ],
+      "com.mrfeet.jokeren.fullHand-nl-NL": [
+        {
+          "localID": "com.mrfeet.jokeren.fullHand-nl-NL",
+          "url": "com.mrfeet.jokeren.fullHand-nl-NL.jpg"
+        }
+      ],
+      "com.mrfeet.jokeren.highStakes-en-US": [
+        {
+          "localID": "com.mrfeet.jokeren.highStakes-en-US",
+          "url": "com.mrfeet.jokeren.highStakes-en-US.jpg"
+        }
+      ],
+      "com.mrfeet.jokeren.highStakes-nl-NL": [
+        {
+          "localID": "com.mrfeet.jokeren.highStakes-nl-NL",
+          "url": "com.mrfeet.jokeren.highStakes-nl-NL.jpg"
+        }
+      ],
+      "com.mrfeet.jokeren.jokerThief-en-US": [
+        {
+          "localID": "com.mrfeet.jokeren.jokerThief-en-US",
+          "url": "com.mrfeet.jokeren.jokerThief-en-US.jpg"
+        }
+      ],
+      "com.mrfeet.jokeren.jokerThief-nl-NL": [
+        {
+          "localID": "com.mrfeet.jokeren.jokerThief-nl-NL",
+          "url": "com.mrfeet.jokeren.jokerThief-nl-NL.jpg"
+        }
+      ],
+      "com.mrfeet.jokeren.longRun-en-US": [
+        {
+          "localID": "com.mrfeet.jokeren.longRun-en-US",
+          "url": "com.mrfeet.jokeren.longRun-en-US.jpg"
+        }
+      ],
+      "com.mrfeet.jokeren.longRun-nl-NL": [
+        {
+          "localID": "com.mrfeet.jokeren.longRun-nl-NL",
+          "url": "com.mrfeet.jokeren.longRun-nl-NL.jpg"
+        }
+      ],
+      "com.mrfeet.jokeren.onlineGame-en-US": [
+        {
+          "localID": "com.mrfeet.jokeren.onlineGame-en-US",
+          "url": "com.mrfeet.jokeren.onlineGame-en-US.jpg"
+        }
+      ],
+      "com.mrfeet.jokeren.onlineGame-nl-NL": [
+        {
+          "localID": "com.mrfeet.jokeren.onlineGame-nl-NL",
+          "url": "com.mrfeet.jokeren.onlineGame-nl-NL.jpg"
+        }
+      ],
+      "com.mrfeet.jokeren.regular-en-US": [
+        {
+          "localID": "com.mrfeet.jokeren.regular-en-US",
+          "url": "com.mrfeet.jokeren.regular-en-US.jpg"
+        }
+      ],
+      "com.mrfeet.jokeren.regular-nl-NL": [
+        {
+          "localID": "com.mrfeet.jokeren.regular-nl-NL",
+          "url": "com.mrfeet.jokeren.regular-nl-NL.jpg"
+        }
+      ],
+      "com.mrfeet.jokeren.threeInARow-en-US": [
+        {
+          "localID": "com.mrfeet.jokeren.threeInARow-en-US",
+          "url": "com.mrfeet.jokeren.threeInARow-en-US.jpg"
+        }
+      ],
+      "com.mrfeet.jokeren.threeInARow-nl-NL": [
+        {
+          "localID": "com.mrfeet.jokeren.threeInARow-nl-NL",
+          "url": "com.mrfeet.jokeren.threeInARow-nl-NL.jpg"
+        }
+      ],
+      "com.mrfeet.jokeren.wentDown-en-US": [
+        {
+          "localID": "com.mrfeet.jokeren.wentDown-en-US",
+          "url": "com.mrfeet.jokeren.wentDown-en-US.jpg"
+        }
+      ],
+      "com.mrfeet.jokeren.wentDown-nl-NL": [
+        {
+          "localID": "com.mrfeet.jokeren.wentDown-nl-NL",
+          "url": "com.mrfeet.jokeren.wentDown-nl-NL.jpg"
+        }
+      ],
+      "com.mrfeet.jokeren.withoutJoker-en-US": [
+        {
+          "localID": "com.mrfeet.jokeren.withoutJoker-en-US",
+          "url": "com.mrfeet.jokeren.withoutJoker-en-US.jpg"
+        }
+      ],
+      "com.mrfeet.jokeren.withoutJoker-nl-NL": [
+        {
+          "localID": "com.mrfeet.jokeren.withoutJoker-nl-NL",
+          "url": "com.mrfeet.jokeren.withoutJoker-nl-NL.jpg"
+        }
+      ]
+    },
+    "achievementLocalizations": {
+      "com.mrfeet.jokeren.allAtOnce": [
+        {
+          "afterEarnedDescription": "Je bent uitgekomen en uitgegaan in dezelfde beurt.",
+          "beforeEarnedDescription": "Kom uit en ga uit in dezelfde beurt.",
+          "localID": "com.mrfeet.jokeren.allAtOnce-nl-NL",
+          "locale": "nl-NL",
+          "name": "In één klap"
+        },
+        {
+          "afterEarnedDescription": "You went down and out in the same turn.",
+          "beforeEarnedDescription": "Go down and go out in the same turn.",
+          "localID": "com.mrfeet.jokeren.allAtOnce-en-US",
+          "locale": "en-US",
+          "name": "All at Once"
+        }
+      ],
+      "com.mrfeet.jokeren.champion": [
+        {
+          "afterEarnedDescription": "Je hebt 50 spellen gewonnen.",
+          "beforeEarnedDescription": "Win 50 spellen.",
+          "localID": "com.mrfeet.jokeren.champion-nl-NL",
+          "locale": "nl-NL",
+          "name": "Kampioen"
+        },
+        {
+          "afterEarnedDescription": "You won 50 games.",
+          "beforeEarnedDescription": "Win 50 games.",
+          "localID": "com.mrfeet.jokeren.champion-en-US",
+          "locale": "en-US",
+          "name": "Champion"
+        }
+      ],
+      "com.mrfeet.jokeren.cleanSlate": [
+        {
+          "afterEarnedDescription": "Je hebt een spel van meerdere rondes gewonnen zonder één strafpunt.",
+          "beforeEarnedDescription": "Win een spel van meerdere rondes zonder één strafpunt.",
+          "localID": "com.mrfeet.jokeren.cleanSlate-nl-NL",
+          "locale": "nl-NL",
+          "name": "Schone lei"
+        },
+        {
+          "afterEarnedDescription": "You won a game of several rounds without a single penalty point.",
+          "beforeEarnedDescription": "Win a game of several rounds without a single penalty point.",
+          "localID": "com.mrfeet.jokeren.cleanSlate-en-US",
+          "locale": "en-US",
+          "name": "Clean Slate"
+        }
+      ],
+      "com.mrfeet.jokeren.falseStart": [
+        {
+          "afterEarnedDescription": "Je kreeg in de eerste ronde meteen 100 strafpunten of meer.",
+          "beforeEarnedDescription": "Verlies een spel tot 100 punten al in de eerste ronde.",
+          "localID": "com.mrfeet.jokeren.falseStart-nl-NL",
+          "locale": "nl-NL",
+          "name": "Valse start"
+        },
+        {
+          "afterEarnedDescription": "You got 100 penalty points or more in the very first round.",
+          "beforeEarnedDescription": "Lose a game to 100 points in the very first round.",
+          "localID": "com.mrfeet.jokeren.falseStart-en-US",
+          "locale": "en-US",
+          "name": "False Start"
+        }
+      ],
+      "com.mrfeet.jokeren.firstWin": [
+        {
+          "afterEarnedDescription": "Je hebt een heel spel gewonnen.",
+          "beforeEarnedDescription": "Win een heel spel.",
+          "localID": "com.mrfeet.jokeren.firstWin-nl-NL",
+          "locale": "nl-NL",
+          "name": "Eerste winst"
+        },
+        {
+          "afterEarnedDescription": "You won a whole game.",
+          "beforeEarnedDescription": "Win a whole game.",
+          "localID": "com.mrfeet.jokeren.firstWin-en-US",
+          "locale": "en-US",
+          "name": "First Win"
+        }
+      ],
+      "com.mrfeet.jokeren.fullHand": [
+        {
+          "afterEarnedDescription": "Je hebt een ronde verloren met nog al je kaarten in je hand.",
+          "beforeEarnedDescription": "Verlies een ronde met nog al je kaarten in je hand.",
+          "localID": "com.mrfeet.jokeren.fullHand-nl-NL",
+          "locale": "nl-NL",
+          "name": "Volle hand"
+        },
+        {
+          "afterEarnedDescription": "You lost a round with all your cards still in your hand.",
+          "beforeEarnedDescription": "Lose a round with all your cards still in your hand.",
+          "localID": "com.mrfeet.jokeren.fullHand-en-US",
+          "locale": "en-US",
+          "name": "Full Hand"
+        }
+      ],
+      "com.mrfeet.jokeren.highStakes": [
+        {
+          "afterEarnedDescription": "Je hebt een spel gewonnen met uitkomen vanaf 51 punten.",
+          "beforeEarnedDescription": "Win een spel waarin je pas vanaf 51 punten mag uitkomen.",
+          "localID": "com.mrfeet.jokeren.highStakes-nl-NL",
+          "locale": "nl-NL",
+          "name": "Hoge inzet"
+        },
+        {
+          "afterEarnedDescription": "You won a game that needs 51 points to go down.",
+          "beforeEarnedDescription": "Win a game in which you need 51 points to go down.",
+          "localID": "com.mrfeet.jokeren.highStakes-en-US",
+          "locale": "en-US",
+          "name": "High Stakes"
+        }
+      ],
+      "com.mrfeet.jokeren.jokerThief": [
+        {
+          "afterEarnedDescription": "Je hebt een joker van tafel geruild.",
+          "beforeEarnedDescription": "Ruil een joker van tafel.",
+          "localID": "com.mrfeet.jokeren.jokerThief-nl-NL",
+          "locale": "nl-NL",
+          "name": "Jokerdief"
+        },
+        {
+          "afterEarnedDescription": "You swapped a joker from the table.",
+          "beforeEarnedDescription": "Swap a joker from the table.",
+          "localID": "com.mrfeet.jokeren.jokerThief-en-US",
+          "locale": "en-US",
+          "name": "Joker Thief"
+        }
+      ],
+      "com.mrfeet.jokeren.longRun": [
+        {
+          "afterEarnedDescription": "Je hebt in één keer een rij van 7 of meer kaarten gelegd.",
+          "beforeEarnedDescription": "Leg in één keer een rij van 7 of meer kaarten.",
+          "localID": "com.mrfeet.jokeren.longRun-nl-NL",
+          "locale": "nl-NL",
+          "name": "Lange rij"
+        },
+        {
+          "afterEarnedDescription": "You laid down a run of 7 or more cards at once.",
+          "beforeEarnedDescription": "Lay down a run of 7 or more cards at once.",
+          "localID": "com.mrfeet.jokeren.longRun-en-US",
+          "locale": "en-US",
+          "name": "Long Run"
+        }
+      ],
+      "com.mrfeet.jokeren.onlineGame": [
+        {
+          "afterEarnedDescription": "Je hebt een online spel uitgespeeld.",
+          "beforeEarnedDescription": "Speel een online spel uit.",
+          "localID": "com.mrfeet.jokeren.onlineGame-nl-NL",
+          "locale": "nl-NL",
+          "name": "Aan tafel"
+        },
+        {
+          "afterEarnedDescription": "You finished an online game.",
+          "beforeEarnedDescription": "Finish an online game.",
+          "localID": "com.mrfeet.jokeren.onlineGame-en-US",
+          "locale": "en-US",
+          "name": "At the Table"
+        }
+      ],
+      "com.mrfeet.jokeren.regular": [
+        {
+          "afterEarnedDescription": "Je hebt 100 rondes gespeeld.",
+          "beforeEarnedDescription": "Speel 100 rondes.",
+          "localID": "com.mrfeet.jokeren.regular-nl-NL",
+          "locale": "nl-NL",
+          "name": "Stamgast"
+        },
+        {
+          "afterEarnedDescription": "You played 100 rounds.",
+          "beforeEarnedDescription": "Play 100 rounds.",
+          "localID": "com.mrfeet.jokeren.regular-en-US",
+          "locale": "en-US",
+          "name": "Regular"
+        }
+      ],
+      "com.mrfeet.jokeren.threeInARow": [
+        {
+          "afterEarnedDescription": "Je hebt in één spel drie rondes achter elkaar gewonnen.",
+          "beforeEarnedDescription": "Win in één spel drie rondes achter elkaar.",
+          "localID": "com.mrfeet.jokeren.threeInARow-nl-NL",
+          "locale": "nl-NL",
+          "name": "Drie op een rij"
+        },
+        {
+          "afterEarnedDescription": "You won three rounds in a row in one game.",
+          "beforeEarnedDescription": "Win three rounds in a row in one game.",
+          "localID": "com.mrfeet.jokeren.threeInARow-en-US",
+          "locale": "en-US",
+          "name": "Three in a Row"
+        }
+      ],
+      "com.mrfeet.jokeren.wentDown": [
+        {
+          "afterEarnedDescription": "Je bent voor het eerst uitgekomen.",
+          "beforeEarnedDescription": "Kom voor het eerst uit.",
+          "localID": "com.mrfeet.jokeren.wentDown-nl-NL",
+          "locale": "nl-NL",
+          "name": "Uitgekomen!"
+        },
+        {
+          "afterEarnedDescription": "You went down for the first time.",
+          "beforeEarnedDescription": "Go down for the first time.",
+          "localID": "com.mrfeet.jokeren.wentDown-en-US",
+          "locale": "en-US",
+          "name": "Down You Go"
+        }
+      ],
+      "com.mrfeet.jokeren.withoutJoker": [
+        {
+          "afterEarnedDescription": "Je bent uitgekomen zonder joker.",
+          "beforeEarnedDescription": "Kom uit zonder joker.",
+          "localID": "com.mrfeet.jokeren.withoutJoker-nl-NL",
+          "locale": "nl-NL",
+          "name": "Zonder hulp"
+        },
+        {
+          "afterEarnedDescription": "You went down without a joker.",
+          "beforeEarnedDescription": "Go down without a joker.",
+          "localID": "com.mrfeet.jokeren.withoutJoker-en-US",
+          "locale": "en-US",
+          "name": "No Help Needed"
+        }
+      ]
+    },
+    "achievements": [
+      {
+        "activityProperties": {},
+        "archived": false,
+        "points": 10,
+        "referenceName": "Down You Go",
+        "repeatable": false,
+        "showBeforeEarned": true,
+        "vendorIdentifier": "com.mrfeet.jokeren.wentDown"
+      },
+      {
+        "activityProperties": {},
+        "archived": false,
+        "points": 25,
+        "referenceName": "First Win",
+        "repeatable": false,
+        "showBeforeEarned": true,
+        "vendorIdentifier": "com.mrfeet.jokeren.firstWin"
+      },
+      {
+        "activityProperties": {},
+        "archived": false,
+        "points": 25,
+        "referenceName": "At the Table",
+        "repeatable": false,
+        "showBeforeEarned": true,
+        "vendorIdentifier": "com.mrfeet.jokeren.onlineGame"
+      },
+      {
+        "activityProperties": {},
+        "archived": false,
+        "points": 25,
+        "referenceName": "Joker Thief",
+        "repeatable": false,
+        "showBeforeEarned": true,
+        "vendorIdentifier": "com.mrfeet.jokeren.jokerThief"
+      },
+      {
+        "activityProperties": {},
+        "archived": false,
+        "points": 50,
+        "referenceName": "Long Run",
+        "repeatable": false,
+        "showBeforeEarned": true,
+        "vendorIdentifier": "com.mrfeet.jokeren.longRun"
+      },
+      {
+        "activityProperties": {},
+        "archived": false,
+        "points": 25,
+        "referenceName": "No Help Needed",
+        "repeatable": false,
+        "showBeforeEarned": true,
+        "vendorIdentifier": "com.mrfeet.jokeren.withoutJoker"
+      },
+      {
+        "activityProperties": {},
+        "archived": false,
+        "points": 50,
+        "referenceName": "High Stakes",
+        "repeatable": false,
+        "showBeforeEarned": true,
+        "vendorIdentifier": "com.mrfeet.jokeren.highStakes"
+      },
+      {
+        "activityProperties": {},
+        "archived": false,
+        "points": 100,
+        "referenceName": "All at Once",
+        "repeatable": false,
+        "showBeforeEarned": true,
+        "vendorIdentifier": "com.mrfeet.jokeren.allAtOnce"
+      },
+      {
+        "activityProperties": {},
+        "archived": false,
+        "points": 100,
+        "referenceName": "Clean Slate",
+        "repeatable": false,
+        "showBeforeEarned": true,
+        "vendorIdentifier": "com.mrfeet.jokeren.cleanSlate"
+      },
+      {
+        "activityProperties": {},
+        "archived": false,
+        "points": 75,
+        "referenceName": "Three in a Row",
+        "repeatable": false,
+        "showBeforeEarned": true,
+        "vendorIdentifier": "com.mrfeet.jokeren.threeInARow"
+      },
+      {
+        "activityProperties": {},
+        "archived": false,
+        "points": 75,
+        "referenceName": "Regular",
+        "repeatable": false,
+        "showBeforeEarned": true,
+        "vendorIdentifier": "com.mrfeet.jokeren.regular"
+      },
+      {
+        "activityProperties": {},
+        "archived": false,
+        "points": 100,
+        "referenceName": "Champion",
+        "repeatable": false,
+        "showBeforeEarned": true,
+        "vendorIdentifier": "com.mrfeet.jokeren.champion"
+      },
+      {
+        "activityProperties": {},
+        "archived": false,
+        "points": 10,
+        "referenceName": "Full Hand",
+        "repeatable": false,
+        "showBeforeEarned": true,
+        "vendorIdentifier": "com.mrfeet.jokeren.fullHand"
+      },
+      {
+        "activityProperties": {},
+        "archived": false,
+        "points": 25,
+        "referenceName": "False Start",
+        "repeatable": false,
+        "showBeforeEarned": true,
+        "vendorIdentifier": "com.mrfeet.jokeren.falseStart"
+      }
+    ]
+  }
+}

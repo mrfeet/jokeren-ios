@@ -441,6 +441,7 @@ final class OnlineTable: GameRemote {
         } else if status == .playing, let hostID {
             post(.move(move), to: hostID)
         } else {
+            game.forgetUnconfirmedMoves()
             game.message = L.notConnectedNow
             game.warning = true
             return
@@ -489,11 +490,13 @@ final class OnlineTable: GameRemote {
             g.selected = []
             g.jokerChoice = nil
             g.players = []
+            g.forgetUnconfirmedMoves()
         }
         // Your hand: keep the order you chose yourself; new cards go at the end.
         let newDeal = g.players.isEmpty
         let stagedIDs = Set(g.staged.flatMap { $0 }.map(\.id))
         let ids = Set(s.hand.map(\.id))
+        g.confirmMoves(hand: ids)
         var hand = (g.players.first?.hand ?? []).filter { ids.contains($0.id) && !stagedIDs.contains($0.id) }
         let have = Set(hand.map(\.id))
         hand += s.hand.filter { !have.contains($0.id) && !stagedIDs.contains($0.id) }
@@ -578,6 +581,11 @@ final class OnlineTable: GameRemote {
             humanSoleChampion: r.champions == [s.you],
             winner: r.winner.map(local),
             stuck: r.stuck)
+        // A round that the computer finished for you does not count.
+        if s.players[s.you].status == .human, let result = game.roundResult, let achievements = game.achievements,
+           achievements.isNewOnlineRound("\(table ?? "")-\(r.round)") {
+            game.noteResult(result, online: true)
+        }
     }
 
     private func updateMessage(_ s: Wire.State) {
@@ -597,6 +605,7 @@ final class OnlineTable: GameRemote {
     }
 
     private func show(_ error: MoveError) {
+        game.forgetUnconfirmedMoves()
         game.message = L.moveError(error, minOpen: game.minOpen)
         game.warning = true
     }

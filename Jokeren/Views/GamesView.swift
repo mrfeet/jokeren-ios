@@ -15,8 +15,11 @@ struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     init(store: GameStore? = nil) {
-        _store = State(initialValue: store ?? GameStore())
-        _online = State(initialValue: OnlineSession())
+        let store = store ?? GameStore()
+        let achievements = AchievementTracker()
+        store.achievements = achievements
+        _store = State(initialValue: store)
+        _online = State(initialValue: OnlineSession(achievements: achievements))
     }
 
     var body: some View {
