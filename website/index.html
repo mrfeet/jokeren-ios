@@ -48,12 +48,17 @@
       .rij { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -1.25rem; padding: 0 1.25rem .75rem; scroll-padding: 1.25rem; }
       figure { flex: 0 0 72%; scroll-snap-align: start; }
     }
+    .vlag { line-height: 0; border-radius: 4px; }
+    .vlag img { width: 36px; height: 24px; border-radius: 4px; border: 1px solid rgba(255,255,255,.6); }
+    nav { margin-left: auto; }
+    @media (max-width: 34rem) { nav { order: 3; width: 100%; } }
   </style>
 </head>
 <body>
   <header>
     <a class="merk" href="./"><img src="images/icoon.png" alt="" width="40" height="40">Potje Jokeren</a>
     <nav><a href="#downloaden">Downloaden</a><a href="ondersteuning/">Ondersteuning</a></nav>
+    <a class="vlag" href="en/" hreflang="en" lang="en" title="English"><img src="images/vlag-en.svg" alt="English"></a>
   </header>
   <main>
     <section class="intro">
@@ -104,6 +109,6 @@
       <p class="eis">Je hebt iOS 17 of iPadOS 17 nodig, of nieuwer.</p>
     </section>
   </main>
-  <footer>Potje Jokeren · <a href="mailto:dev@potje-jokeren.nl">dev@potje-jokeren.nl</a></footer>
+  <footer>Potje Jokeren · <a href="ondersteuning/">Ondersteuning</a> · <a href="privacy/">Privacy</a> · <a href="mailto:dev@potje-jokeren.nl">dev@potje-jokeren.nl</a></footer>
 </body>
 </html>

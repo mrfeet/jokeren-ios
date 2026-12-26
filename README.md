@@ -153,7 +153,7 @@ Een online spel heeft geen code, ook niet in een debug-build en ook niet bij de 
 | Bestand | Inhoud |
 | --- | --- |
 | `web/index.html` | De webversie van het spel: één HTML-bestand, open het in een browser |
-| `website/` | De website over de app: voorpagina, `ondersteuning/` en screenshots, alleen HTML zonder JavaScript |
+| `website/` | De website over de app: voorpagina, `ondersteuning/`, `privacy/` en screenshots, met de Engelse versies in `en/`; alleen HTML zonder JavaScript. Voer elke wijziging in beide talen door |
 | `Config/Shared.xcconfig` | Gedeelde build-instellingen; laadt `Local.xcconfig` als die bestaat |
 | `Config/Local.xcconfig.example` | Voorbeeld voor je eigen `Local.xcconfig` met je Team ID |
 | `Jokeren/Cards.swift` | Kaarten, het deck en de controle van sets en rijen (`analyze`) |
