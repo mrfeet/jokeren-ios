@@ -1,0 +1,2 @@
+// The signing team comes from the same Local.xcconfig as Jokeren, in the Config folder of the repository.
+#include? "../../Config/Local.xcconfig"
