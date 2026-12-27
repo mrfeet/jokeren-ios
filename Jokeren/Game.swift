@@ -898,16 +898,7 @@ final class Game {
 
     func sortHand(bySuit: Bool) {
         guard !players.isEmpty else { return }
-        func value(_ c: Card) -> Int { c.isJoker ? 99 : c.rank == 1 ? 14 : c.rank }
-        func order(_ c: Card) -> Int { c.suit?.rawValue ?? 9 }
-        players[0].hand.sort { a, b in
-            if bySuit {
-                if order(a) != order(b) { return order(a) < order(b) }
-                return value(a) < value(b)
-            }
-            if value(a) != value(b) { return value(a) < value(b) }
-            return order(a) < order(b)
-        }
+        players[0].hand = bySuit ? players[0].hand.sortedBySuit() : players[0].hand.sortedByRank()
     }
 
     // MARK: - Computer players

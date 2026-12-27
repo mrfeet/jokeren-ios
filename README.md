@@ -187,6 +187,7 @@ Een online spel heeft geen code, ook niet in een debug-build en ook niet bij de 
 | `Jokeren/Game.swift` | Spelverloop, jouw acties, beurten van de computer en de puntentelling |
 | `Jokeren/Achievements.swift` | De achievements: wanneer ze verdiend zijn, en het bewaren van de voortgang |
 | `GameCenter/` | Teksten, punten en plaatjes van de achievements voor App Store Connect |
+| `Jokeren/HandOrder.swift` | De volgorde van je hand: op kleur of op waarde, met zwart en rood om en om |
 | `Jokeren/Hints.swift` | De speloptie *Hints*: wat er oplicht en wat er wiebelt als je even niets doet |
 | `Jokeren/Moves.swift` | Zetten en regels van het verloop als gegevens |
 | `Jokeren/Online/` | Online spelen: berichten, gastheer, tafel, Game Center en de demo-tafel |
@@ -234,6 +235,7 @@ De tests dekken:
 - **Spelverloop** (`GameTests`): pakken, de aflegkaart-regel, uitkomen met de drempel, aanleggen, joker ruilen, uitgaan, punten en einde van het spel.
 - **Losse aflegkaart** (`FreeDiscardTests`): de regel *Losse aflegkaart vrij pakken*, ook voor de computer, in regelsets en na bewaren.
 - **Hints** (`HighlightTests`, `HintTests`): welke combinaties oplichten met de optie aan en uit, en wat er wiebelt.
+- **Volgorde van de hand** (`HandOrderTests`): sorteren op kleur en op waarde, met zwart en rood zo veel mogelijk om en om.
 - **Kaartanimaties** (`CardAnimationTests`): de instelling, de tijden, welke kaarten bewegen en het wachten van de computer.
 - **Spraakassistentie** (`SpeechTests`): wat er wordt voorgelezen, in welke volgorde, wat een lopende zin afbreekt en het wachten van de computer.
 - **Taal** (`LocalizationTests`): taalkeuze via de instelling en de toesteltaal de Engelse en Nederlandse teksten en de keuze van de achterkant.
@@ -254,6 +256,7 @@ De tests dekken:
 - Pak een kaart van de stapel of de aflegstapel. Een aflegkaart moet je in dezelfde beurt in een combinatie gebruiken.
 - Je legt een gekozen kaart af met de knop *Afleggen* of door op de aflegstapel te tikken.
 - Met de regel *Losse aflegkaart vrij pakken* (standaard uit) mag je de aflegkaart houden zonder hem te gebruiken, zolang er één kaart op de aflegstapel ligt. Dat vervalt voor iedereen zodra iemand van de stapel pakt, tot de volgende ronde.
+- *Sorteer* legt je hand op kleur of op waarde, met zwart en rood om en om als dat kan. Bij het delen ligt je hand op kleur.
 - Met de optie *Hints* (standaard aan) lichten alleen de combinaties op waar je gekozen kaart bij past. Doe je in je beurt 20 seconden niets, dan wiebelt wat je kunt doen: eerst de stapels, daarna een combinatie in je hand, een kaart die je kunt aanleggen of ruilen (met de combinatie op tafel), of een knop. Staat de optie uit, dan lichten alle combinaties op en wiebelt er niets. Bij elke keer wiebelen klinkt een belletje (`Jokeren/wiggle.m4a`), met één tik per zwaai. Het volgt de stilknop van de telefoon en stopt zodra je iets doet.
 - Een set is 3–4 gelijke waarden in verschillende kleuren. Een rij is minstens 3 opeenvolgende kaarten van één kleur. De aas telt laag of hoog, niet rond.
 - Om uit te komen heb je de eerste keer minstens 30 punten nodig (instelbaar: 30, 40 of 51).
