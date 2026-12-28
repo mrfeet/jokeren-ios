@@ -7,6 +7,9 @@ struct RootView: View {
     @State private var path: [UUID] = []
     @State private var showSetup = false
     @State private var showSettings = false
+    /// The lessons, offered the first time the app opens.
+    @State private var showLessons = false
+    @AppStorage(LessonFlow.offeredKey) private var lessonsOffered = false
     /// Online play through Game Center.
     @State private var online: OnlineSession
     /// A finished game whose final score you are viewing.
@@ -65,9 +68,21 @@ struct RootView: View {
             #if DEBUG
             if OnlineDemo.startIfAsked(in: online) { return }
             #endif
-            online.gameCenter.start()
+            // Whoever already has games knows the app. Game Center waits, so that its login does not cover the welcome.
+            if !lessonsOffered, store.games.isEmpty {
+                showLessons = true
+            } else {
+                online.gameCenter.start()
+            }
         }
         .sheet(isPresented: $showSettings) { AppSettingsView() }
+        .fullScreenCover(isPresented: $showLessons, onDismiss: { online.gameCenter.start() }) {
+            LessonFlow(onNewGame: {
+                showLessons = false
+                // Only open once the other screen is closed.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { showSetup = true }
+            }, onClose: { showLessons = false })
+        }
         .sheet(item: $finishedGame) { summary in
             let game = store.game(summary.id)
             FinishedGameView(summary: summary, log: game?.log ?? [], codes: game?.codesByRound ?? [], game: game) {

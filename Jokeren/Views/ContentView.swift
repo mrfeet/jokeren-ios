@@ -7,8 +7,12 @@ struct ContentView: View {
     var language = Language.current
     /// Online play: the table and the connection. Nil for a game against the computer.
     var online: OnlineSession?
+    /// The lesson this table belongs to; it shows balloons with what to do.
+    var lesson: Lesson?
     /// Start a new game; the app then switches straight to that game.
     var onNewGame: (GameSetup) -> Void = { _ in }
+    /// In a lesson: continue with the next one.
+    var onNextLesson: () -> Void = {}
     /// Back to the overview of games.
     var onShowGames: () -> Void = {}
     @State private var showSetup = false
@@ -49,10 +53,25 @@ struct ContentView: View {
     private var activity: Activity {
         let covered = showSetup || showRules || showLog || showOptions || askLeave || shownResult != nil
             || game.jokerChoice != nil || game.askOpenFirst
-        return Activity(waiting: game.hints && game.isMyTurn && !covered && scenePhase == .active
+        return Activity(waiting: game.hints && lesson == nil && game.isMyTurn && !covered && scenePhase == .active
                             && online?.table?.state?.paused != true,
                         phase: game.phase, hand: game.players.first?.hand.map(\.id) ?? [],
                         selected: game.selected, messages: game.messageCount)
+    }
+
+    /// With VoiceOver on, a lesson is always read aloud: otherwise you would not notice a new balloon.
+    private var readsAloud: Bool { speechOn || (lesson != nil && UIAccessibility.isVoiceOverRunning) }
+
+    /// The meld the balloon points to, to scroll to it.
+    private var lessonMeld: Int? {
+        for spot in lesson?.spots ?? [] {
+            switch spot {
+            case .meld(let id): return id
+            case .joker(let id): return game.melds.first { $0.cards.contains { $0.id == id } }?.id
+            default: break
+            }
+        }
+        return nil
     }
 
     /// Waits until you have done nothing for a while, then wiggles what you can do until you do something.
@@ -108,6 +127,10 @@ struct ContentView: View {
                             guard let hint, let meld = game.melds.first(where: { hint.melds.contains($0.id) }) else { return }
                             withAnimation { proxy.scrollTo(meld.id) }
                         }
+                        .onChange(of: lessonMeld) { _, meld in
+                            guard let meld else { return }
+                            withAnimation { proxy.scrollTo(meld) }
+                        }
                     }
                 }
                 .frame(maxHeight: .infinity)
@@ -127,6 +150,10 @@ struct ContentView: View {
         )
         .foregroundStyle(.white)
         .cardFlights(animator)
+        .overlayPreferenceValue(LessonSpots.self) { spots in
+            if let lesson { LessonBalloon(lesson: lesson, spots: spots, onNext: onNextLesson, onNewGame: { onNewGame(GameSetup()) },
+                                          onStop: onShowGames) }
+        }
         .onChange(of: game.id, initial: true) {
             animator.attach(game, speed: cardAnimation)
             waitForSpeech(animator, speaker)
@@ -134,7 +161,7 @@ struct ContentView: View {
         .onChange(of: game.tableCards) { animator.update(cardAnimation) }
         .onChange(of: cardAnimation) { _, speed in if speed == .none { animator.cancel() } }
         .onChange(of: game.speech, initial: true) { _, speech in
-            speaker.update(speech, enabled: speechOn && scenePhase != .background)
+            speaker.update(speech, enabled: readsAloud && scenePhase != .background)
         }
         .onChange(of: speechOn) { _, on in if on { speaker.restart(game.speech) } else { speaker.stop() } }
         .onChange(of: scenePhase) { _, phase in if phase == .background { speaker.stop() } }
@@ -143,6 +170,7 @@ struct ContentView: View {
             speaker.stop()
         }
         .onChange(of: game.roundResult?.id, initial: true) { showResult() }
+        .task { lesson?.start() }
         .task(id: activity) { await waitForHint() }
         .sheet(isPresented: $showSetup) {
             SetupView { setup in
@@ -173,9 +201,9 @@ struct ContentView: View {
                                                     exactSetSwap: game.exactSetSwap,
                                                     freeSingleDiscard: game.freeSingleDiscard) }
         .sheet(isPresented: $showLog) { LogView(entries: game.log, codes: game.codesByRound) }
-        .sheet(isPresented: $showOptions) { AppSettingsView(gameInProgress: game.started, game: game) }
+        .sheet(isPresented: $showOptions) { AppSettingsView(gameInProgress: game.started, game: lesson == nil ? game : nil) }
         .sheet(item: $game.jokerChoice) { choice in
-            JokerChoiceView(choice: choice, cardWidth: cardWidth) { info in
+            JokerChoiceView(choice: choice, cardWidth: cardWidth, note: lesson?.text) { info in
                 game.resolveJokerChoice(choice, with: info)
             }
         }
@@ -209,6 +237,8 @@ struct ContentView: View {
 
     /// Shows the result of the round, or removes it. If the last card is still moving, the result waits for it.
     private func showResult() {
+        // In a lesson the balloon tells the result.
+        guard lesson == nil else { return }
         guard let result = game.roundResult, cardAnimation != .none else {
             shownResult = game.roundResult
             return
@@ -234,14 +264,17 @@ struct ContentView: View {
                 .minimumScaleFactor(0.4)
                 .layoutPriority(1)
             if game.started {
-                Text(L.roundLabel(game.round)).font(.caption).opacity(0.8).padding(.leading, 6)
+                Text(lesson.map { L.lessonLabel($0.id) } ?? L.roundLabel(game.round)).font(.caption).opacity(0.8).padding(.leading, 6)
                     .lineLimit(1)
                     .fixedSize()
             }
             Spacer()
-            iconButton("list.bullet", label: L.history) { showLog = true }
-            iconButton("questionmark.circle", label: L.rulesTitle) { showRules = true }
-            iconButton("gearshape", label: L.settings) { showOptions = true }
+            HStack(spacing: 4) {
+                iconButton("list.bullet", label: L.history) { showLog = true }
+                iconButton("questionmark.circle", label: L.rulesTitle) { showRules = true }
+                iconButton("gearshape", label: L.settings) { showOptions = true }
+            }
+            .lessonSpot(.menu)
             if let online {
                 iconButton("rectangle.portrait.and.arrow.right", label: L.leaveTable) { askLeave = true }
                     .confirmationDialog(L.leaveTable, isPresented: $askLeave, titleVisibility: .visible) {
@@ -253,7 +286,7 @@ struct ContentView: View {
                     } message: {
                         Text(L.leaveTableQuestion)
                     }
-            } else {
+            } else if lesson == nil {
                 iconButton("arrow.counterclockwise", label: L.newGame) { showSetup = true }
             }
         }
@@ -313,6 +346,7 @@ struct ContentView: View {
                 .accessibilityElement(children: .combine)
             }
         }
+        .lessonSpot(.opponents)
     }
 
     private var piles: some View {
@@ -328,6 +362,7 @@ struct ContentView: View {
                     CardBack(width: cardWidth)
                         .wiggle(wiggles(\.piles))
                         .cardSpot(.stock)
+                        .lessonSpot(.stock)
                         .overlay(Text("\(game.stock.count)").font(.headline).foregroundStyle(.white).shadow(radius: 2))
                         .overlay(RoundedRectangle(cornerRadius: radius).stroke(canDraw ? Color.gold : .clear, lineWidth: 3).padding(-3))
                     Text(L.stock).font(.caption2)
@@ -350,6 +385,7 @@ struct ContentView: View {
                     }
                     .wiggle(wiggles { $0.piles && !game.discard.isEmpty })
                     .cardSpot(.discard)
+                    .lessonSpot(.discard)
                     .overlay(RoundedRectangle(cornerRadius: radius)
                         .stroke(canDraw && !game.discard.isEmpty ? Color.gold : .clear, lineWidth: 3).padding(-3))
                     Text(L.discardPile).font(.caption2)
@@ -383,6 +419,7 @@ struct ContentView: View {
                             onTapJoker: { slot in game.tapMeld(meld.id, slot: slot) }
                         )
                         .wiggle(wiggles { $0.melds.contains(meld.id) }, degrees: 2)
+                        .lessonSpot(.meld(meld.id))
                     }
                 }
             }
@@ -423,6 +460,7 @@ struct ContentView: View {
                         Text(L.stagedTotal(game.stagedTotal, game.minOpen)).bold()
                     }
                 }
+                .lessonSpot(.staged)
             }
 
             FlowLayout(spacing: 5) {
@@ -473,11 +511,21 @@ struct ContentView: View {
                                 .background(Color.cardFace, in: Capsule())
                                 .foregroundStyle(.black)
                         }
+                        .lessonSpot(.sort)
+                        .id(LessonSpot.sort)
                     }
                 }
                 .onChange(of: hint) { _, hint in
                     guard let button = hint?.button else { return }
                     withAnimation { proxy.scrollTo(button) }
+                }
+                .onChange(of: lesson?.spots, initial: true) { _, spots in
+                    // The balloon can point to a button that is off screen.
+                    switch spots?.first {
+                    case .button(let button): withAnimation { proxy.scrollTo(button) }
+                    case .sort: withAnimation { proxy.scrollTo(LessonSpot.sort) }
+                    default: break
+                    }
                 }
             }
         }
@@ -489,7 +537,8 @@ struct ContentView: View {
     private func handCard(_ card: Card) -> some View {
         let isSelected = game.selected.contains(card.id)
         let isTaken = card.id == game.tookID
-        let isNew = card.id == game.newID && game.isMyTurn
+        // Not in a lesson: it would look like the ring of the balloon.
+        let isNew = card.id == game.newID && game.isMyTurn && lesson == nil
         let color: Color = isSelected ? .gold : (isTaken || isNew) ? .cyan : .clear
         return CardView(card: card, width: cardWidth)
             .overlay(
@@ -501,6 +550,7 @@ struct ContentView: View {
             )
             .wiggle(wiggles { $0.cards.contains(card.id) })
             .cardSpot(.hand, card: card)
+            .lessonSpot(.hand(card.id))
             // A card that flies away should not also fade out in your hand.
             .transition(cardAnimation == .none ? .opacity : .identity)
             .offset(y: isSelected ? -11 : 0)

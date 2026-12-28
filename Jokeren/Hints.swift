@@ -157,6 +157,6 @@ extension View {
 
     /// A button below your hand that a hint can point to (and scroll to).
     func hintedButton(_ button: TurnHint.Button, _ count: Int) -> some View {
-        wiggle(count, degrees: 3).id(button)
+        wiggle(count, degrees: 3).lessonSpot(.button(button)).id(button)
     }
 }

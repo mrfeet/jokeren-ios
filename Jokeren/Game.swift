@@ -137,6 +137,8 @@ final class Game {
     @ObservationIgnored var events: [GameEvent] = []
     /// Online: carries out your moves at the host. Nil offline.
     @ObservationIgnored weak var remote: GameRemote?
+    /// The lesson this game belongs to: it decides which action is next. Nil in every other game.
+    @ObservationIgnored weak var guide: GameGuide?
     /// Where your achievements are counted. Nil in a replay and at the host's own copy of an online game.
     @ObservationIgnored var achievements: AchievementTracker?
     @ObservationIgnored var achievementNotes = AchievementNotes()
@@ -314,8 +316,11 @@ final class Game {
             aiTask = nil
             say(drawMessage)
             save()
+            guide?.tableChanged()
         } else {
             save()
+            // In a lesson the opponent waits until the balloon about that turn is there.
+            guard guide == nil else { aiTask = nil; return }
             let index = current
             aiTask = Task { await self.aiTurn(index) }
         }
@@ -688,6 +693,8 @@ final class Game {
 
     func toggle(_ card: Card) {
         guard started, phase != .roundOver else { return }
+        guard guide?.allows(.toggle(card)) ?? true else { return }
+        defer { guide?.tableChanged() }
         if selected.contains(card.id) { selected.remove(card.id) } else { selected.insert(card.id) }
     }
 
@@ -727,6 +734,8 @@ final class Game {
 
     func humanDraw(fromDiscard: Bool) {
         guard isMyTurn, phase == .draw, !(fromDiscard && discard.isEmpty) else { return }
+        guard guide?.allows(.draw(fromDiscard: fromDiscard)) ?? true else { return }
+        defer { guide?.tableChanged() }
         guard play(.draw(fromDiscard: fromDiscard)) else { return }
         // Also online, before the host answers: otherwise a double tap on the discard pile draws and then discards.
         selected = []
@@ -746,6 +755,8 @@ final class Game {
 
     func humanMeld() {
         guard canPlay else { return }
+        guard guide?.allows(.layMeld) ?? true else { return }
+        defer { guide?.tableChanged() }
         let cards = selectedCards
         let options = analyzeAll(cards)
         guard let first = options.first else {
@@ -781,6 +792,8 @@ final class Game {
 
     func humanOpen() {
         guard canPlay, !players[0].opened else { return }
+        guard guide?.allows(.goDown) ?? true else { return }
+        defer { guide?.tableChanged() }
         let total = stagedTotal
         guard !staged.isEmpty, total >= minOpen else {
             say(L.needPointsToOpen(minOpen), warn: true)
@@ -799,6 +812,7 @@ final class Game {
     }
 
     func unstage() {
+        guard guide?.allows(.takeBack) ?? true else { return }
         for cards in staged { players[0].hand.append(contentsOf: cards) }
         staged = []
         stagedInfo = []
@@ -809,6 +823,8 @@ final class Game {
     /// with `withoutOpening` you have already answered it.
     func humanDiscard(withoutOpening: Bool = false) {
         guard canPlay else { return }
+        guard guide?.allows(.discard) ?? true else { return }
+        defer { guide?.tableChanged() }
         let cards = selectedCards
         guard cards.count == 1, let card = cards.first else {
             say(L.selectOneToDiscard, warn: true)
@@ -828,6 +844,7 @@ final class Game {
 
     func undoTake() {
         guard canPlay, let t = tookID else { return }
+        guard guide?.allows(.putDiscardBack) ?? true else { return }
         if staged.contains(where: { $0.contains { $0.id == t } }) { unstage() }
         guard players[0].hand.contains(where: { $0.id == t }), play(.undoTake) else { return }
         selected = []
@@ -837,7 +854,7 @@ final class Game {
 
     /// Without the rule "Take joker into hand": put the swapped jokers back and take the real cards into your hand again.
     func undoSwaps() {
-        guard canPlay, swappedJokerPending, play(.undoSwaps) else { return }
+        guard canPlay, swappedJokerPending, guide?.allows(.undoSwap) ?? true, play(.undoSwaps) else { return }
         selected = []
         say(L.playOrDiscard)
         save()
@@ -860,6 +877,8 @@ final class Game {
     /// Tap on a meld on the table: lay off, or swap a joker if you tap the joker.
     func tapMeld(_ meldID: Int, slot: Slot?) {
         guard canPlay, let mi = melds.firstIndex(where: { $0.id == meldID }) else { return }
+        guard guide?.allows(.tapMeld(id: meldID, joker: slot?.card.isJoker == true)) ?? true else { return }
+        defer { guide?.tableChanged() }
         guard players[0].opened else {
             say(L.mustOpenFirst(minOpen), warn: true)
             return
@@ -906,6 +925,7 @@ final class Game {
     func resolveJokerChoice(_ choice: JokerChoice, with info: MeldInfo) {
         jokerChoice = nil
         guard canPlay else { return }
+        defer { guide?.tableChanged() }
         let hand = players[0].hand
         let cards = choice.cardIDs.compactMap { id in hand.first { $0.id == id } }
         guard cards.count == choice.cardIDs.count else { return }
@@ -921,6 +941,8 @@ final class Game {
 
     func sortHand(bySuit: Bool) {
         guard !players.isEmpty else { return }
+        guard guide?.allows(.sort(bySuit: bySuit)) ?? true else { return }
+        defer { guide?.tableChanged() }
         players[0].hand = bySuit ? players[0].hand.sortedBySuit() : players[0].hand.sortedByRank()
     }
 
@@ -1084,6 +1106,7 @@ final class Game {
         let options = hand.filter { !$0.isJoker && $0.id != avoid.id }
         let pool = options.isEmpty ? hand : options
         let level = players[pi].difficulty
+        if let card = guide?.opponentDiscard(from: hand) { return card }
         if level == .easy { return pool[computerRng.index(below: pool.count)] }
         let opponents = players.indices.filter { $0 != pi }
         let almostOut = opponents.contains { players[$0].hand.count <= 5 }

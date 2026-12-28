@@ -17,6 +17,12 @@ struct SetupView: View {
     @AppStorage(OptionKey.exactSetSwap) private var exactSetSwap = false
     @AppStorage(OptionKey.freeSingleDiscard) private var freeSingleDiscard = false
     @AppStorage(OptionKey.hints) private var hints = true
+    @Environment(\.dismiss) private var dismiss
+    /// The lesson that is open.
+    @State private var lesson: LessonID?
+    /// The open screens above the options; only the list of lessons is in here.
+    @State private var path: [LessonListPage] = []
+    private struct LessonListPage: Hashable {}
 
     #if DEBUG
     @State private var codeText = ""
@@ -42,7 +48,7 @@ struct SetupView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ScrollViewReader { proxy in
                 Form {
                     Section {
@@ -52,6 +58,9 @@ struct SetupView: View {
                                       freeSingleDiscard: freeSingleDiscard)
                         } label: {
                             Label(L.howToPlay, systemImage: "questionmark.circle")
+                        }
+                        NavigationLink(value: LessonListPage()) {
+                            Label(L.lessonsTitle, systemImage: "graduationcap")
                         }
                     }
                     if let onOnline {
@@ -103,6 +112,17 @@ struct SetupView: View {
                 #endif
             }
             .navigationTitle(L.newGame)
+            .navigationDestination(for: LessonListPage.self) { _ in LessonList { lesson = $0 } }
+        }
+        .fullScreenCover(item: $lesson) { start in
+            // New game: back to the options here. All games: this screen closes too.
+            LessonFlow(lesson: start, onNewGame: {
+                path = []
+                lesson = nil
+            }, onClose: {
+                lesson = nil
+                dismiss()
+            })
         }
         .presentationDetents([.medium, .large])
     }
@@ -264,6 +284,8 @@ struct HistoryList: View {
 struct JokerChoiceView: View {
     let choice: JokerChoice
     var cardWidth: CGFloat = 46
+    /// The explanation in a lesson.
+    var note: String? = nil
     var onChoose: (MeldInfo) -> Void
     @Environment(\.dismiss) private var dismiss
 
@@ -271,6 +293,7 @@ struct JokerChoiceView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 12) {
+                    if let note { Text(note).frame(maxWidth: .infinity, alignment: .leading) }
                     ForEach(choice.options.indices, id: \.self) { i in
                         let info = choice.options[i]
                         Button { onChoose(info) } label: { JokerOptionRow(info: info, cardWidth: cardWidth) }

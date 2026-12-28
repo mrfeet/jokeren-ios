@@ -53,6 +53,10 @@ struct TableSpeech: Equatable {
 extension Game {
     /// What Voice assistance can say right now.
     var speech: TableSpeech {
+        // In a lesson the balloon explains everything, including whose turn it is.
+        if let guide {
+            return TableSpeech(game: id, turn: nil, message: L.spokenCards(guide.spokenText), messageCount: guide.textCount)
+        }
         var turn: TableSpeech.Turn?
         var text = message
         if started, phase != .roundOver, players.indices.contains(current) {

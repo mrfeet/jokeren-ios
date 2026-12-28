@@ -11,6 +11,15 @@ De app is in het Nederlands en het Engels. Je kiest de taal in de Instellingen-a
 
 Kom je terug in de app, dan wisselt hij direct van taal, ook midden in een spel. In het Nederlands heten de plaatjes B, V en H, in het Engels J, Q en K. Alle teksten staan in `Jokeren/Strings.swift`; de instelling staat in `Jokeren/Settings.bundle`.
 
+## Lessen
+
+Bij de eerste start (als er nog geen spellen zijn) vraagt de app of je wilt leren hoe het werkt. Daar staat ook een schakelaar *Lees de teksten voor*; dat is dezelfde instelling als *Spraakassistentie*. Later vind je de lessen bij *Nieuw spel → Lessen*.
+
+- **Leer jokeren**: drie lessen die samen één vaste ronde tegen Anna zijn. Elke les begint precies waar de vorige stopt.
+- **Leer de app kennen**: één beurt met alle handelingen, voor wie Jokeren al kent.
+
+Een ballonnetje wijst aan wat je moet doen. Een andere tik verandert niets en geeft een korte aanwijzing. De kaarten, de stapel en wat Anna aflegt liggen vast; verder speelt Anna als de makkelijke computer. Lessen gebruiken altijd de standaardregels, worden niet bewaard en tellen niet mee voor achievements.
+
 ## Moeilijkheidsgraad
 
 Bij *Nieuw spel* kies je onder *Moeilijkheid* hoe sterk de computertegenstanders spelen. De keuze wordt onthouden.
@@ -184,6 +193,9 @@ Een online spel heeft geen code, ook niet in een debug-build en ook niet bij de 
 | `Jokeren/AI.swift` | Hoe de computer combinaties in zijn hand zoekt, en de moeilijkheidsgraden |
 | `Jokeren/RoundCode.swift` | De code van een ronde: seed, aantal spelers en beginner |
 | `Jokeren/Game.swift` | Spelverloop, jouw acties, beurten van de computer en de puntentelling |
+| `Jokeren/Lesson.swift` | De lessen: de vaste kaarten, de stappen en welke tik aan de beurt is |
+| `Jokeren/LessonTexts.swift` | De teksten van de lessen in het Nederlands en het Engels |
+| `Jokeren/Views/LessonView.swift` | Het welkomstscherm, de lijst met lessen en het ballonnetje |
 | `Jokeren/Achievements.swift` | De achievements: wanneer ze verdiend zijn, en het bewaren van de voortgang |
 | `GameCenter/` | Teksten, punten en plaatjes van de achievements voor App Store Connect |
 | `Jokeren/HandOrder.swift` | De volgorde van je hand: op kleur of op waarde, met zwart en rood om en om |
@@ -243,6 +255,7 @@ De tests dekken:
 - **Code van een ronde** (`RoundCodeTests`): codes lezen en schrijven, dezelfde kaarten bij dezelfde code (ook na opnieuw schudden, in latere rondes en na bewaren) en laden van spellen zonder code.
 - **Probleem melden** (`ProblemReportTests`): wat er in de melding staat, en dat het hele verloop bewaard blijft, ook online.
 - **Melding naspelen** (`ReplayTests`): hele spellen op elke moeilijkheid, via het tekstbestand nagespeeld, met elke soort zet; ook na bewaren, bij een ouder spel en als er iets afwijkt.
+- **Lessen** (`LessonTests`): elke stap van elke les, dat de lessen op elkaar aansluiten, dat een andere tik niets verandert en wat er wordt voorgelezen.
 - **Achievements** (`AchievementTests`): wanneer elke achievement wel en niet verdiend is, de voortgang, inloggen en wisselen van speler, en of de lijst voor App Store Connect compleet is. `OnlineTests` telt mee in hele online spellen.
 - **Patstelling** (`StuckTests`): de ronde stopt als niemand nog kan uitgaan, en nooit eerder; ook online, in de beurt van de computer en na het laden van een spel.
 - **Simulatie** (`SimulationTests`): twintig volledige rondes tussen vier computerspelers; daarna moeten alle 108 kaarten nog precies één keer bestaan en moet elke combinatie op tafel geldig zijn.
