@@ -17,7 +17,7 @@ enum SeatStatus: String, Codable {
 
 enum Wire {
     /// Increase this when an older app can no longer read the messages.
-    static let version = 2
+    static let version = 3
     /// How many events of the history the host sends along.
     static let historyLength = 60
 
@@ -110,6 +110,8 @@ enum Wire {
         var discard: [Card] = []
         /// Whether anyone has drawn from the draw pile this round (for the rule "Take single discard freely").
         var stockDrawn = false
+        /// How many players still get their first turn this round; until then nobody may win it.
+        var firstTurnsToCome = 0
         var melds: [MeldView] = []
         var tookID: Int?
         var newID: Int?

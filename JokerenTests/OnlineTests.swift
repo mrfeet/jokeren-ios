@@ -105,7 +105,7 @@ private final class Bench {
             await settle()
         }
         guard g.canPlay else { return }
-        let found = findMelds(in: g.me.hand)
+        let found = leavingDiscard(findMelds(in: g.me.hand), of: g.me.hand, keep: g.cardsToKeep)
         if !g.me.opened, found.reduce(0, { $0 + $1.value }) >= g.minOpen {
             for meld in found { await lay(meld.cards, table) }
             g.humanOpen()
@@ -114,9 +114,9 @@ private final class Bench {
             for meld in found { await lay(meld.cards, table) }
         }
         if g.canPlay, g.me.opened {
-            for card in g.me.hand where g.canPlay {
-                // Only lay off a joker to go out.
-                if card.isJoker, g.me.hand.count > 2 { continue }
+            for card in g.me.hand where g.canPlay && g.me.hand.count > g.cardsToKeep {
+                // Keep a joker as long as a new meld is possible.
+                if card.isJoker, g.me.hand.count > 3 { continue }
                 guard let meld = g.melds.first(where: { analyze($0.cards + [card]) != nil }) else { continue }
                 g.selected = [card.id]
                 g.tapMeld(meld.id, slot: nil)
@@ -423,6 +423,51 @@ struct OnlineTests {
     }
 
     // MARK: Moves that are not allowed
+
+    @Test func nobodyWinsBeforeEveryoneHadATurnOnline() async throws {
+        let bench = await Bench(["A", "B", "C"])
+        bench["A"].start(GameSetup(endScore: 100), bots: 0)
+        await bench.settle()
+        let g = bench.host.game
+        #expect(bench.tables.values.allSatisfy { $0.game.firstTurnsToCome == 2 })
+        let seat = g.current, id = ["A", "B", "C"][seat]
+        g.melds = [meld("5H 6H 7H", id: 90, from: 500)]
+        g.players[seat].opened = true
+        g.players[seat].hand = cards("8H 2C", from: 540)
+        g.phase = .play
+        let eight = [g.players[seat].hand[0]]
+        let info = try #require(analyze(g.melds[0].cards + eight))
+        bench.host.receive(.layOff(meld: 90, MeldPlan(eight, as: info)), from: id)
+        await bench.settle()
+        #expect(g.players[seat].hand.count == 2 && bench[id].game.message == L.waitForFirstTurns)
+        bench.host.receive(.discard(541), from: id)
+        await bench.settle()
+        #expect(g.roundResult == nil)
+        #expect(bench.tables.values.allSatisfy { $0.game.firstTurnsToCome == 1 })
+    }
+
+    @Test func hostRefusesToLayTheLastCard() async throws {
+        let bench = await Bench(["A", "B"])
+        bench["A"].start(GameSetup(endScore: 100), bots: 0)
+        await bench.settle()
+        let g = bench.host.game
+        g.melds = [meld("5H 6H 7H", id: 90, from: 500)]
+        g.firstTurnsToCome = 0
+        for i in g.players.indices { g.players[i].opened = true }
+        g.players[g.current].hand = cards("8H", from: 540)
+        g.phase = .play
+        let seat = g.current, id = ["A", "B"][seat]
+        let info = try #require(analyze(g.melds[0].cards + g.players[seat].hand))
+        // Straight to the host, as a changed app could do.
+        bench.host.receive(.layOff(meld: 90, MeldPlan(g.players[seat].hand, as: info)), from: id)
+        await bench.settle()
+        #expect(g.phase == .play && g.players[seat].hand.count == 1)
+        #expect(bench[id].game.message == L.mustKeepCard)
+        bench.host.receive(.discard(540), from: id)
+        await bench.settle()
+        #expect(g.roundResult?.winner == seat)
+        #expect(bench[id].game.roundResult?.humanWon == true)
+    }
 
     @Test func movesOutOfTurnAndInvalidMovesAreRefused() async throws {
         let bench = await Bench(["A", "B", "C"])

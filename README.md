@@ -186,7 +186,6 @@ Een online spel heeft geen code, ook niet in een debug-build en ook niet bij de 
 
 | Bestand | Inhoud |
 | --- | --- |
-| `web/index.html` | De webversie van het spel: één HTML-bestand, open het in een browser |
 | `website/` | De website over de app: voorpagina, `ondersteuning/`, `privacy/` en screenshots, met de Engelse versies in `en/`; alleen HTML zonder JavaScript. Voer elke wijziging in beide talen door |
 | `Config/Shared.xcconfig` | Gedeelde build-instellingen; laadt `Local.xcconfig` als die bestaat |
 | `Config/Local.xcconfig.example` | Voorbeeld voor je eigen `Local.xcconfig` met je Team ID |
@@ -275,4 +274,6 @@ De tests dekken:
 - Om uit te komen heb je de eerste keer minstens 30 punten nodig (instelbaar: 30, 40 of 51).
 - Na het uitkomen mag je aanleggen en jokers ruilen.
 - Strafpunten voor kaarten in je hand: joker 25, aas 11, plaatjes 10, overige de kaartwaarde.
-- Heeft iedereen nog één kaart en past er niets meer op tafel, dan kan niemand meer uitgaan. De ronde stopt dan zonder winnaar en iedereen krijgt strafpunten voor de laatste kaart.
+- Je wint een ronde alleen door je laatste kaart af te leggen op de aflegstapel. Bij uitkomen, een combinatie leggen en aanleggen houd je dus altijd minstens één kaart over. Dat geldt ook voor de computer en online.
+- Een ronde winnen mag pas als iedereen in die ronde een keer aan de beurt is geweest. Tot die tijd houd je bij het leggen minstens twee kaarten over: één om af te leggen en één op je hand. Wie als laatste zijn eerste beurt krijgt, mag dan al winnen. Dit is een vaste regel, geen speloptie.
+- Heeft iedereen nog maar één of twee kaarten en past er niets meer op tafel, dan kan niemand meer uitgaan: een nieuwe combinatie kost drie kaarten en je houdt er dan geen over om af te leggen. De ronde stopt dan zonder winnaar en iedereen krijgt strafpunten voor zijn hand.

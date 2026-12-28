@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import Jokeren
 
@@ -287,10 +288,13 @@ struct GameTests {
 
     @Test func goingOutEndsRoundWithPenalties() throws {
         let table = meld("5H 6H 7H", id: 1)
-        let game = makeGame(hands: [cards("8H"), cards("AS *", from: 50)],
+        let game = makeGame(hands: [cards("8H 2C"), cards("AS *", from: 50)],
                             melds: [table], opened: [true], phase: .play)
         game.select("8H")
         game.tapMeld(1, slot: nil)
+        #expect(game.roundResult == nil)
+        game.select("2C")
+        game.humanDiscard()
         let result = try #require(game.roundResult)
         #expect(result.humanWon)
         #expect(result.rows.map(\.points) == [0, 36])
@@ -306,6 +310,180 @@ struct GameTests {
         let result = try #require(game.roundResult)
         #expect(result.humanWon)
         #expect(game.players[1].score == 10)
+    }
+
+    @Test func lastCardCannotBeLaidOff() {
+        let game = makeGame(hands: [cards("8H 9H"), cards("HS", from: 50)], melds: [meld("5H 6H 7H", id: 1)],
+                            opened: [true], phase: .play)
+        // Not both at once, and not the last one after the other.
+        game.select("8H 9H")
+        #expect(!game.selectionFits(game.melds[0]))
+        game.tapMeld(1, slot: nil)
+        #expect(game.warning && game.message == L.mustKeepCard)
+        #expect(game.players[0].hand.count == 2 && game.melds[0].cards.count == 3)
+        game.select("8H")
+        game.tapMeld(1, slot: nil)
+        game.select("9H")
+        #expect(!game.lightsUp(game.melds[0]))
+        game.tapMeld(1, slot: nil)
+        #expect(game.message == L.mustKeepCard)
+        #expect(game.roundResult == nil && game.players[0].hand.count == 1)
+        game.humanDiscard()
+        #expect(game.roundResult?.humanWon == true)
+    }
+
+    /// A joker that fits in two places: the refusal comes before the question which card it is.
+    @Test func lastJokerIsRefusedWithoutAQuestion() {
+        let game = makeGame(hands: [cards("*"), cards("HS", from: 50)], melds: [meld("5H 6H 7H", id: 1)],
+                            opened: [true], phase: .play)
+        game.select("*")
+        game.tapMeld(1, slot: nil)
+        #expect(game.jokerChoice == nil && game.message == L.mustKeepCard)
+        game.humanDiscard()
+        #expect(game.roundResult?.humanWon == true)
+    }
+
+    @Test func wholeHandCannotBeAMeld() {
+        let game = makeGame(hands: [cards("2H 3H 4H 5H"), cards("HS", from: 50)], opened: [true], phase: .play)
+        game.select("2H 3H 4H 5H")
+        game.humanMeld()
+        #expect(game.message == L.mustKeepCard && game.melds.isEmpty)
+        game.select("2H 3H 4H")
+        game.humanMeld()
+        game.select("5H")
+        game.humanDiscard()
+        #expect(game.roundResult?.humanWon == true)
+    }
+
+    @Test func goingDownKeepsACard() {
+        let game = makeGame(hands: [cards("2H 3H 4H BS BH BD"), cards("HS", from: 50)], phase: .play)
+        game.select("2H 3H 4H")
+        game.humanMeld()
+        game.select("BS BH BD")
+        game.humanMeld()
+        #expect(game.message == L.mustKeepCard)
+        #expect(game.staged.count == 1 && game.players[0].hand.count == 3)
+        // The host refuses it as well.
+        game.unstage()
+        let plans = ["2H 3H 4H", "BS BH BD"].map { names in
+            game.select(names)
+            return MeldPlan(game.selectedCards, as: game.selectionInfo!)
+        }
+        #expect(throws: MoveError.mustKeepCard) { try game.perform(.open(plans), by: 0) }
+        #expect(!game.players[0].opened && game.players[0].hand.count == 6)
+    }
+
+    /// The taken discard has to be used, so it cannot be the card you keep to discard.
+    @Test func takenDiscardCannotBeTheLastCard() {
+        let game = makeGame(hands: [cards("8H"), cards("HS", from: 50)], discard: cards("4H", from: 100),
+                            melds: [meld("5H 6H 7H", id: 1)], opened: [true])
+        game.humanDraw(fromDiscard: true)
+        game.select("8H")
+        game.tapMeld(1, slot: nil)
+        #expect(game.message == L.mustUseTakenCard && game.players[0].hand.count == 2)
+        game.select("4H")
+        game.tapMeld(1, slot: nil)
+        game.select("8H")
+        game.humanDiscard()
+        #expect(game.roundResult?.humanWon == true)
+    }
+
+    /// Without "Take joker into hand": the swapped joker cannot be laid as the last card, but you are not stuck.
+    @Test func swappedJokerAsLastCardCanGoBack() throws {
+        let game = makeGame(hands: [cards("6H 2C"), cards("HS", from: 50)],
+                            melds: [meld("5H * 7H", id: 1), meld("2S 2H 2D", id: 2, from: 510)], opened: [true], phase: .play)
+        game.jokerToHand = false
+        let slot = try #require(game.melds[0].info.layout.first { $0.card.isJoker })
+        game.select("6H")
+        game.tapMeld(1, slot: slot)
+        game.select("2C")
+        game.tapMeld(2, slot: nil)
+        #expect(game.turnHint == TurnHint(button: .undoSwap))
+        game.select("*")
+        game.tapMeld(1, slot: nil)
+        #expect(game.message == L.mustKeepCard)
+        game.undoSwaps()
+        game.select("6H")
+        game.humanDiscard()
+        #expect(game.roundResult?.humanWon == true)
+    }
+
+    // MARK: Nobody wins before everyone has had a turn
+
+    @Test func firstTurnsAreCounted() {
+        let game = Game()
+        game.newGame(opponents: 3, minOpen: 30, endScore: 100, humans: [0, 1, 2, 3])
+        var seen: [Int] = []
+        for _ in 0..<5 {
+            seen.append(game.firstTurnsToCome)
+            try? game.perform(.draw(fromDiscard: false), by: game.current)
+            try? game.perform(.discard(game.players[game.current].hand[0].id), by: game.current)
+        }
+        #expect(seen == [3, 2, 1, 0, 0], "de laatste speler mag in zijn eerste beurt al winnen")
+        game.newRound()
+        #expect(game.firstTurnsToCome == 3)
+    }
+
+    @Test func cannotWinBeforeEveryoneHadATurn() {
+        let game = makeGame(hands: [cards("BH VH HH 2C 2D"), cards("HS 9D 4S", from: 50)], phase: .play)
+        game.firstTurnsToCome = 1
+        game.melds = [meld("2H 3H 4H", id: 1)]
+        game.select("BH VH HH")
+        game.humanMeld()
+        game.humanOpen()
+        #expect(game.players[0].opened && game.players[0].hand.count == 2)
+        #expect(game.turnHint == TurnHint(button: .discard))
+        game.select("2C")
+        game.humanDiscard()
+        #expect(game.roundResult == nil && game.players[0].hand.count == 1 && game.firstTurnsToCome == 0)
+    }
+
+    @Test func layingLeavesTwoCardsUntilEveryoneHadATurn() {
+        let game = makeGame(hands: [cards("8H 2C 9H"), cards("HS", from: 50)], melds: [meld("5H 6H 7H", id: 1)],
+                            opened: [true], phase: .play)
+        game.firstTurnsToCome = 1
+        game.select("8H")
+        game.tapMeld(1, slot: nil)
+        game.select("9H")
+        #expect(!game.selectionFits(game.melds[0]))
+        game.tapMeld(1, slot: nil)
+        #expect(game.warning && game.message == L.waitForFirstTurns && game.players[0].hand.count == 2)
+        // The same table once everyone has had a turn.
+        game.firstTurnsToCome = 0
+        game.tapMeld(1, slot: nil)
+        game.select("2C")
+        game.humanDiscard()
+        #expect(game.roundResult?.humanWon == true)
+    }
+
+    @Test func goingDownWithAlmostEverythingHasToWait() {
+        let game = makeGame(hands: [cards("BH VH HH 2C"), cards("HS", from: 50)], phase: .play)
+        game.firstTurnsToCome = 1
+        game.select("BH VH HH")
+        game.humanMeld()
+        #expect(game.staged.isEmpty && game.message == L.waitForFirstTurns)
+    }
+
+    @Test func firstTurnsAreSavedWithTheGame() throws {
+        let game = makeGame(hands: [cards("8H 2C"), cards("HS", from: 50)])
+        game.firstTurnsToCome = 1
+        let data = try JSONEncoder().encode(game.snapshot)
+        #expect(Game(snapshot: try JSONDecoder().decode(Game.Snapshot.self, from: data)).firstTurnsToCome == 1)
+        // A game from an older version does not know it, and is not held up.
+        var old = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        old["firstTurnsToCome"] = nil
+        let oldData = try JSONSerialization.data(withJSONObject: old)
+        #expect(Game(snapshot: try JSONDecoder().decode(Game.Snapshot.self, from: oldData)).firstTurnsToCome == 0)
+    }
+
+    @Test func rulesSayHowYouWinARound() {
+        func scoring(_ language: Language) -> String? {
+            Strings(language: language).rules(minOpen: 30).first { $0.topic == .scoring }?.text
+        }
+        #expect(scoring(.dutch)?.contains("pas als iedereen in die ronde een keer aan de beurt is geweest") == true)
+        #expect(scoring(.english)?.contains("once everyone has had a turn in that round") == true)
+        #expect(scoring(.dutch)?.contains("laatste kaart op de aflegstapel") == true)
+        #expect(scoring(.english)?.contains("last card on the discard pile") == true)
     }
 
     @Test func singleRoundGameEndsAfterOneRound() throws {

@@ -26,9 +26,13 @@ struct StuckTests {
         #expect(stuck(fullSets, hands: ["2S", "HD", "AS", "*"]), "ook een joker past niet bij een volle set")
     }
 
-    @Test func notStuckWhileSomeoneHasTwoCards() {
-        #expect(!stuck(fullSets, hands: ["2S", "HD 3S"]))
-        #expect(!stuck(fullSets, hands: ["2S 2H", "HD"]))
+    /// With two cards you have three in your turn: a new meld would leave nothing to discard.
+    @Test func stuckWithTwoCardsButNotWithThree() {
+        #expect(stuck(fullSets, hands: ["2S", "HD 3S"]))
+        #expect(stuck(fullSets, hands: ["2S 2H", "HD HC"]))
+        #expect(!stuck(fullSets, hands: ["2S", "HD 3S 4S"]))
+        #expect(!stuck(fullSets, hands: ["2S 2H 2D", "HD"]))
+        #expect(!stuck(fullSets + [meld("6S 6H 6D", id: 3)], hands: ["2S 2H", "HD HC"], stock: "6C"))
     }
 
     @Test func notStuckWhileARunCanGrow() {
