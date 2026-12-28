@@ -556,6 +556,16 @@ struct JokerToHandTests {
         return game
     }
 
+    /// Like a drawn card, the joker is not selected, so your next tap does not put it back on the table.
+    @Test(arguments: [true, false]) func swappedJokerIsNotSelected(jokerToHand: Bool) throws {
+        let game = try swappedGame(jokerToHand: jokerToHand)
+        #expect(game.selected.isEmpty)
+        game.tapMeld(3, slot: nil)
+        #expect(game.jokerChoice == nil)
+        #expect(game.melds[0].cards.count == 3)
+        #expect(game.players[0].hand.contains { $0.isJoker })
+    }
+
     @Test func ruleOnLetsYouKeepTheJoker() throws {
         let game = try swappedGame(jokerToHand: true)
         #expect(!game.swappedJokerPending)

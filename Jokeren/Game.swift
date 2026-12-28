@@ -905,7 +905,8 @@ final class Game {
         }
         if let slot, slot.card.isJoker, cards.count == 1, canSwap(melds[mi], slot, with: cards[0]) {
             guard play(.swap(meld: meldID, joker: slot.card.id, card: cards[0].id)) else { return }
-            selected = [slot.card.id]
+            // Not the joker: otherwise your next tap would put it straight back on the table.
+            selected = []
             say(jokerToHand ? L.jokerSwapped : L.jokerSwappedMustPlace)
             save()
             return
