@@ -2,7 +2,8 @@ import Foundation
 import Testing
 @testable import Jokeren
 
-/// The rule "Add cards from next turn": in the turn in which you go down, you do not lay off on melds of others.
+/// The rule `layOffNextTurn`: in the turn in which you go down, you do not lay off on melds of
+/// others and do not swap their jokers.
 @MainActor
 @Suite("Aanleggen na het uitkomen", .serialized)
 struct LayOffNextTurnTests {
@@ -41,7 +42,7 @@ struct LayOffNextTurnTests {
         #expect(game.current == 1 && !game.openedThisTurn)
         // Anna went down in an earlier turn: she may lay off on your meld.
         try game.perform(.draw(fromDiscard: false), by: 1)
-        #expect(game.mayLayOff(1, on: own(game)))
+        #expect(game.mayChange(1, own(game)))
         try game.perform(.discard(50), by: 1)
 
         game.humanDraw(fromDiscard: false)
@@ -51,17 +52,65 @@ struct LayOffNextTurnTests {
         #expect(game.melds[0].cards.count == 4)
     }
 
-    @Test func yourOwnMeldAndSwappingAJokerAreAllowed() throws {
+    @Test func yourOwnMeldIsAllowed() {
         let game = game()
         goDown(game)
         game.select("HC")
         #expect(game.selectionFits(own(game)))
         game.tapMeld(own(game).id, slot: nil)
         #expect(own(game).cards.count == 4)
+    }
+
+    @Test(arguments: [true, false]) func jokerOfAnotherPlayer(on: Bool) throws {
+        let game = game(on: on)
+        goDown(game)
+        let slot = try #require(game.melds[0].info.layout.first { $0.card.isJoker })
         game.select("6H")
-        #expect(!game.swappableJokers(in: game.melds[0]).isEmpty)
-        game.tapMeld(1, slot: try #require(game.melds[0].info.layout.first { $0.card.isJoker }))
+        #expect(game.swappableJokers(in: game.melds[0]).isEmpty == on)
+        let six = try #require(game.selectedCards.first)
+        if on {
+            #expect(throws: MoveError.waitToSwap) {
+                try game.perform(.swap(meld: 1, joker: slot.card.id, card: six.id), by: 0)
+            }
+        }
+        game.tapMeld(1, slot: slot)
+        #expect(game.me.hand.contains { $0.isJoker } == !on)
+        #expect((game.message == L.waitToSwap) == on)
+        guard on else { return }
+        // From your next turn it is allowed.
+        game.select("2C")
+        game.humanDiscard()
+        try game.perform(.draw(fromDiscard: false), by: 1)
+        try game.perform(.discard(50), by: 1)
+        game.humanDraw(fromDiscard: false)
+        game.select("6H")
+        game.tapMeld(1, slot: slot)
         #expect(game.me.hand.contains { $0.isJoker })
+    }
+
+    @Test func yourOwnJokerMayBeSwapped() throws {
+        let game = game("10H * VH HD 8S BH 2C 3S")
+        game.select("10H * VH")
+        game.humanMeld()
+        game.humanOpen()
+        #expect(game.me.opened)
+        game.select("BH")
+        game.tapMeld(own(game).id, slot: try #require(own(game).info.layout.first { $0.card.isJoker }))
+        #expect(game.me.hand.contains { $0.isJoker })
+    }
+
+    @Test(arguments: [Difficulty.normal, .hard]) func theComputerLeavesJokersOfOthers(level: Difficulty) async {
+        for on in [true, false] {
+            let game = makeGame(hands: [cards("2C 3S 4D"), cards("HS HH HD 6H 2S 4C 9D", from: 50)],
+                                stock: cards("6D BS 6C 9S", from: 100), discard: cards("3D", from: 110),
+                                melds: [meld("5H * 7H", id: 1, owner: 0)], opened: [true, false])
+            game.players[1].difficulty = level
+            game.layOffNextTurn = on
+            game.current = 1
+            await game.aiTurn(1)
+            #expect(game.players[1].opened)
+            #expect(game.melds[0].cards.contains { $0.isJoker } == on)
+        }
     }
 
     @Test func withoutTheRuleYouLayOffRightAway() {
@@ -108,6 +157,14 @@ struct LayOffNextTurnTests {
         }
     }
 
+    @Test func hintsForAJokerFollowTheRule() {
+        for on in [true, false] {
+            let game = game("HS HH HD 6H 2C", on: on)
+            goDown(game)
+            #expect(game.turnHint == (on ? TurnHint(button: .discard) : TurnHint(cards: [3], melds: [1])))
+        }
+    }
+
     @Test(arguments: Difficulty.allCases) func theComputerFollowsTheRule(level: Difficulty) async {
         for on in [true, false] {
             let game = makeGame(hands: [cards("2C 3S 4D"), cards("HS HH HD 8H 2S 4C", from: 50)],
@@ -139,10 +196,10 @@ struct LayOffNextTurnTests {
             game.endScore = 0
             game.started = true
             // What was on the table of others when the current player went down.
-            var others: [Int: Int]?
+            var others: [Int: [Int]]?
             game.onStep = {
                 guard game.openedThisTurn else { others = nil; return }
-                let now = Dictionary(uniqueKeysWithValues: game.melds.filter { $0.ownerID != game.current }.map { ($0.id, $0.cards.count) })
+                let now = Dictionary(uniqueKeysWithValues: game.melds.filter { $0.ownerID != game.current }.map { ($0.id, $0.cards.map(\.id)) })
                 if others == nil { wentDown += 1 }
                 #expect(others == nil || others == now)
                 others = now
@@ -164,7 +221,7 @@ struct LayOffNextTurnTests {
         let set = SavedRuleSet(name: "Thuis", defaults: defaults)
         #expect(!set.layOffNextTurn && !set.sameRules(as: SavedRuleSet(name: "Thuis")))
         #expect(SavedRuleSet.decodeList(SavedRuleSet.encodeList([set])) == [set])
-        #expect(L.optionsSummary(set.setup).hasSuffix("direct aanleggen"))
+        #expect(L.optionsSummary(set.setup).hasSuffix("direct aanleggen en ruilen"))
         #expect(!Wire.Options(set.setup).setup.layOffNextTurn)
         SavedRuleSet(name: "Standaard").apply(to: defaults)
         #expect(GameSetup.load(defaults).layOffNextTurn)
@@ -187,7 +244,7 @@ struct LayOffNextTurnTests {
     }
 
     @Test func theRulesTextFollowsTheRule() {
-        for (language, text) in [(Language.dutch, "vanaf je volgende beurt"), (.english, "from your next turn")] {
+        for (language, text) in [(Language.dutch, "hun jokers nog niet ruilen"), (.english, "or swap their jokers yet")] {
             func adding(_ on: Bool) -> String {
                 Strings(language: language).rules(minOpen: 30, layOffNextTurn: on).first { $0.topic == .adding }!.text
             }

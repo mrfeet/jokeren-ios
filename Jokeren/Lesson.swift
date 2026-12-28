@@ -141,8 +141,9 @@ extension LessonID {
                 discard: "6C 5S", stock: "KC 6D", melds: [(1, "JD * KD")], annaDiscards: ["KC"],
                 steps: [LessonStep(action: .sortByRank), .draw(fromDiscard: true),
                         .on(.layMeld, "5S 5C 5D"), .on(.layMeld, "8H 9H *"), LessonStep(action: .goDown),
-                        .on(.swapJoker, "QD"), .on(.layMeld, "* 7S 9S"), .on(.discard, "KS"),
-                        .watch, .draw(), .on(.layOff, "10D"), .read(.menu), .finish])
+                        .on(.discard, "KS"), .watch, .draw(),
+                        .on(.layOff, "10D"), .on(.swapJoker, "QD"), .on(.layMeld, "* 7S 9S"),
+                        .read(.menu), .finish])
         }
     }
 }

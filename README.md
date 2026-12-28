@@ -245,7 +245,7 @@ De tests dekken:
 - **Computer** (`AITests`, `AITurnTests`): combinaties zoeken, uitkomen, aflegkaart pakken, aanleggen, jokers ruilen en uitgaan.
 - **Spelverloop** (`GameTests`): pakken, de aflegkaart-regel, uitkomen met de drempel, aanleggen, joker ruilen, uitgaan, punten en einde van het spel.
 - **Losse aflegkaart** (`FreeDiscardTests`): de regel *Losse aflegkaart vrij pakken*, ook voor de computer, in regelsets en na bewaren.
-- **Aanleggen na het uitkomen** (`LayOffNextTurnTests`): in de beurt van uitkomen niet bij anderen aanleggen, met de optie aan en uit, ook voor de computer, in de hints en na bewaren.
+- **Aanleggen na het uitkomen** (`LayOffNextTurnTests`): in de beurt van uitkomen niet bij anderen aanleggen en geen jokers van anderen ruilen, met de optie aan en uit, ook voor de computer, in de hints en na bewaren.
 - **Hints** (`HighlightTests`, `HintTests`): welke combinaties oplichten met de optie aan en uit, en wat er wiebelt.
 - **Volgorde van de hand** (`HandOrderTests`): sorteren op kleur en op waarde, met zwart en rood zo veel mogelijk om en om.
 - **Kaartanimaties** (`CardAnimationTests`): de instelling, de tijden, welke kaarten bewegen en het wachten van de computer.
@@ -273,7 +273,7 @@ De tests dekken:
 - Met de optie *Hints* (standaard aan) lichten alleen de combinaties op waar je gekozen kaart bij past. Doe je in je beurt 20 seconden niets, dan wiebelt wat je kunt doen: eerst de stapels, daarna een combinatie in je hand, een kaart die je kunt aanleggen of ruilen (met de combinatie op tafel), of een knop. Staat de optie uit, dan lichten alle combinaties op en wiebelt er niets. Bij elke keer wiebelen klinkt een belletje (`Jokeren/wiggle.m4a`), met één tik per zwaai. Het volgt de stilknop van de telefoon en stopt zodra je iets doet.
 - Een set is 3–4 gelijke waarden in verschillende kleuren. Een rij is minstens 3 opeenvolgende kaarten van één kleur. De aas telt laag of hoog, niet rond.
 - Om uit te komen heb je de eerste keer minstens 30 punten nodig (instelbaar: 30, 40 of 51).
-- Na het uitkomen mag je aanleggen en jokers ruilen. In de beurt waarin je uitkomt, mag je nog niet aanleggen bij combinaties van anderen, wel bij je eigen combinaties. Dat geldt ook voor de computer en online. In de code is dit een speloptie (`layOffNextTurn`, standaard aan); er is nog geen schakelaar voor in de app.
+- Na het uitkomen mag je aanleggen en jokers ruilen. In de beurt waarin je uitkomt, mag je nog niet aanleggen bij combinaties van anderen en ook hun jokers nog niet ruilen; aanleggen bij je eigen combinaties mag wel. Dat geldt ook voor de computer en online. In de code is dit één speloptie (`layOffNextTurn`, standaard aan); er is nog geen schakelaar voor in de app.
 - Strafpunten voor kaarten in je hand: joker 25, aas 11, plaatjes 10, overige de kaartwaarde.
 - Je wint een ronde alleen door je laatste kaart af te leggen op de aflegstapel. Bij uitkomen, een combinatie leggen en aanleggen houd je dus altijd minstens één kaart over. Dat geldt ook voor de computer en online.
 - Een ronde winnen mag pas als iedereen in die ronde een keer aan de beurt is geweest. Tot die tijd houd je bij het leggen minstens twee kaarten over: één om af te leggen en één op je hand. Wie als laatste zijn eerste beurt krijgt, mag dan al winnen. Dit is een vaste regel, geen speloptie.

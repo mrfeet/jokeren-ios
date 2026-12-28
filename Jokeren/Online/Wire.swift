@@ -115,7 +115,7 @@ enum Wire {
         var stockDrawn = false
         /// How many players still get their first turn this round; until then nobody may win it.
         var firstTurnsToCome = 0
-        /// The current player went down in this turn (for the rule "Add cards from next turn").
+        /// The current player went down in this turn (for the rule `layOffNextTurn`).
         var openedThisTurn = false
         var melds: [MeldView] = []
         var tookID: Int?

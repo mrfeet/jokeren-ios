@@ -120,8 +120,8 @@ final class Game {
     /// Game rule "Take single discard freely": as long as there is one card on the discard pile and nobody has drawn
     /// from the draw pile this round, you may take that card without using it.
     var freeSingleDiscard = false
-    /// Game rule "Add cards from next turn": in the turn in which you go down you may not lay off on the melds of
-    /// other players yet. Your own melds and swapping a joker are allowed.
+    /// Game rule "Add to and swap with others from next turn": in the turn in which you go down you may not lay off on
+    /// the melds of other players or swap their jokers yet. Your own melds are allowed.
     var layOffNextTurn = true
     /// Game option "Hints": only the melds that the selected cards fit light up, and after a while without
     /// a move the table shows what you can do (`turnHint`). If it is off, all melds light up.
@@ -131,7 +131,7 @@ final class Game {
     /// How many players still get their first turn of this round after the current turn. Until that is 0 nobody may
     /// win the round. The last player may already win in their own first turn.
     var firstTurnsToCome = 0
-    /// The player whose turn it is went down in this turn (for the rule "Add cards from next turn").
+    /// The player whose turn it is went down in this turn (for the rule `layOffNextTurn`).
     var openedThisTurn = false
     /// The jokers that were swapped this turn.
     var swaps: [JokerSwap] = []
@@ -475,9 +475,9 @@ final class Game {
         return firstTurnsToCome == 0 ? .mustKeepCard : .waitForFirstTurns
     }
 
-    /// Whether player `pi`, whose turn it is, may lay off on this meld now (see `layOffNextTurn`).
+    /// Whether player `pi`, whose turn it is, may lay off on this meld or swap its jokers now (see `layOffNextTurn`).
     /// Says nothing about whether they are down or whether a card fits.
-    func mayLayOff(_ pi: Int, on meld: Meld) -> Bool {
+    func mayChange(_ pi: Int, _ meld: Meld) -> Bool {
         !layOffNextTurn || !openedThisTurn || meld.ownerID == pi
     }
 
@@ -628,7 +628,7 @@ final class Game {
             let all = analyzeAll(melds[mi].cards + cards)
             let kept = keptOptions(all, previous: melds[mi].info)
             guard let info = chooseOption(kept.isEmpty ? all : kept, jokers: plan.jokers) else { throw MoveError.doesNotFit }
-            guard mayLayOff(pi, on: melds[mi]) else { throw MoveError.waitToLayOff }
+            guard mayChange(pi, melds[mi]) else { throw MoveError.waitToLayOff }
             if let problem = layingProblem(pi, Set(plan.cards)) { throw problem }
             return .layOff(mi, cards, info)
         case .swap(let id, let jokerID, let cardID):
@@ -636,6 +636,7 @@ final class Game {
             let card = try inHand([cardID])[0]
             guard let slot = melds[mi].info.layout.first(where: { $0.card.id == jokerID }),
                   canSwap(melds[mi], slot, with: card) else { throw MoveError.cannotSwap }
+            guard mayChange(pi, melds[mi]) else { throw MoveError.waitToSwap }
             return .swap(mi, slot, card)
         case .undoSwaps:
             let pending = pendingSwaps(pi)
@@ -878,14 +879,14 @@ final class Game {
     /// The selected hand cards can now join this meld on the table together.
     func selectionFits(_ meld: Meld) -> Bool {
         let cards = selectedCards
-        guard canPlay, me.opened, mayLayOff(0, on: meld), !cards.isEmpty, layingProblem(0, selected) == nil else { return false }
+        guard canPlay, me.opened, mayChange(0, meld), !cards.isEmpty, layingProblem(0, selected) == nil else { return false }
         return analyze(meld.cards + cards) != nil
     }
 
     /// The jokers in this meld that you can now swap for the selected hand card.
     func swappableJokers(in meld: Meld) -> Set<Int> {
         let cards = selectedCards
-        guard canPlay, me.opened, cards.count == 1 else { return [] }
+        guard canPlay, me.opened, mayChange(0, meld), cards.count == 1 else { return [] }
         return Set(meld.info.layout.filter { canSwap(meld, $0, with: cards[0]) }.map(\.card.id))
     }
 
@@ -916,7 +917,7 @@ final class Game {
             say(L.doesNotFit, warn: true)
             return
         }
-        guard mayLayOff(0, on: melds[mi]) else { return warn(MoveError.waitToLayOff) }
+        guard mayChange(0, melds[mi]) else { return warn(MoveError.waitToLayOff) }
         if let problem = layingProblem(0, Set(cards.map(\.id))) { return warn(problem) }
         // Jokers that were already on the table keep their meaning if possible. If not (you lay off the real
         // card that the joker represented), the joker moves over and all possibilities count.
@@ -996,7 +997,7 @@ final class Game {
             let uses = melds.contains { $0.cards.contains(top) }
             let total = melds.reduce(0) { $0 + $1.value }
             let canLayOff = players[pi].opened && hand.count > cardsToKeep
-                && self.melds.contains { mayLayOff(pi, on: $0) && analyze($0.cards + [top]) != nil }
+                && self.melds.contains { mayChange(pi, $0) && analyze($0.cards + [top]) != nil }
             // With one or two cards left, laying off is the only way to go out.
             mustUse = canLayOff || uses && (players[pi].opened || total >= minOpen)
             takeDiscard = mustUse
@@ -1042,7 +1043,7 @@ final class Game {
             if let m = found.first(where: { $0.cards.contains(card) }) {
                 placeMeld(pi, m.cards)
                 addLog(GameEvent(.laidMelds, pi, count: 1))
-            } else if let mi = melds.firstIndex(where: { mayLayOff(pi, on: $0) && analyze($0.cards + [card]) != nil }) {
+            } else if let mi = melds.firstIndex(where: { mayChange(pi, $0) && analyze($0.cards + [card]) != nil }) {
                 addTo(pi, meld: mi, [card])
                 addLog(GameEvent(.addedCards, pi, cards: [card]))
             }
@@ -1052,7 +1053,7 @@ final class Game {
             for _ in 0..<(level == .easy ? 1 : 30) {
                 var changed = false
 
-                swapSearch: for mi in melds.indices where level != .easy {
+                swapSearch: for mi in melds.indices where level != .easy && mayChange(pi, melds[mi]) {
                     for slot in melds[mi].info.layout where slot.card.isJoker {
                         if let c = players[pi].hand.first(where: { canSwap(melds[mi], slot, with: $0) }) {
                             swapJoker(pi, meld: mi, slot, with: c)
@@ -1077,7 +1078,7 @@ final class Game {
                     guard players[pi].hand.contains(c) else { continue }
                     // The computer keeps a joker, until it has too few cards left for a new meld and a discard.
                     if c.isJoker && players[pi].hand.count > 3 { continue }
-                    if let mi = melds.firstIndex(where: { mayLayOff(pi, on: $0) && analyze($0.cards + [c]) != nil }) {
+                    if let mi = melds.firstIndex(where: { mayChange(pi, $0) && analyze($0.cards + [c]) != nil }) {
                         addTo(pi, meld: mi, [c])
                         addLog(GameEvent(.addedCards, pi, cards: [c]))
                         laidOff += 1
@@ -1093,7 +1094,7 @@ final class Game {
         for swap in pendingSwaps(pi) {
             guard let joker = players[pi].hand.first(where: { $0.id == swap.jokerID }) else { continue }
             if players[pi].hand.count > cardsToKeep,
-               let mi = melds.firstIndex(where: { mayLayOff(pi, on: $0) && analyze($0.cards + [joker]) != nil }) {
+               let mi = melds.firstIndex(where: { mayChange(pi, $0) && analyze($0.cards + [joker]) != nil }) {
                 addTo(pi, meld: mi, [joker])
                 addLog(GameEvent(.addedCards, pi, cards: [joker]))
             } else {

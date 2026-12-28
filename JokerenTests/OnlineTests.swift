@@ -117,7 +117,7 @@ private final class Bench {
             for card in g.me.hand where g.canPlay && g.me.hand.count > g.cardsToKeep {
                 // Keep a joker as long as a new meld is possible.
                 if card.isJoker, g.me.hand.count > 3 { continue }
-                guard let meld = g.melds.first(where: { g.mayLayOff(0, on: $0) && analyze($0.cards + [card]) != nil }) else { continue }
+                guard let meld = g.melds.first(where: { g.mayChange(0, $0) && analyze($0.cards + [card]) != nil }) else { continue }
                 g.selected = [card.id]
                 g.tapMeld(meld.id, slot: nil)
                 if let choice = g.jokerChoice { g.resolveJokerChoice(choice, with: choice.options[0]) }
@@ -462,7 +462,7 @@ struct OnlineTests {
         // On the device itself the run of the other does not light up, your own set would.
         mine.selected = [eight.id]
         #expect(!mine.melds.contains { mine.selectionFits($0) })
-        #expect(mine.melds.map { mine.mayLayOff(0, on: $0) } == [false, true])
+        #expect(mine.melds.map { mine.mayChange(0, $0) } == [false, true])
         // Straight to the host, as a changed app could do.
         let info = try #require(analyze(g.melds[0].cards + [eight]))
         bench.host.receive(.layOff(meld: 90, MeldPlan([eight], as: info)), from: id)

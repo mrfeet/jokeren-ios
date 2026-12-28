@@ -101,8 +101,8 @@ extension Game {
     /// do that right after it, in the same turn.
     private func targets(for card: Card) -> Set<Int> {
         Set(melds.filter { meld in
-            let allowed = me.opened ? mayLayOff(0, on: meld) : !layOffNextTurn
-            if allowed, layingProblem(0, [card.id]) == nil, analyze(meld.cards + [card]) != nil { return true }
+            guard me.opened ? mayChange(0, meld) : !layOffNextTurn else { return false }
+            if layingProblem(0, [card.id]) == nil, analyze(meld.cards + [card]) != nil { return true }
             // If the joker has to go back to the table, swapping may lead nowhere: do not suggest it.
             return jokerToHand && meld.info.layout.contains { canSwap(meld, $0, with: card) }
         }.map(\.id))

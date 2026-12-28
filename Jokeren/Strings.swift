@@ -118,8 +118,8 @@ struct Strings {
     /// Like every message: at most two lines on a phone with large cards.
     func openedMessage(layOffNextTurn: Bool) -> String {
         layOffNextTurn
-            ? t("Uitgekomen! Jokers ruilen mag nu, aanleggen bij anderen pas in je volgende beurt.",
-                "You're down! Swap jokers now; add to others' combinations from your next turn.")
+            ? t("Uitgekomen! Aanleggen bij anderen en hun jokers ruilen mag vanaf je volgende beurt.",
+                "You're down! Add to others' combinations and swap their jokers from your next turn.")
             : t("Uitgekomen! Je kunt nu ook aanleggen en jokers ruilen.",
                 "You're down! You can now add to the table and swap jokers.")
     }
@@ -160,6 +160,10 @@ struct Strings {
     var waitToLayOff: String {
         t("Je bent net uitgekomen. Aanleggen bij anderen mag vanaf je volgende beurt.",
           "You just went down. You can add to others' combinations from your next turn.")
+    }
+    var waitToSwap: String {
+        t("Je bent net uitgekomen. Jokers van anderen ruilen mag vanaf je volgende beurt.",
+          "You just went down. You can swap others' jokers from your next turn.")
     }
     var selectCardsFirst: String { t("Selecteer eerst kaarten uit je hand.", "Select cards from your hand first.") }
     var jokerSwapped: String { t("Joker geruild! Hij zit nu in je hand.", "Joker swapped! It's in your hand now.") }
@@ -335,7 +339,8 @@ struct Strings {
         t("Aan: zolang er één kaart op de aflegstapel ligt, mag je die pakken zonder hem te gebruiken. Dat vervalt voor iedereen zodra iemand een kaart van de stapel pakt, tot de volgende ronde. Uit: een aflegkaart moet je altijd meteen gebruiken.",
           "On: while there is a single card on the discard pile, you may take it without using it. This ends for everyone once someone draws from the stock, until the next round. Off: a card from the discard pile must always be used right away.")
     }
-    var layOffNextTurn: String { t("Bij anderen aanleggen vanaf volgende beurt", "Add to others from next turn") }
+    var layOffNextTurn: String { t("Bij anderen aanleggen en ruilen vanaf volgende beurt",
+                                  "Add to and swap with others from next turn") }
     var hints: String { t("Hints", "Hints") }
     var hintsFooter: String {
         t("Aan: alleen combinaties waar je gekozen kaart bij past lichten op, en doe je 20 seconden niets, dan wiebelt wat je kunt doen. Uit: alle combinaties lichten op.",
@@ -364,7 +369,7 @@ struct Strings {
         var parts = [t("Uitkomen vanaf \(setup.minOpen)", "Go down from \(setup.minOpen)"), end, joker]
         if setup.exactSetSwap { parts.append(t("joker alleen gekozen kleur", "joker only chosen suit")) }
         if setup.freeSingleDiscard { parts.append(t("losse aflegkaart vrij", "single discard free")) }
-        if !setup.layOffNextTurn { parts.append(t("direct aanleggen", "add right away")) }
+        if !setup.layOffNextTurn { parts.append(t("direct aanleggen en ruilen", "add and swap right away")) }
         if !setup.hints { parts.append(t("zonder hints", "no hints")) }
         return parts.joined(separator: " · ")
     }
@@ -708,6 +713,7 @@ struct Strings {
         case .mustKeepCard: return mustKeepCard
         case .waitForFirstTurns: return waitForFirstTurns
         case .waitToLayOff: return waitToLayOff
+        case .waitToSwap: return waitToSwap
         case .mustOpenFirst: return mustOpenFirst(minOpen)
         case .doesNotFit: return doesNotFit
         case .mustPlaceSwappedJoker: return mustPlaceSwappedJoker
@@ -752,8 +758,8 @@ struct Strings {
             : " A joker in a set can be swapped for any suit still missing from the set."
         let freeNL = freeSingleDiscard ? " Uitzondering: zolang er één kaart op de aflegstapel ligt en nog niemand deze ronde van de stapel pakte, mag je die kaart pakken zonder hem te gebruiken." : ""
         let freeEN = freeSingleDiscard ? " Exception: while there is a single card on the discard pile and nobody has drawn from the stock this round, you may take that card without using it." : ""
-        let waitNL = layOffNextTurn ? " In de beurt waarin je uitkomt, mag je nog niet aanleggen bij combinaties van anderen. Dat mag vanaf je volgende beurt." : ""
-        let waitEN = layOffNextTurn ? " In the turn in which you go down, you can't add cards to other players' combinations yet. You can from your next turn." : ""
+        let waitNL = layOffNextTurn ? " In de beurt waarin je uitkomt, mag je nog niet aanleggen bij combinaties van anderen en ook hun jokers nog niet ruilen. Dat mag vanaf je volgende beurt." : ""
+        let waitEN = layOffNextTurn ? " In the turn in which you go down, you can't add cards to other players' combinations or swap their jokers yet. You can from your next turn." : ""
         return nl ? [
             (.cards, "Kaarten", "Twee spellen van 52 kaarten plus 4 jokers (108 kaarten). Iedere speler krijgt 13 kaarten; één kaart gaat open op de aflegstapel."),
             (.turn, "Je beurt", "Pak de bovenste kaart van de stapel óf de bovenste aflegkaart. Een aflegkaart moet je in dezelfde beurt in een combinatie gebruiken.\(freeNL) Daarna mag je kaarten uitleggen en tot slot leg je één kaart af."),
