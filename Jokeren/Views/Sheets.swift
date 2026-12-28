@@ -20,6 +20,9 @@ struct SetupView: View {
     @Environment(\.dismiss) private var dismiss
     /// The lesson that is open.
     @State private var lesson: LessonID?
+    /// The open screens above the options; only the list of lessons is in here.
+    @State private var path: [LessonListPage] = []
+    private struct LessonListPage: Hashable {}
 
     #if DEBUG
     @State private var codeText = ""
@@ -45,7 +48,7 @@ struct SetupView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ScrollViewReader { proxy in
                 Form {
                     Section {
@@ -56,7 +59,7 @@ struct SetupView: View {
                         } label: {
                             Label(L.howToPlay, systemImage: "questionmark.circle")
                         }
-                        NavigationLink { LessonList { lesson = $0 } } label: {
+                        NavigationLink(value: LessonListPage()) {
                             Label(L.lessonsTitle, systemImage: "graduationcap")
                         }
                     }
@@ -109,10 +112,14 @@ struct SetupView: View {
                 #endif
             }
             .navigationTitle(L.newGame)
+            .navigationDestination(for: LessonListPage.self) { _ in LessonList { lesson = $0 } }
         }
         .fullScreenCover(item: $lesson) { start in
             // New game: back to the options here. All games: this screen closes too.
-            LessonFlow(lesson: start, onNewGame: { lesson = nil }, onClose: {
+            LessonFlow(lesson: start, onNewGame: {
+                path = []
+                lesson = nil
+            }, onClose: {
                 lesson = nil
                 dismiss()
             })
