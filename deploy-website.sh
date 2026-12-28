@@ -49,7 +49,8 @@ cleanup() {
 trap cleanup EXIT
 
 # One shared connection, so a password is asked at most once.
-echo "Verbinden met $TARGET…"
+# Braces are needed: bash 3.2 on macOS reads the first byte of "…" as part of the name.
+echo "Verbinden met ${TARGET}…"
 ssh -p "$NAS_PORT" -o ConnectTimeout=10 -o ControlMaster=yes -o ControlPath="$SOCKET" -fN "$TARGET" ||
   fail "geen SSH-verbinding met $TARGET."
 on_nas() { ssh -S "$SOCKET" -p "$NAS_PORT" "$TARGET" "$@"; }
