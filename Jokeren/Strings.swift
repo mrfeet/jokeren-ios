@@ -138,6 +138,10 @@ struct Strings {
         t("Je pakte deze kaart net van de aflegstapel. Leg een andere kaart af, of leg hem terug.",
           "You just took this card from the discard pile. Discard another card, or put it back.")
     }
+    var mustKeepCard: String {
+        t("Houd één kaart over: je wint de ronde door je laatste kaart af te leggen.",
+          "Keep one card: you win the round by discarding your last card.")
+    }
     var drawACard: String { t("Pak een kaart.", "Draw a card.") }
     func mustOpenFirst(_ minOpen: Int) -> String {
         t("Je moet eerst uitkomen (\(minOpen) punten) voordat je mag aanleggen.",
@@ -166,8 +170,8 @@ struct Strings {
     var outOfCards: String { t("De kaarten zijn op.", "The cards have run out.") }
     var stuck: String { t("Niemand kan nog uitgaan.", "No one can go out anymore.") }
     var stuckExplanation: String {
-        t("Iedereen heeft nog één kaart en er past niets meer op tafel. De laatste kaart telt als strafpunten.",
-          "Everyone has one card left and nothing fits on the table anymore. The last card counts as penalty points.")
+        t("Iedereen heeft nog maar één of twee kaarten en er past niets meer op tafel. Wat je nog in je hand hebt, telt als strafpunten.",
+          "Everyone has only one or two cards left and nothing fits on the table anymore. What is still in your hand counts as penalty points.")
     }
     func wentOutAndWon(_ name: String, round: Int, human: Bool) -> String {
         if nl { return "\(name) gaat uit en wint ronde \(round)." }
@@ -685,6 +689,7 @@ struct Strings {
         case .needPointsToOpen: return needPointsToOpen(minOpen)
         case .mustUseTakenCard: return mustUseTakenCard
         case .mustDiscardOther: return mustDiscardOther
+        case .mustKeepCard: return mustKeepCard
         case .mustOpenFirst: return mustOpenFirst(minOpen)
         case .doesNotFit: return doesNotFit
         case .mustPlaceSwappedJoker: return mustPlaceSwappedJoker
@@ -736,7 +741,7 @@ struct Strings {
             (.jokers, "Jokers", "Een joker vervangt elke kaart. Elke combinatie bevat minstens twee echte kaarten."),
             (.goingDown, "Uitkomen", "De eerste keer dat je uitlegt, moeten je combinaties samen minstens \(minOpen) punten waard zijn. Aas 11 (1 in A-2-3), plaatjes 10, overige de kaartwaarde, joker de waarde van de kaart die hij vervangt. Leg elke combinatie klaar met ‘\(layMeld)’ en tik daarna op ‘\(goDown)’."),
             (.adding, "Aanleggen en ruilen", "Ben je uitgekomen, dan mag je aanleggen bij alle combinaties op tafel, en een joker ruilen tegen de echte kaart die hij voorstelt: selecteer de kaart en tik op de joker. \(keepNL)"),
-            (.scoring, "Punten", "Wie als eerste geen kaarten meer heeft, wint de ronde. De anderen krijgen strafpunten voor hun hand: joker 25, aas 11, plaatjes 10, overige de kaartwaarde. Heeft iedereen nog één kaart en past er niets meer op tafel, dan stopt de ronde zonder winnaar en krijgt iedereen strafpunten voor die kaart. Wie aan het eind de minste strafpunten heeft, wint."),
+            (.scoring, "Punten", "Wie als eerste zijn laatste kaart op de aflegstapel legt, wint de ronde. Je laatste kaart mag je dus niet op tafel leggen. De anderen krijgen strafpunten voor hun hand: joker 25, aas 11, plaatjes 10, overige de kaartwaarde. Heeft iedereen nog maar één of twee kaarten en past er niets meer op tafel, dan stopt de ronde zonder winnaar en krijgt iedereen strafpunten voor zijn hand. Wie aan het eind de minste strafpunten heeft, wint."),
         ] : [
             (.cards, "Cards", "Two decks of 52 cards plus 4 jokers (108 cards). Each player gets 13 cards; one card is turned face up on the discard pile."),
             (.turn, "Your turn", "Draw the top card of the stock or the top card of the discard pile. A card from the discard pile must be used in a combination the same turn.\(freeEN) Then you may lay down cards, and finally you discard one card."),
@@ -744,7 +749,7 @@ struct Strings {
             (.jokers, "Jokers", "A joker can replace any card. Every combination contains at least two real cards."),
             (.goingDown, "Going down", "The first time you lay down, your combinations together must be worth at least \(minOpen) points. Ace 11 (1 in A-2-3), face cards 10, other cards their number, a joker the value of the card it replaces. Prepare each combination with ‘\(layMeld)’, then tap ‘\(goDown)’."),
             (.adding, "Adding and swapping", "Once you are down, you may add cards to any combination on the table, and swap a joker for the real card it stands for: select the card and tap the joker. \(keepEN)"),
-            (.scoring, "Scoring", "The first player with no cards left wins the round. The others get penalty points for their hand: joker 25, ace 11, face cards 10, other cards their number. If everyone has one card left and nothing fits on the table anymore, the round ends without a winner and everyone gets penalty points for that card. The player with the fewest penalty points at the end wins."),
+            (.scoring, "Scoring", "The first player to put their last card on the discard pile wins the round. So you can't lay your last card on the table. The others get penalty points for their hand: joker 25, ace 11, face cards 10, other cards their number. If everyone has only one or two cards left and nothing fits on the table anymore, the round ends without a winner and everyone gets penalty points for their hand. The player with the fewest penalty points at the end wins."),
         ]
     }
 }

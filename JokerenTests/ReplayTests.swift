@@ -34,7 +34,7 @@ struct ReplayTests {
             // The last option, so that the choice differs from what the app would pick by itself.
             if let choice = game.jokerChoice { game.resolveJokerChoice(choice, with: choice.options.last!) }
         }
-        for found in findMelds(in: game.me.hand) where game.canPlay { lay(found.cards) }
+        for found in leavingDiscard(findMelds(in: game.me.hand), of: game.me.hand) where game.canPlay { lay(found.cards) }
         guard game.canPlay else { return }
         if !game.me.opened {
             if game.stagedTotal >= game.minOpen { game.humanOpen() } else if !game.staged.isEmpty { game.unstage() }

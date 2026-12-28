@@ -88,6 +88,76 @@ struct AITurnTests {
         let result = try #require(game.roundResult)
         #expect(result.winnerName == "Anna")
         #expect(game.players[0].score == 21)
+        #expect(game.discard.count == 2, "de laatste kaart ligt op de aflegstapel")
+        #expect(game.melds.map(\.cards.count) == [3])
+    }
+
+    /// Opened computer players that could lay their whole hand on the table: one card is discarded instead.
+    @Test(arguments: [("9H", "8H"), ("9S 9H", "9D"), ("2C 3C 4C 9S 9H 9D", "5C")], Difficulty.allCases)
+    func computerKeepsACardToDiscard(game spec: (hand: String, drawn: String), level: Difficulty) async {
+        let game = makeGame(
+            hands: [cards("AS HS"), cards(spec.hand, from: 50)],
+            stock: cards(spec.drawn, from: 100),
+            discard: cards("3D", from: 110),
+            melds: [meld("5H 6H 7H", id: 1)],
+            opened: [false, true]
+        )
+        game.players[1].difficulty = level
+        game.current = 1
+        await game.aiTurn(1)
+        #expect(game.discard.count == 2, "er is altijd een kaart afgelegd")
+        #expect(game.melds.allSatisfy { analyze($0.cards) != nil })
+        // Three nines are the whole hand, so they cannot be laid.
+        if spec.drawn == "9D" {
+            #expect(game.players[1].hand.count == 2 && game.melds.count == 1)
+        } else {
+            #expect(game.roundResult?.winner == 1)
+        }
+    }
+
+    @Test func computerGoesDownWithItsWholeHandExceptOneCard() async {
+        for level in [Difficulty.normal, .hard] {
+            let game = makeGame(hands: [cards("AS HS"), cards("BS BH BD 2C 3C 4C", from: 50)],
+                                stock: cards("5C", from: 100), discard: cards("9D", from: 110))
+            game.players[1].difficulty = level
+            game.current = 1
+            await game.aiTurn(1)
+            #expect(game.roundResult?.winner == 1)
+            #expect(game.melds.map(\.cards.count) == [3, 3] && game.discard.count == 2)
+        }
+    }
+
+    /// Both cards fit, but the taken one has to be used: that one goes on the table and the other is discarded.
+    @Test func computerWinsWithATakenDiscard() async {
+        let game = makeGame(hands: [cards("AS HS"), cards("8H", from: 50)], stock: cards("3S", from: 100),
+                            discard: cards("4H", from: 110), melds: [meld("5H 6H 7H", id: 1)], opened: [false, true])
+        game.current = 1
+        await game.aiTurn(1)
+        #expect(game.roundResult?.winner == 1)
+        #expect(game.discard.map(\.id) == [50] && game.stock.count == 1)
+        #expect(game.melds[0].cards.contains { $0.id == 110 })
+    }
+
+    /// Three cards are too few for a set and a discard: the computer must not take a card it cannot use.
+    @Test func computerLeavesADiscardItCannotUse() async {
+        let game = makeGame(hands: [cards("AS HS"), cards("9S 9H", from: 50)], stock: cards("3S", from: 100),
+                            discard: cards("9D", from: 110), melds: [meld("5H 6H 7H", id: 1)], opened: [false, true])
+        game.current = 1
+        await game.aiTurn(1)
+        #expect(game.stock.isEmpty && game.players[1].hand.count == 2)
+    }
+
+    /// Without "Take joker into hand" a swapped joker cannot be the last card either.
+    @Test func computerUndoesASwapWithItsLastCard() async {
+        let game = makeGame(hands: [cards("AS HS"), cards("6H", from: 50)], stock: cards("2C", from: 100),
+                            discard: cards("3D", from: 110),
+                            melds: [meld("5H * 7H", id: 1), meld("2S 2H 2D", id: 2, from: 510)], opened: [false, true])
+        game.jokerToHand = false
+        game.current = 1
+        await game.aiTurn(1)
+        #expect(game.roundResult?.winner == 1)
+        #expect(!game.discard.contains { $0.isJoker } && game.discard.count == 2)
+        #expect(game.melds.allSatisfy { analyze($0.cards) != nil })
     }
 }
 
@@ -122,6 +192,7 @@ struct SimulationTests {
         }
         if let winner = result.winnerName {
             #expect(game.players.first { $0.name == winner }?.hand.isEmpty == true)
+            #expect(game.events.prefix(2).map(\.t) == [.wentOutAndWon, .discarded], "winnen kan alleen door af te leggen")
         }
     }
 }

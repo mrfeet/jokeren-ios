@@ -38,7 +38,7 @@ extension Game {
         guard hints, isMyTurn else { return nil }
         if phase == .draw { return TurnHint(piles: true) }
         // The selected cards are already a meld: only the button is left.
-        if selectionInfo != nil { return TurnHint(button: .layMeld) }
+        if selectionInfo != nil, layingProblem(0, selected) == nil { return TurnHint(button: .layMeld) }
         return me.opened ? hintAfterGoingDown : hintBeforeGoingDown
     }
 
@@ -58,8 +58,9 @@ extension Game {
     private var hintBeforeGoingDown: TurnHint {
         if stagedTotal >= minOpen { return TurnHint(button: .goDown) }
         let must = cardToPlace
-        let found = bestMelds(in: hand(startingWith: must))
-        if stagedTotal + found.reduce(0, { $0 + $1.value }) >= minOpen {
+        let found = leavingDiscard(bestMelds(in: hand(startingWith: must)), of: me.hand, using: must)
+        if stagedTotal + found.reduce(0, { $0 + $1.value }) >= minOpen,
+           layingProblem(0, Set(found.flatMap(\.cards).map(\.id))) == nil {
             let withMust = must.flatMap { must in found.first { $0.cards.contains(must) } }
             // The taken card can also be laid off after going down.
             if must == nil || withMust != nil || !targets(for: must!).isEmpty, let meld = withMust ?? found.first {
@@ -70,21 +71,24 @@ extension Game {
     }
 
     private var hintAfterGoingDown: TurnHint {
+        // You win the round by discarding your last card.
+        if me.hand.count == 1, cardToPlace == nil { return TurnHint(button: .discard) }
         // Cards you have already selected, with the places where they fit.
         let fitting = melds.filter { selectionFits($0) || !swappableJokers(in: $0).isEmpty }
         if !fitting.isEmpty { return TurnHint(cards: selected, melds: Set(fitting.map(\.id))) }
 
         if let must = cardToPlace {
             let options = candidates(in: hand(startingWith: must)).filter { $0.cards.contains(must) }
+                .flatMap { leavingDiscard([$0], of: me.hand, using: must) }
             if let best = options.max(by: { $0.score < $1.score }) { return TurnHint(cards: Set(best.cards.map(\.id))) }
             let places = targets(for: must)
             if !places.isEmpty { return TurnHint(cards: [must.id], melds: places) }
             return TurnHint(button: tookCardPending ? .putDiscardBack : .undoSwap)
         }
 
-        if let meld = findMelds(in: me.hand).first { return TurnHint(cards: Set(meld.cards.map(\.id))) }
-        // Like the computer: keep a joker, except when laying it off lets you go out.
-        for card in me.hand where !card.isJoker || me.hand.count <= 2 {
+        if let meld = leavingDiscard(findMelds(in: me.hand), of: me.hand).first { return TurnHint(cards: Set(meld.cards.map(\.id))) }
+        // Like the computer: keep a joker, until you have too few cards left for a new meld and a discard.
+        for card in me.hand where !card.isJoker || me.hand.count <= 3 {
             let places = targets(for: card)
             if !places.isEmpty { return TurnHint(cards: [card.id], melds: places) }
         }
@@ -94,7 +98,7 @@ extension Game {
     /// The melds on the table where you can lay off this card or swap it for a joker.
     private func targets(for card: Card) -> Set<Int> {
         Set(melds.filter { meld in
-            if analyze(meld.cards + [card]) != nil { return true }
+            if layingProblem(0, [card.id]) == nil, analyze(meld.cards + [card]) != nil { return true }
             // If the joker has to go back to the table, swapping may lead nowhere: do not suggest it.
             return jokerToHand && meld.info.layout.contains { canSwap(meld, $0, with: card) }
         }.map(\.id))

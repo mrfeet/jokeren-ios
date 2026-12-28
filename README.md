@@ -262,4 +262,5 @@ De tests dekken:
 - Om uit te komen heb je de eerste keer minstens 30 punten nodig (instelbaar: 30, 40 of 51).
 - Na het uitkomen mag je aanleggen en jokers ruilen.
 - Strafpunten voor kaarten in je hand: joker 25, aas 11, plaatjes 10, overige de kaartwaarde.
-- Heeft iedereen nog één kaart en past er niets meer op tafel, dan kan niemand meer uitgaan. De ronde stopt dan zonder winnaar en iedereen krijgt strafpunten voor de laatste kaart.
+- Je wint een ronde alleen door je laatste kaart af te leggen op de aflegstapel. Bij uitkomen, een combinatie leggen en aanleggen houd je dus altijd minstens één kaart over. Dat geldt ook voor de computer en online.
+- Heeft iedereen nog maar één of twee kaarten en past er niets meer op tafel, dan kan niemand meer uitgaan: een nieuwe combinatie kost drie kaarten en je houdt er dan geen over om af te leggen. De ronde stopt dan zonder winnaar en iedereen krijgt strafpunten voor zijn hand.

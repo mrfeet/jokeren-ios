@@ -442,9 +442,19 @@ final class Game {
         swaps.removeAll { $0 == swap }
     }
 
-    /// Ends the round if the player has no cards left.
+    /// Why player `pi` may not lay these cards from their hand on the table; nil if they may.
+    /// You only go out by discarding your last card, so a card to discard must always be left. A taken discard
+    /// that still has to be used is not such a card.
+    func layingProblem(_ pi: Int, _ ids: Set<Int>) -> MoveError? {
+        let rest = players[pi].hand.filter { !ids.contains($0.id) }
+        if rest.isEmpty { return .mustKeepCard }
+        if rest.count == 1, rest[0].id == tookID, tookCardPending(pi) { return .mustUseTakenCard }
+        return nil
+    }
+
+    /// Ends the round if the player has discarded their last card.
     private func checkOut(_ pi: Int) -> Bool {
-        guard players[pi].hand.isEmpty, !(players[pi].isHuman && !staged.isEmpty) else { return false }
+        guard players[pi].hand.isEmpty else { return false }
         endRound(winner: pi)
         return true
     }
@@ -458,12 +468,13 @@ final class Game {
     /// Nobody can ever go out any more (to be judged between two turns).
     ///
     /// At the end of a turn a hand is never larger than at the start: drawing and discarding cancel each other out
-    /// and swapping a joker is one for one. So if everyone has one card left, a player has at most two during
-    /// their turn. A new meld takes three, so the only way left to go out is by laying off a card.
+    /// and swapping a joker is one for one. So if everyone has at most two cards left, a player has at most three
+    /// during their turn. A new meld takes three and one card must be left to discard, so the only way left to go
+    /// out is by laying off cards.
     /// That ends when no card that can still get into a hand fits on the table. Laying off two cards at once
     /// does not help: if a pair fits, then one of the two also fits on its own.
     var isStuck: Bool {
-        guard players.count > 1, players.allSatisfy({ $0.hand.count == 1 }) else { return false }
+        guard players.count > 1, players.allSatisfy({ $0.hand.count <= 2 }) else { return false }
         var reachable = players.flatMap(\.hand) + stock + discard
         // A joker on the table only becomes available by swapping it. Swapping never makes another swap or a
         // new place to lay off possible, so looking once is enough.
@@ -475,7 +486,7 @@ final class Game {
         return !melds.contains { meld in reachable.contains { analyze(meld.cards + [$0]) != nil } }
     }
 
-    /// Nobody can go out any more: the round stops without a winner and everyone's last card counts as penalty points.
+    /// Nobody can go out any more: the round stops without a winner and the cards everyone still has count as penalty points.
     private func endRoundStuck() {
         say("")
         addLog(GameEvent(.stuck))
@@ -574,10 +585,12 @@ final class Game {
             _ = try inHand(plans.flatMap(\.cards)) // every card at most once
             let new = try plans.map(newMeld)
             guard !new.isEmpty, new.reduce(0, { $0 + $1.info.value }) >= minOpen else { throw MoveError.needPointsToOpen }
+            if let problem = layingProblem(pi, Set(plans.flatMap(\.cards))) { throw problem }
             return .open(new)
         case .meld(let plan):
             guard players[pi].opened else { throw MoveError.mustOpenFirst }
             let new = try newMeld(plan)
+            if let problem = layingProblem(pi, Set(plan.cards)) { throw problem }
             return .meld(new.cards, new.info)
         case .layOff(let id, let plan):
             let mi = try meldIndex(id)
@@ -586,6 +599,7 @@ final class Game {
             let all = analyzeAll(melds[mi].cards + cards)
             let kept = keptOptions(all, previous: melds[mi].info)
             guard let info = chooseOption(kept.isEmpty ? all : kept, jokers: plan.jokers) else { throw MoveError.doesNotFit }
+            if let problem = layingProblem(pi, Set(plan.cards)) { throw problem }
             return .layOff(mi, cards, info)
         case .swap(let id, let jokerID, let cardID):
             let mi = try meldIndex(id)
@@ -627,15 +641,12 @@ final class Game {
             for meld in new { placeMeld(pi, meld.cards, as: meld.info) }
             players[pi].opened = true
             addLog(GameEvent(.wentDown, pi, total: new.reduce(0) { $0 + $1.info.value }))
-            _ = checkOut(pi)
         case .meld(let cards, let info):
             placeMeld(pi, cards, as: info)
             addLog(GameEvent(.laidMeld, pi, type: info.type, value: info.value))
-            _ = checkOut(pi)
         case .layOff(let mi, let cards, let info):
             addTo(pi, meld: mi, cards, as: info)
             addLog(GameEvent(.addedCards, pi, cards: cards))
-            _ = checkOut(pi)
         case .swap(let mi, let slot, let card):
             swapJoker(pi, meld: mi, slot, with: card)
             addLog(GameEvent(.swappedJoker, pi))
@@ -730,6 +741,8 @@ final class Game {
             say(L.invalidMeld, warn: true)
             return
         }
+        // Also when staging: going down with your whole hand is not possible either.
+        if let problem = layingProblem(0, Set(cards.map(\.id))) { return warn(problem) }
         if options.count > 1 {
             jokerChoice = JokerChoice(target: .newMeld, cardIDs: cards.map(\.id), options: options)
             return
@@ -742,7 +755,6 @@ final class Game {
         if players[0].opened {
             guard play(.meld(MeldPlan(cards, as: info))) else { return }
             selected = []
-            if phase == .roundOver { return }
             say(L.laidDown)
         } else {
             let ids = Set(cards.map(\.id))
@@ -772,7 +784,7 @@ final class Game {
         guard play(.open(plans)) else { return }
         // Online: take the cards out of your hand already, until the host sends the new state.
         if remote != nil { players[0].hand.removeAll { ids.contains($0.id) } }
-        if phase != .roundOver { save() }
+        save()
     }
 
     func unstage() {
@@ -823,7 +835,7 @@ final class Game {
     /// The selected hand cards can now join this meld on the table together.
     func selectionFits(_ meld: Meld) -> Bool {
         let cards = selectedCards
-        guard canPlay, me.opened, !cards.isEmpty else { return false }
+        guard canPlay, me.opened, !cards.isEmpty, layingProblem(0, selected) == nil else { return false }
         return analyze(meld.cards + cards) != nil
     }
 
@@ -858,6 +870,7 @@ final class Game {
             say(L.doesNotFit, warn: true)
             return
         }
+        if let problem = layingProblem(0, Set(cards.map(\.id))) { return warn(problem) }
         // Jokers that were already on the table keep their meaning if possible. If not (you lay off the real
         // card that the joker represented), the joker moves over and all possibilities count.
         // If more than one is left, you choose which card the joker represents.
@@ -874,7 +887,6 @@ final class Game {
     private func layOff(_ cards: [Card], onMeld mi: Int, as info: MeldInfo) {
         guard play(.layOff(meld: melds[mi].id, MeldPlan(cards, as: info))) else { return }
         selected = []
-        if phase == .roundOver { return }
         say(L.addedToTable)
         save()
     }
@@ -927,18 +939,16 @@ final class Game {
         var mustUse = false
         var takeDiscard = false
         if phase == .draw, level != .easy, let top = discard.last, discardIsFree, freeCardHelps(pi, top) {
-            takeDiscard = true
+            takeDiscard = true // free: it does not have to be used
         } else if phase == .draw, level != .easy, let top = discard.last, !top.isJoker {
-            let melds = findMelds(in: players[pi].hand + [top])
+            let hand = players[pi].hand + [top]
+            let melds = leavingDiscard(findMelds(in: hand), of: hand, using: top)
             let uses = melds.contains { $0.cards.contains(top) }
             let total = melds.reduce(0) { $0 + $1.value }
-            let canLayOff = players[pi].opened && self.melds.contains { analyze($0.cards + [top]) != nil }
-            if uses && (players[pi].opened || total >= minOpen) {
-                takeDiscard = true
-                mustUse = true
-            } else if canLayOff && players[pi].hand.count > 2 {
-                takeDiscard = true
-            }
+            let canLayOff = players[pi].opened && hand.count > 1 && self.melds.contains { analyze($0.cards + [top]) != nil }
+            // With one or two cards left, laying off is the only way to go out.
+            mustUse = canLayOff || uses && (players[pi].opened || total >= minOpen)
+            takeDiscard = mustUse
         }
         let card: Card
         if phase == .play, let last = players[pi].hand.first(where: { $0.id == tookID }) ?? players[pi].hand.last {
@@ -961,12 +971,27 @@ final class Game {
         // 2. Go down, lay melds, lay off, swap jokers
         if !players[pi].opened {
             // The hard computer searches for the best division of its hand, so that it goes down sooner.
-            let found = level == .hard ? bestMelds(in: players[pi].hand) : findMelds(in: players[pi].hand)
-            let total = found.reduce(0) { $0 + $1.value }
-            if total >= minOpen {
+            // A taken discard must be in it; if it is not, the melds it was taken for still are an option.
+            let hand = players[pi].hand
+            let divisions = level == .hard ? [bestMelds(in: hand), findMelds(in: hand)] : [findMelds(in: hand)]
+            for division in divisions {
+                let found = leavingDiscard(division, of: hand, using: mustUse ? card : nil)
+                let total = found.reduce(0) { $0 + $1.value }
+                guard total >= minOpen, !mustUse || found.contains(where: { $0.cards.contains(card) }) else { continue }
                 for m in found { placeMeld(pi, m.cards) }
                 players[pi].opened = true
                 addLog(GameEvent(.wentDown, pi, total: total))
+                break
+            }
+        } else if mustUse {
+            // The taken discard goes first: other cards could take its place, or leave it as the last card.
+            let hand = players[pi].hand
+            if let m = leavingDiscard(findMelds(in: hand), of: hand, using: card).first(where: { $0.cards.contains(card) }) {
+                placeMeld(pi, m.cards)
+                addLog(GameEvent(.laidMelds, pi, count: 1))
+            } else if let mi = melds.firstIndex(where: { analyze($0.cards + [card]) != nil }) {
+                addTo(pi, meld: mi, [card])
+                addLog(GameEvent(.addedCards, pi, cards: [card]))
             }
         }
         if players[pi].opened {
@@ -985,7 +1010,7 @@ final class Game {
                     }
                 }
 
-                let found = findMelds(in: players[pi].hand)
+                let found = leavingDiscard(findMelds(in: players[pi].hand), of: players[pi].hand)
                 if !found.isEmpty {
                     for m in found { placeMeld(pi, m.cards) }
                     addLog(GameEvent(.laidMelds, pi, count: found.count))
@@ -995,9 +1020,10 @@ final class Game {
                 var laidOff = 0
                 for c in players[pi].hand {
                     if level == .easy && laidOff >= 1 { break }
+                    if players[pi].hand.count == 1 { break } // the last card goes on the discard pile
                     guard players[pi].hand.contains(c) else { continue }
-                    // The computer keeps a joker, except with two cards left: lay it off, discard the other and go out.
-                    if c.isJoker && players[pi].hand.count > 2 { continue }
+                    // The computer keeps a joker, until it has too few cards left for a new meld and a discard.
+                    if c.isJoker && players[pi].hand.count > 3 { continue }
                     if let mi = melds.firstIndex(where: { analyze($0.cards + [c]) != nil }) {
                         addTo(pi, meld: mi, [c])
                         addLog(GameEvent(.addedCards, pi, cards: [c]))
@@ -1006,14 +1032,14 @@ final class Game {
                     }
                 }
 
-                if !changed || players[pi].hand.isEmpty { break }
+                if !changed || players[pi].hand.count == 1 { break }
             }
         }
         // Without the rule "Take joker into hand" a swapped joker must go back to the table;
         // if it fits nowhere, the computer undoes the swap.
         for swap in pendingSwaps(pi) {
             guard let joker = players[pi].hand.first(where: { $0.id == swap.jokerID }) else { continue }
-            if let mi = melds.firstIndex(where: { analyze($0.cards + [joker]) != nil }) {
+            if players[pi].hand.count > 1, let mi = melds.firstIndex(where: { analyze($0.cards + [joker]) != nil }) {
                 addTo(pi, meld: mi, [joker])
                 addLog(GameEvent(.addedCards, pi, cards: [joker]))
             } else {
@@ -1021,11 +1047,6 @@ final class Game {
                 addLog(GameEvent(.putJokerBack, pi))
             }
         }
-        if mustUse, players[pi].hand.contains(card),
-           let m = findMelds(in: players[pi].hand).first(where: { $0.cards.contains(card) }) {
-            placeMeld(pi, m.cards)
-        }
-        if checkOut(pi) { return }
 
         guard await pause(600) else { return }
 

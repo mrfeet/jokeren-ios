@@ -63,10 +63,32 @@ struct HintTests {
     }
 
     @Test func aJokerIsKeptUntilYouCanGoOut() {
-        #expect(playing("* HS 2C").turnHint == TurnHint(button: .discard))
-        let last = playing("* HS")
-        #expect(last.turnHint?.cards == ids(last, "*"))
-        #expect(last.turnHint?.melds == [1, 2])
+        #expect(playing("* HS 2C 4D").turnHint == TurnHint(button: .discard))
+        // With three cards left a new meld is no longer possible: one has to be left to discard.
+        for hand in ["* HS 2C", "* HS"] {
+            let last = playing(hand)
+            #expect(last.turnHint?.cards == ids(last, "*"))
+            #expect(last.turnHint?.melds == [1, 2])
+        }
+    }
+
+    @Test func theLastCardIsDiscarded() {
+        let game = playing("8H")
+        #expect(game.turnHint == TurnHint(button: .discard))
+        game.select("8H")
+        #expect(game.turnHint == TurnHint(button: .discard))
+        #expect(!game.lightsUp(game.melds[0]))
+    }
+
+    @Test func aMeldNeverTakesTheWholeHand() {
+        let run = playing("2C 3C 4C 5C")
+        #expect(run.turnHint == TurnHint(cards: ids(run, "3C 4C 5C")))
+        run.select("2C 3C 4C 5C")
+        #expect(run.turnHint?.button == nil)
+        #expect(playing("2C 3C 4C").turnHint == TurnHint(button: .discard))
+        // The same for going down.
+        let down = playing("BS BH BD 2C 3C 4C", opened: false)
+        #expect(down.turnHint == TurnHint(cards: ids(down, "BS BH BD")))
     }
 
     @Test func goingDown() {
