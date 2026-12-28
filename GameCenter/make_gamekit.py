@@ -28,8 +28,11 @@ for item in json.loads((HERE / "achievements.json").read_text()):
         text, local = item[language], f"{full}-{locale}"
         texts[full].append({"localID": local, "locale": locale, "name": text["title"],
                             "beforeEarnedDescription": text["before"], "afterEarnedDescription": text["after"]})
-        shutil.copy(HERE / "images" / f"{item['id']}.jpg", target / f"{local}.jpg")
-        images[local] = [{"localID": local, "url": f"{local}.jpg"}]  # a picture belongs to a language
+        # A picture belongs to a language; Xcode keeps them in a folder per language.
+        url = f"{locale}/AchievementImage-{local}.jpeg"
+        (target / locale).mkdir(exist_ok=True)
+        shutil.copy(HERE / "images" / f"{item['id']}.jpg", target / url)
+        images[local] = [{"localID": local, "url": url}]
 (target / "gameCenterResources.json").write_text(json.dumps({
     "meta": {"version": "2024-11-15"},
     "resources": {"achievementImages": images, "achievementLocalizations": texts, "achievements": achievements},
