@@ -182,11 +182,22 @@ In een debug-build staat bij *Nieuw spel* ook **Melding naspelen…**. Kies daar
 
 Een online spel heeft geen code, ook niet in een debug-build en ook niet bij de gastheer: wie de code kent, kent alle kaarten.
 
+## Website op de NAS zetten
+
+`./deploy-website.sh` zet de map `website/` met `rsync` via SSH op de Synology. Het script laat eerst zien wat er verandert en doet pas iets als je `ja` typt; met `--preview` blijft het bij kijken.
+
+1. Zet op de NAS SSH aan (Configuratiescherm > Terminal & SNMP) en rsync (Bestandsservices > rsync).
+2. Kopieer `Config/deploy-website.conf.example` naar `Config/deploy-website.conf` en vul adres, gebruikersnaam en map in. Dat bestand komt niet in git.
+3. De map moet al bestaan op de NAS en een eigen map binnen de gedeelde map zijn. De eerste keer verwijdert het script niets; daarna ruimt het alleen in die map bestanden op die niet meer in `website/` staan.
+
+Zonder SSH-sleutel vraagt het script één keer om je NAS-wachtwoord.
+
 ## Bestanden
 
 | Bestand | Inhoud |
 | --- | --- |
 | `website/` | De website over de app: voorpagina, `ondersteuning/`, `privacy/` en screenshots, met de Engelse versies in `en/`; alleen HTML zonder JavaScript. Voer elke wijziging in beide talen door |
+| `deploy-website.sh` | Zet `website/` op de Synology NAS |
 | `Config/Shared.xcconfig` | Gedeelde build-instellingen; laadt `Local.xcconfig` als die bestaat |
 | `Config/Local.xcconfig.example` | Voorbeeld voor je eigen `Local.xcconfig` met je Team ID |
 | `Jokeren/Cards.swift` | Kaarten, het deck en de controle van sets en rijen (`analyze`) |

@@ -4,4 +4,5 @@ DerivedData/
 *.xcuserstate
 build/
 Config/Local.xcconfig
+Config/deploy-website.conf
 AppStore/assets/
