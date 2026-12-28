@@ -125,6 +125,9 @@ final class Game {
     var hints = true
     /// Whether anyone has already drawn a card from the (face-down) draw pile this round.
     var stockDrawn = false
+    /// How many players still get their first turn of this round after the current turn. Until that is 0 nobody may
+    /// win the round. The last player may already win in their own first turn.
+    var firstTurnsToCome = 0
     /// The jokers that were swapped this turn.
     var swaps: [JokerSwap] = []
     var roundResult: RoundResult?
@@ -293,6 +296,7 @@ final class Game {
         }
         discard = [deck.removeLast()]
         stockDrawn = false
+        firstTurnsToCome = players.count - 1
         stock = deck
         sortHand(bySuit: true)
         freshDeal = true
@@ -352,6 +356,7 @@ final class Game {
 
     private func nextTurn() {
         current = (current + 1) % players.count
+        firstTurnsToCome = max(0, firstTurnsToCome - 1)
         startTurn()
     }
 
@@ -442,14 +447,20 @@ final class Game {
         swaps.removeAll { $0 == swap }
     }
 
+    /// How many cards you must keep when laying cards on the table. You only go out by discarding your last card,
+    /// so one card must be left for that. Until everyone has had a turn nobody may go out: then one more must be left.
+    var cardsToKeep: Int { firstTurnsToCome == 0 ? 1 : 2 }
+
     /// Why player `pi` may not lay these cards from their hand on the table; nil if they may.
-    /// You only go out by discarding your last card, so a card to discard must always be left. A taken discard
-    /// that still has to be used is not such a card.
+    /// A taken discard that still has to be used is not a card you can keep.
+    ///
+    /// Checking this when laying is enough: before discarding there are always `cardsToKeep` cards in the hand.
     func layingProblem(_ pi: Int, _ ids: Set<Int>) -> MoveError? {
         let rest = players[pi].hand.filter { !ids.contains($0.id) }
-        if rest.isEmpty { return .mustKeepCard }
-        if rest.count == 1, rest[0].id == tookID, tookCardPending(pi) { return .mustUseTakenCard }
-        return nil
+        let mustUse = tookCardPending(pi) ? tookID : nil
+        if rest.filter({ $0.id != mustUse }).count >= cardsToKeep { return nil }
+        if rest.count >= cardsToKeep { return .mustUseTakenCard }
+        return firstTurnsToCome == 0 ? .mustKeepCard : .waitForFirstTurns
     }
 
     /// Ends the round if the player has discarded their last card.
@@ -942,10 +953,10 @@ final class Game {
             takeDiscard = true // free: it does not have to be used
         } else if phase == .draw, level != .easy, let top = discard.last, !top.isJoker {
             let hand = players[pi].hand + [top]
-            let melds = leavingDiscard(findMelds(in: hand), of: hand, using: top)
+            let melds = leavingDiscard(findMelds(in: hand), of: hand, using: top, keep: cardsToKeep)
             let uses = melds.contains { $0.cards.contains(top) }
             let total = melds.reduce(0) { $0 + $1.value }
-            let canLayOff = players[pi].opened && hand.count > 1 && self.melds.contains { analyze($0.cards + [top]) != nil }
+            let canLayOff = players[pi].opened && hand.count > cardsToKeep && self.melds.contains { analyze($0.cards + [top]) != nil }
             // With one or two cards left, laying off is the only way to go out.
             mustUse = canLayOff || uses && (players[pi].opened || total >= minOpen)
             takeDiscard = mustUse
@@ -975,7 +986,7 @@ final class Game {
             let hand = players[pi].hand
             let divisions = level == .hard ? [bestMelds(in: hand), findMelds(in: hand)] : [findMelds(in: hand)]
             for division in divisions {
-                let found = leavingDiscard(division, of: hand, using: mustUse ? card : nil)
+                let found = leavingDiscard(division, of: hand, using: mustUse ? card : nil, keep: cardsToKeep)
                 let total = found.reduce(0) { $0 + $1.value }
                 guard total >= minOpen, !mustUse || found.contains(where: { $0.cards.contains(card) }) else { continue }
                 for m in found { placeMeld(pi, m.cards) }
@@ -986,7 +997,8 @@ final class Game {
         } else if mustUse {
             // The taken discard goes first: other cards could take its place, or leave it as the last card.
             let hand = players[pi].hand
-            if let m = leavingDiscard(findMelds(in: hand), of: hand, using: card).first(where: { $0.cards.contains(card) }) {
+            let found = leavingDiscard(findMelds(in: hand), of: hand, using: card, keep: cardsToKeep)
+            if let m = found.first(where: { $0.cards.contains(card) }) {
                 placeMeld(pi, m.cards)
                 addLog(GameEvent(.laidMelds, pi, count: 1))
             } else if let mi = melds.firstIndex(where: { analyze($0.cards + [card]) != nil }) {
@@ -1010,7 +1022,7 @@ final class Game {
                     }
                 }
 
-                let found = leavingDiscard(findMelds(in: players[pi].hand), of: players[pi].hand)
+                let found = leavingDiscard(findMelds(in: players[pi].hand), of: players[pi].hand, keep: cardsToKeep)
                 if !found.isEmpty {
                     for m in found { placeMeld(pi, m.cards) }
                     addLog(GameEvent(.laidMelds, pi, count: found.count))
@@ -1020,7 +1032,7 @@ final class Game {
                 var laidOff = 0
                 for c in players[pi].hand {
                     if level == .easy && laidOff >= 1 { break }
-                    if players[pi].hand.count == 1 { break } // the last card goes on the discard pile
+                    if players[pi].hand.count <= cardsToKeep { break }
                     guard players[pi].hand.contains(c) else { continue }
                     // The computer keeps a joker, until it has too few cards left for a new meld and a discard.
                     if c.isJoker && players[pi].hand.count > 3 { continue }
@@ -1032,14 +1044,14 @@ final class Game {
                     }
                 }
 
-                if !changed || players[pi].hand.count == 1 { break }
+                if !changed || players[pi].hand.count <= cardsToKeep { break }
             }
         }
         // Without the rule "Take joker into hand" a swapped joker must go back to the table;
         // if it fits nowhere, the computer undoes the swap.
         for swap in pendingSwaps(pi) {
             guard let joker = players[pi].hand.first(where: { $0.id == swap.jokerID }) else { continue }
-            if players[pi].hand.count > 1, let mi = melds.firstIndex(where: { analyze($0.cards + [joker]) != nil }) {
+            if players[pi].hand.count > cardsToKeep, let mi = melds.firstIndex(where: { analyze($0.cards + [joker]) != nil }) {
                 addTo(pi, meld: mi, [joker])
                 addLog(GameEvent(.addedCards, pi, cards: [joker]))
             } else {
@@ -1139,6 +1151,7 @@ extension Game {
         var computerRng: SeededGenerator?
         var freeSingleDiscard: Bool?
         var stockDrawn: Bool?
+        var firstTurnsToCome: Int?
         var hints: Bool?
         var replayStart: ReplayStart?
         var moves: [PlayedMove]?
@@ -1154,7 +1167,8 @@ extension Game {
                  roundResult: roundResult, started: started, dealer: dealer, meldCounter: meldCounter,
                  roundCodes: roundCodes.isEmpty ? nil : roundCodes,
                  roundCode: roundCode, cardRng: cardRng, computerRng: computerRng,
-                 freeSingleDiscard: freeSingleDiscard, stockDrawn: stockDrawn, hints: hints,
+                 freeSingleDiscard: freeSingleDiscard, stockDrawn: stockDrawn,
+                 firstTurnsToCome: firstTurnsToCome, hints: hints,
                  replayStart: replayStart, moves: moves.isEmpty ? nil : moves,
                  achievementNotes: achievementNotes)
     }
@@ -1195,6 +1209,7 @@ extension Game {
         if let rng = s.computerRng { computerRng = rng }
         freeSingleDiscard = s.freeSingleDiscard ?? false
         stockDrawn = s.stockDrawn ?? false
+        firstTurnsToCome = s.firstTurnsToCome ?? 0
         hints = s.hints ?? true
         replayStart = s.replayStart
         moves = s.moves ?? []

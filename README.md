@@ -262,4 +262,5 @@ De tests dekken:
 - Na het uitkomen mag je aanleggen en jokers ruilen.
 - Strafpunten voor kaarten in je hand: joker 25, aas 11, plaatjes 10, overige de kaartwaarde.
 - Je wint een ronde alleen door je laatste kaart af te leggen op de aflegstapel. Bij uitkomen, een combinatie leggen en aanleggen houd je dus altijd minstens één kaart over. Dat geldt ook voor de computer en online.
+- Een ronde winnen mag pas als iedereen in die ronde een keer aan de beurt is geweest. Tot die tijd houd je bij het leggen minstens twee kaarten over: één om af te leggen en één op je hand. Wie als laatste zijn eerste beurt krijgt, mag dan al winnen. Dit is een vaste regel, geen speloptie.
 - Heeft iedereen nog maar één of twee kaarten en past er niets meer op tafel, dan kan niemand meer uitgaan: een nieuwe combinatie kost drie kaarten en je houdt er dan geen over om af te leggen. De ronde stopt dan zonder winnaar en iedereen krijgt strafpunten voor zijn hand.

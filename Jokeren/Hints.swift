@@ -58,7 +58,7 @@ extension Game {
     private var hintBeforeGoingDown: TurnHint {
         if stagedTotal >= minOpen { return TurnHint(button: .goDown) }
         let must = cardToPlace
-        let found = leavingDiscard(bestMelds(in: hand(startingWith: must)), of: me.hand, using: must)
+        let found = leavingDiscard(bestMelds(in: hand(startingWith: must)), of: me.hand, using: must, keep: cardsToKeep)
         if stagedTotal + found.reduce(0, { $0 + $1.value }) >= minOpen,
            layingProblem(0, Set(found.flatMap(\.cards).map(\.id))) == nil {
             let withMust = must.flatMap { must in found.first { $0.cards.contains(must) } }
@@ -79,14 +79,16 @@ extension Game {
 
         if let must = cardToPlace {
             let options = candidates(in: hand(startingWith: must)).filter { $0.cards.contains(must) }
-                .flatMap { leavingDiscard([$0], of: me.hand, using: must) }
+                .flatMap { leavingDiscard([$0], of: me.hand, using: must, keep: cardsToKeep) }
             if let best = options.max(by: { $0.score < $1.score }) { return TurnHint(cards: Set(best.cards.map(\.id))) }
             let places = targets(for: must)
             if !places.isEmpty { return TurnHint(cards: [must.id], melds: places) }
             return TurnHint(button: tookCardPending ? .putDiscardBack : .undoSwap)
         }
 
-        if let meld = leavingDiscard(findMelds(in: me.hand), of: me.hand).first { return TurnHint(cards: Set(meld.cards.map(\.id))) }
+        if let meld = leavingDiscard(findMelds(in: me.hand), of: me.hand, keep: cardsToKeep).first {
+            return TurnHint(cards: Set(meld.cards.map(\.id)))
+        }
         // Like the computer: keep a joker, until you have too few cards left for a new meld and a discard.
         for card in me.hand where !card.isJoker || me.hand.count <= 3 {
             let places = targets(for: card)

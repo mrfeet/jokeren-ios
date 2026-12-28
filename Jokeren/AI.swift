@@ -79,27 +79,31 @@ func findMelds(in hand: [Card]) -> [Candidate] {
     return result
 }
 
-/// The last card always goes on the discard pile, so melds may not take the whole hand. If `melds` would, this
-/// frees a card: one from a longer meld if possible, otherwise the cheapest meld stays in the hand.
+/// The melds may not take the whole hand: `keep` cards must be left (see `Game.cardsToKeep`). If they take too many,
+/// this frees cards one by one: from a longer meld if possible, otherwise the cheapest meld stays in the hand.
 /// The meld with `card` (a taken discard that must be used) keeps that card.
-func leavingDiscard(_ melds: [Candidate], of hand: [Card], using card: Card? = nil) -> [Candidate] {
-    guard !melds.isEmpty, melds.reduce(0, { $0 + $1.cards.count }) >= hand.count else { return melds }
-    var best: (loss: Int, melds: [Candidate])?
-    for (i, meld) in melds.enumerated() where meld.cards.count > 3 {
-        for out in meld.cards where out != card {
-            let rest = meld.cards.filter { $0 != out }
-            guard let info = analyze(rest) else { continue }
-            let loss = meld.value - info.value
-            if let best, best.loss <= loss { continue }
-            var shorter = melds
-            shorter[i] = Candidate(cards: rest, value: info.value, jokers: rest.filter(\.isJoker).count)
-            best = (loss, shorter)
+func leavingDiscard(_ melds: [Candidate], of hand: [Card], using card: Card? = nil, keep: Int = 1) -> [Candidate] {
+    var melds = melds
+    while !melds.isEmpty, melds.reduce(0, { $0 + $1.cards.count }) > hand.count - keep {
+        var best: (loss: Int, index: Int, meld: Candidate)?
+        for (i, meld) in melds.enumerated() where meld.cards.count > 3 {
+            for out in meld.cards where out != card {
+                let rest = meld.cards.filter { $0 != out }
+                guard let info = analyze(rest) else { continue }
+                let loss = meld.value - info.value
+                if let best, best.loss <= loss { continue }
+                best = (loss, i, Candidate(cards: rest, value: info.value, jokers: rest.filter(\.isJoker).count))
+            }
         }
+        if let best {
+            melds[best.index] = best.meld
+            continue
+        }
+        let spare = melds.indices.filter { i in !melds[i].cards.contains { $0 == card } }
+        guard let drop = spare.min(by: { melds[$0].value < melds[$1].value }) else { return [] }
+        melds.remove(at: drop)
     }
-    if let best { return best.melds }
-    let spare = melds.indices.filter { i in !melds[i].cards.contains { $0 == card } }
-    guard let drop = spare.min(by: { melds[$0].value < melds[$1].value }) else { return [] }
-    return melds.enumerated().filter { $0.offset != drop }.map(\.element)
+    return melds
 }
 
 // MARK: - Difficulty

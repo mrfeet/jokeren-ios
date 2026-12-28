@@ -115,6 +115,25 @@ struct AITurnTests {
         }
     }
 
+    /// Until everyone has had a turn the computer keeps a card after its discard, also with a taken discard.
+    @Test(arguments: ["8H", "4H"], Difficulty.allCases)
+    func computerCannotWinBeforeEveryoneHadATurn(hand: String, level: Difficulty) async {
+        for toCome in [1, 0] {
+            let game = makeGame(hands: [cards("AS HS"), cards(hand + " 2C", from: 50)], stock: cards("9H", from: 100),
+                                discard: cards("3H", from: 110), melds: [meld("5H 6H 7H", id: 1)], opened: [false, true])
+            game.players[1].hand.append(contentsOf: cards("10H", from: 60))
+            game.players[1].difficulty = level
+            game.current = 1
+            game.firstTurnsToCome = toCome
+            await game.aiTurn(1)
+            #expect(game.discard.last?.id != 110)
+            if toCome == 1 {
+                #expect(game.roundResult == nil && !game.players[1].hand.isEmpty && game.current == 0)
+                #expect(game.firstTurnsToCome == 0)
+            }
+        }
+    }
+
     @Test func computerGoesDownWithItsWholeHandExceptOneCard() async {
         for level in [Difficulty.normal, .hard] {
             let game = makeGame(hands: [cards("AS HS"), cards("BS BH BD 2C 3C 4C", from: 50)],
@@ -183,6 +202,7 @@ struct SimulationTests {
             steps += 1
         }
         let result = try #require(game.roundResult, "de ronde eindigde niet (run \(run))")
+        #expect(game.firstTurnsToCome == 0)
 
         let ids = game.allCards.map(\.id)
         #expect(ids.count == 108)
