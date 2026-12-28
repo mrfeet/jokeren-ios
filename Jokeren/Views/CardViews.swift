@@ -156,6 +156,7 @@ struct MeldView: View {
                         CardView(card: slot.card, width: cardWidth,
                                  jokerLabel: rankLabel(slot.rank) + slot.suit.symbol)
                             .cardSpot(place, card: slot.card)
+                            .lessonSpot(.joker(slot.card.id))
                             .overlay(RoundedRectangle(cornerRadius: cardWidth * 0.13)
                                 .stroke(swappableJokers.contains(slot.card.id) ? Color.jokerPurple : .clear, lineWidth: 3))
                             .onTapGesture {
