@@ -62,7 +62,7 @@ extension Game {
         if stagedTotal + found.reduce(0, { $0 + $1.value }) >= minOpen,
            layingProblem(0, Set(found.flatMap(\.cards).map(\.id))) == nil {
             let withMust = must.flatMap { must in found.first { $0.cards.contains(must) } }
-            // The taken card can also be laid off after going down.
+            // The taken card can also be laid off or swapped after going down.
             if must == nil || withMust != nil || !targets(for: must!).isEmpty, let meld = withMust ?? found.first {
                 return TurnHint(cards: Set(meld.cards.map(\.id)))
             }
@@ -97,9 +97,11 @@ extension Game {
         return TurnHint(button: .discard)
     }
 
-    /// The melds on the table where you can lay off this card or swap it for a joker.
+    /// The melds on the table where you can lay off this card or swap it for a joker. Before going down: where you can
+    /// do that right after it, in the same turn.
     private func targets(for card: Card) -> Set<Int> {
         Set(melds.filter { meld in
+            guard me.opened ? mayChange(0, meld) : !layOffNextTurn else { return false }
             if layingProblem(0, [card.id]) == nil, analyze(meld.cards + [card]) != nil { return true }
             // If the joker has to go back to the table, swapping may lead nowhere: do not suggest it.
             return jokerToHand && meld.info.layout.contains { canSwap(meld, $0, with: card) }

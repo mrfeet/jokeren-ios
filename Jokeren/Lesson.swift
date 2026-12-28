@@ -5,7 +5,7 @@ import Observation
 // deals fixed cards, decides which tap is next and fixes what Anna discards. Texts are in `LessonTexts.swift`.
 
 /// The lessons, in order. The first three are together one round, for people who do not know Jokeren;
-/// `app` is one turn for people who only want to get to know the app.
+/// `app` is two turns for people who only want to get to know the app.
 enum LessonID: String, CaseIterable, Identifiable {
     case first, second, third, app
 
@@ -138,11 +138,12 @@ extension LessonID {
             return LessonPlan(
                 hand: "5C 5D 8H 9H * 10D QD 7S 9S KS 2H AC JC",
                 anna: "AS 2C 4H 4C 6S 7D 8C 10S QH 3S",
-                discard: "6C 5S", melds: [(1, "JD * KD")],
+                discard: "6C 5S", stock: "KC 6D", melds: [(1, "JD * KD")], annaDiscards: ["KC"],
                 steps: [LessonStep(action: .sortByRank), .draw(fromDiscard: true),
                         .on(.layMeld, "5S 5C 5D"), .on(.layMeld, "8H 9H *"), LessonStep(action: .goDown),
+                        .on(.discard, "KS"), .watch, .draw(),
                         .on(.layOff, "10D"), .on(.swapJoker, "QD"), .on(.layMeld, "* 7S 9S"),
-                        .on(.discard, "KS"), .read(.menu), .finish])
+                        .read(.menu), .finish])
         }
     }
 }

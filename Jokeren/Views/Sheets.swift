@@ -16,6 +16,7 @@ struct SetupView: View {
     @AppStorage(OptionKey.jokerToHand) private var jokerToHand = true
     @AppStorage(OptionKey.exactSetSwap) private var exactSetSwap = false
     @AppStorage(OptionKey.freeSingleDiscard) private var freeSingleDiscard = false
+    @AppStorage(OptionKey.layOffNextTurn) private var layOffNextTurn = true
     @AppStorage(OptionKey.hints) private var hints = true
     @Environment(\.dismiss) private var dismiss
     /// The lesson that is open.
@@ -44,7 +45,8 @@ struct SetupView: View {
     private var setup: GameSetup {
         GameSetup(opponents: opponents, minOpen: minOpen, endScore: endScore,
                   difficulty: Difficulty(rawValue: difficulty) ?? .standard, jokerToHand: jokerToHand,
-                  exactSetSwap: exactSetSwap, freeSingleDiscard: freeSingleDiscard, hints: hints, code: code)
+                  exactSetSwap: exactSetSwap, freeSingleDiscard: freeSingleDiscard,
+                  layOffNextTurn: layOffNextTurn, hints: hints, code: code)
     }
 
     var body: some View {
@@ -55,7 +57,7 @@ struct SetupView: View {
                         Text(L.setupIntro)
                         NavigationLink {
                             RulesList(minOpen: minOpen, jokerToHand: jokerToHand, exactSetSwap: exactSetSwap,
-                                      freeSingleDiscard: freeSingleDiscard)
+                                      freeSingleDiscard: freeSingleDiscard, layOffNextTurn: layOffNextTurn)
                         } label: {
                             Label(L.howToPlay, systemImage: "questionmark.circle")
                         }

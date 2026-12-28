@@ -32,6 +32,8 @@ struct ReplayScript: Equatable {
         let jokerToHand: Bool
         let exactSetSwap: Bool
         let freeSingleDiscard: Bool
+        /// Missing in a report from a version without this rule.
+        let layOffNextTurn: Bool?
         let start: ReplayStart
         /// The round the game was in.
         let round: Int
@@ -50,7 +52,8 @@ extension ReplayScript {
         guard game.remote == nil, let start = game.replayStart, game.players.count > 1 else { return nil }
         header = Header(app: app, difficulty: game.players[1].difficulty, minOpen: game.minOpen, endScore: game.endScore,
                         jokerToHand: game.jokerToHand, exactSetSwap: game.exactSetSwap,
-                        freeSingleDiscard: game.freeSingleDiscard, start: start, round: game.round,
+                        freeSingleDiscard: game.freeSingleDiscard, layOffNextTurn: game.layOffNextTurn,
+                        start: start, round: game.round,
                         end: game.isStable ? game.checksum : nil)
         moves = game.moves
     }

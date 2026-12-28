@@ -11,12 +11,13 @@ struct RulesView: View {
     var jokerToHand = true
     var exactSetSwap = false
     var freeSingleDiscard = false
+    var layOffNextTurn = true
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
             RulesList(minOpen: minOpen, jokerToHand: jokerToHand, exactSetSwap: exactSetSwap,
-                      freeSingleDiscard: freeSingleDiscard)
+                      freeSingleDiscard: freeSingleDiscard, layOffNextTurn: layOffNextTurn)
                 .toolbar { Button(L.done) { dismiss() } }
         }
     }
@@ -28,10 +29,11 @@ struct RulesList: View {
     var jokerToHand = true
     var exactSetSwap = false
     var freeSingleDiscard = false
+    var layOffNextTurn = true
 
     var body: some View {
         List(L.rules(minOpen: minOpen, jokerToHand: jokerToHand, exactSetSwap: exactSetSwap,
-                     freeSingleDiscard: freeSingleDiscard), id: \.topic) { rule in
+                     freeSingleDiscard: freeSingleDiscard, layOffNextTurn: layOffNextTurn), id: \.topic) { rule in
             VStack(alignment: .leading, spacing: 4) {
                 Text(rule.title).font(.headline)
                 Text(rule.text)

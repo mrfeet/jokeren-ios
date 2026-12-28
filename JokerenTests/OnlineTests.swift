@@ -117,7 +117,7 @@ private final class Bench {
             for card in g.me.hand where g.canPlay && g.me.hand.count > g.cardsToKeep {
                 // Keep a joker as long as a new meld is possible.
                 if card.isJoker, g.me.hand.count > 3 { continue }
-                guard let meld = g.melds.first(where: { analyze($0.cards + [card]) != nil }) else { continue }
+                guard let meld = g.melds.first(where: { g.mayChange(0, $0) && analyze($0.cards + [card]) != nil }) else { continue }
                 g.selected = [card.id]
                 g.tapMeld(meld.id, slot: nil)
                 if let choice = g.jokerChoice { g.resolveJokerChoice(choice, with: choice.options[0]) }
@@ -444,6 +444,33 @@ struct OnlineTests {
         await bench.settle()
         #expect(g.roundResult == nil)
         #expect(bench.tables.values.allSatisfy { $0.game.firstTurnsToCome == 1 })
+    }
+
+    @Test func hostRefusesLayingOffInTheTurnOfGoingDown() async throws {
+        let bench = await Bench(["A", "B"])
+        bench["A"].start(GameSetup(endScore: 100), bots: 0)
+        await bench.settle()
+        let g = bench.host.game, seat = g.current, id = ["A", "B"][seat]
+        g.melds = [meld("5H 6H 7H", id: 90, owner: 1 - seat, from: 500)]
+        g.players[seat].hand = cards("HS HH HD 8H 2C 3S", from: 540)
+        g.phase = .play
+        let set = Array(g.players[seat].hand.prefix(3)), eight = g.players[seat].hand[3]
+        bench.host.receive(.open([MeldPlan(set, as: try #require(analyze(set)))]), from: id)
+        await bench.settle()
+        let mine = bench[id].game
+        #expect(bench.tables.values.allSatisfy { $0.game.openedThisTurn && $0.game.layOffNextTurn })
+        // On the device itself the run of the other does not light up, your own set would.
+        mine.selected = [eight.id]
+        #expect(!mine.melds.contains { mine.selectionFits($0) })
+        #expect(mine.melds.map { mine.mayChange(0, $0) } == [false, true])
+        // Straight to the host, as a changed app could do.
+        let info = try #require(analyze(g.melds[0].cards + [eight]))
+        bench.host.receive(.layOff(meld: 90, MeldPlan([eight], as: info)), from: id)
+        await bench.settle()
+        #expect(g.melds[0].cards.count == 3 && mine.message == L.waitToLayOff)
+        bench.host.receive(.discard(544), from: id)
+        await bench.settle()
+        #expect(bench.tables.values.allSatisfy { !$0.game.openedThisTurn })
     }
 
     @Test func hostRefusesToLayTheLastCard() async throws {

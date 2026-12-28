@@ -27,7 +27,7 @@ extension Strings {
     }
     var learnApp: String { t("Leer de app kennen", "Get to know the app") }
     var learnAppDetail: String {
-        t("Ik ken Jokeren al. Eén beurt met alle knoppen.", "I already know Jokeren. One turn with all the buttons.")
+        t("Ik ken Jokeren al. Twee beurten met alle knoppen.", "I already know Jokeren. Two turns with all the buttons.")
     }
     var skipLessons: String { t("Overslaan", "Skip") }
     /// Read aloud right after you turn on the switch, so you hear at once that it works.
@@ -97,15 +97,15 @@ extension Strings {
                   "Anna used a joker. A joker replaces any card you like. Here it is {JC}."),
                 t("Jij bent weer aan de beurt. Aan {8S} heb je niets, dus pak een kaart van de stapel.",
                   "It's your turn again. {8S} is no use to you, so draw a card from the stock."),
-                t("Kijk eens naar Anna's rij: jouw {9C} past vóór {10C}. Na het uitkomen mag je kaarten aanleggen bij elke combinatie op tafel. Tik op {9C}.",
-                  "Look at Anna's run: your {9C} fits before {10C}. Once you're down, you may add cards to any combination on the table. Tap {9C}."),
+                t("Kijk eens naar Anna's rij: jouw {9C} past vóór {10C}. Je bent in je vorige beurt uitgekomen. Vanaf nu mag je kaarten aanleggen bij elke combinatie op tafel. Tik op {9C}.",
+                  "Look at Anna's run: your {9C} fits before {10C}. You went down in your last turn. From now on you may add cards to any combination on the table. Tap {9C}."),
                 t("Een gouden rand betekent: hier past je kaart. Tik op Anna's rij.",
                   "A gold border means: your card fits here. Tap Anna's run."),
                 t("Aan {QH} heb je nu niets. Tik erop en tik dan op ‘\(discard)’.",
                   "{QH} is no use to you now. Tap it, then tap ‘\(discard)’."),
                 t("Anna is aan de beurt.", "It's Anna's turn."),
-                t("Anna legde {3H} aan bij jouw rij. Dat mag zij ook, want ze is uitgekomen.",
-                  "Anna added {3H} to your run. She may do that too, because she is down."),
+                t("Anna legde {3H} aan bij jouw rij. Dat mag zij ook, want ze is een beurt eerder uitgekomen.",
+                  "Anna added {3H} to your run. She may do that too, because she went down a turn earlier."),
                 t("Anna legde {3D} af. Die kun jij gebruiken, bij {AD} en {2D}! Tik op de aflegstapel.",
                   "Anna discarded {3D}. You can use it, with {AD} and {2D}! Tap the discard pile."),
                 t("Let op: een kaart van de aflegstapel moet je in dezelfde beurt gebruiken. Tik op {AD}, {2D} en {3D}.",
@@ -147,14 +147,16 @@ extension Strings {
                   "Tap {8H}, {9H} and the joker, then ‘\(layMeld)’ again."),
                 t("Je combinaties liggen klaar, maar nog niet op tafel. In een spel haal je ze terug met ‘\(takeBack)’. Je hebt genoeg punten: tik op ‘\(goDown)’.",
                   "Your combinations are prepared, but not on the table yet. In a game, ‘\(takeBack)’ returns them to your hand. You have enough points: tap ‘\(goDown)’."),
-                t("Aanleggen: tik op {10D} en dan op Anna's rij met de gouden rand.",
-                  "Adding: tap {10D}, then Anna's run with the gold border."),
+                t("Afleggen: tik op {KS} en dan op ‘\(discard)’. Op de aflegstapel tikken kan ook.",
+                  "Discarding: tap {KS}, then ‘\(discard)’. Tapping the discard pile works too."),
+                t("Anna is aan de beurt.", "It's Anna's turn."),
+                t("Jij bent weer aan de beurt. Pak een kaart van de stapel.", "It's your turn again. Draw a card from the stock."),
+                t("Aanleggen bij een ander of zijn joker ruilen mag pas vanaf de beurt na het uitkomen, dus nu wel. Tik op {10D} en dan op Anna's rij met de gouden rand.",
+                  "You may only add to someone else's combination or swap their joker from the turn after going down, so now you can. Tap {10D}, then Anna's run with the gold border."),
                 t("Een joker ruilen: tik op {QD} en dan op de joker met de paarse rand.",
                   "Swapping a joker: tap {QD}, then the joker with the purple border."),
                 t("De joker zit nu in je hand. Tik op de joker, {7S} en {9S}, en op ‘\(layMeld)’. Na het uitkomen gaat een combinatie meteen op tafel.",
                   "The joker is now in your hand. Tap the joker, {7S} and {9S}, then ‘\(layMeld)’. Once you're down, a combination goes straight to the table."),
-                t("Afleggen: tik op {KS} en dan op ‘\(discard)’. Op de aflegstapel tikken kan ook.",
-                  "Discarding: tap {KS}, then ‘\(discard)’. Tapping the discard pile works too."),
                 t("Bovenaan vind je het verloop, de spelregels en de instellingen. Weet je in een spel even niet verder? Wacht 20 seconden, dan wiebelt wat je kunt doen.",
                   "At the top you'll find the history, the rules and the settings. Stuck during a game? Wait 20 seconds and whatever you can do will wiggle."),
                 t("Dat was alles. Veel plezier!", "That's all. Have fun!"),
