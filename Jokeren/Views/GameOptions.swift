@@ -244,20 +244,35 @@ struct GameOptionsForm: View {
                 Text(L.penaltyLimit(200)).tag(200)
                 Text(L.oneRound).tag(0)
             }
-            Toggle(L.jokerToHand, isOn: $jokerToHand)
-            Toggle(L.exactSetSwap, isOn: $exactSetSwap)
-            Toggle(L.freeSingleDiscard, isOn: $freeSingleDiscard)
-            Toggle(L.hints, isOn: $hints)
+            RuleToggle(title: L.jokerToHand, help: L.jokerToHandFooter, isOn: $jokerToHand)
+            RuleToggle(title: L.exactSetSwap, help: L.exactSetSwapFooter, isOn: $exactSetSwap)
+            RuleToggle(title: L.freeSingleDiscard, help: L.freeSingleDiscardFooter, isOn: $freeSingleDiscard)
+            RuleToggle(title: L.hints, help: L.hintsFooter, isOn: $hints)
         } header: {
             Text(L.gameSection)
         } footer: {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(L.jokerToHandFooter)
-                Text(L.exactSetSwapFooter)
-                Text(L.freeSingleDiscardFooter)
-                Text(L.hintsFooter)
-                if gameInProgress { Text(L.appliesNextGame) }
+            if gameInProgress { Text(L.appliesNextGame) }
+        }
+    }
+}
+
+/// A switch for a game rule, with the explanation of that rule in the same row.
+private struct RuleToggle: View {
+    let title: String
+    let help: String
+    @Binding var isOn: Bool
+
+    var body: some View {
+        Toggle(isOn: $isOn) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                Text(help)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
             }
         }
+        // VoiceOver reads the name first and the explanation after it, as a hint.
+        .accessibilityLabel(title)
+        .accessibilityHint(help)
     }
 }
