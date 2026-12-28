@@ -179,26 +179,59 @@ struct LessonBalloon: View {
             .allowsHitTesting(false)
             .accessibilityHidden(true)
 
-            if let target {
+            if let target, lesson.step.action != .watch {
                 // On the side with the most room, and not over the part it points to.
-                let above = target.minY > geo.size.height - target.maxY
+                let clear = keepClear(target, in: geo)
+                let above = clear.minY > geo.size.height - clear.maxY
+                // Further away the ring is enough: an arrow would point to something else.
+                let points = above ? clear.minY == target.minY : clear.maxY == target.maxY
                 let left = min(max(target.midX - width / 2, 12), geo.size.width - width - 12)
-                let tip = min(max(target.midX - left - Self.arrow.width / 2, 16), width - Self.arrow.width - 16)
-                let height = above ? target.minY - Self.gap : geo.size.height - target.maxY - Self.gap
+                let pointed = Self.pointed(rects, above: above, near: target.midX)
+                let tip = min(max(pointed - left - Self.arrow.width / 2, 16), width - Self.arrow.width - 16)
+                let height = above ? clear.minY - Self.gap : geo.size.height - clear.maxY - Self.gap
                 VStack(alignment: .leading, spacing: 0) {
-                    if !above { arrow(up: true).padding(.leading, tip) }
+                    if !above { arrow(up: true).padding(.leading, tip).opacity(points ? 1 : 0) }
                     balloon
-                    if above { arrow(up: false).padding(.leading, tip) }
+                    if above { arrow(up: false).padding(.leading, tip).opacity(points ? 1 : 0) }
                 }
                 .frame(width: width)
                 .frame(height: max(height, 0), alignment: above ? .bottom : .top)
-                .offset(x: left, y: above ? 0 : target.maxY + Self.gap)
+                .offset(x: left, y: above ? 0 : clear.maxY + Self.gap)
             } else {
+                // Right above your hand, so that the piles and the melds stay visible while Anna plays.
+                let hand = spots.filter { if case .hand = $0.key { true } else { false } }.map { geo[$0.value].minY }.min()
                 balloon
                     .frame(width: width)
-                    .position(x: geo.size.width / 2, y: geo.size.height * 0.4)
+                    .frame(height: max((hand ?? geo.size.height * 0.85) - Self.gap, 0), alignment: .bottom)
+                    .offset(x: (geo.size.width - width) / 2)
             }
         }
+    }
+
+    /// What the balloon must not cover. When you draw a card, that is both piles: the text can be about the top discard.
+    private func keepClear(_ target: CGRect, in geo: GeometryProxy) -> CGRect {
+        guard case .draw = lesson.step.action else { return target }
+        return [LessonSpot.stock, .discard].compactMap { spots[$0] }.reduce(target) { $0.union(geo[$1]) }
+    }
+
+    /// Where the arrow points: the middle of a part next to the balloon, never the space between two parts.
+    private static func pointed(_ rects: [CGRect], above: Bool, near x: CGFloat) -> CGFloat {
+        let edge = above ? rects.map(\.minY).min() : rects.map(\.maxY).max()
+        let row = rects.filter { abs((above ? $0.minY : $0.maxY) - (edge ?? 0)) < $0.height / 2 }
+        return row.map(\.midX).min { abs($0 - x) < abs($1 - x) } ?? x
+    }
+
+    /// Hearts and diamonds in red, as on the cards.
+    private static func colored(_ text: String) -> AttributedString {
+        var result = AttributedString(text)
+        for suit in [Suit.hearts, .diamonds] {
+            var rest = result.startIndex
+            while let range = result[rest...].range(of: suit.symbol) {
+                result[range].foregroundColor = .cardRed
+                rest = range.upperBound
+            }
+        }
+        return result
     }
 
     private func arrow(up: Bool) -> some View {
@@ -211,7 +244,7 @@ struct LessonBalloon: View {
 
     private var balloon: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(lesson.text)
+            Text(Self.colored(lesson.text))
                 .font(.body.weight(.medium))
                 .fixedSize(horizontal: false, vertical: true)
             if let nudge = lesson.nudge {
@@ -224,9 +257,9 @@ struct LessonBalloon: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.cardFace, in: RoundedRectangle(cornerRadius: 16))
+        // The shadow belongs to the background only: otherwise the letters get one too.
+        .background(RoundedRectangle(cornerRadius: 16).fill(Color.cardFace).shadow(color: .black.opacity(0.4), radius: 8, y: 3))
         .foregroundStyle(.black)
-        .shadow(color: .black.opacity(0.4), radius: 8, y: 3)
     }
 
     @ViewBuilder private var buttons: some View {

@@ -537,7 +537,8 @@ struct ContentView: View {
     private func handCard(_ card: Card) -> some View {
         let isSelected = game.selected.contains(card.id)
         let isTaken = card.id == game.tookID
-        let isNew = card.id == game.newID && game.isMyTurn
+        // Not in a lesson: it would look like the ring of the balloon.
+        let isNew = card.id == game.newID && game.isMyTurn && lesson == nil
         let color: Color = isSelected ? .gold : (isTaken || isNew) ? .cyan : .clear
         return CardView(card: card, width: cardWidth)
             .overlay(
