@@ -47,6 +47,7 @@ enum MoveError: String, Error {
     case roundOver, notYourTurn, alreadyDrew, drawFirst, discardEmpty, unknownCard, unknownMeld
     case alreadyOpened, needPointsToOpen, mustOpenFirst, invalidMeld, doesNotFit, selectCardsFirst
     case cannotSwap, nothingToUndo, mustUseTakenCard, mustDiscardOther, mustPlaceSwappedJoker, notRoundOver
+    case mustKeepCard, waitForFirstTurns
     // Online only
     case computerPlaying, paused, gameStarted, version
 }

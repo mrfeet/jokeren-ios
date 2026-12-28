@@ -329,6 +329,7 @@ final class OnlineHost {
             stock: game.stock.count,
             discard: game.discard.suffix(3),
             stockDrawn: game.stockDrawn,
+            firstTurnsToCome: game.firstTurnsToCome,
             melds: game.melds.map {
                 Wire.MeldView(id: $0.id, owner: $0.ownerID, type: $0.info.type, value: $0.info.value, layout: $0.info.layout)
             },
