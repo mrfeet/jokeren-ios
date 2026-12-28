@@ -1,0 +1,6 @@
+# Copy to Config/deploy-website.conf (ignored by git) and fill in. Never put a password here.
+NAS_HOST=192.168.1.10
+NAS_USER=naam
+# Full path over SSH, capitals matter. Always a folder of its own inside the shared folder.
+NAS_DIR=/volume1/web/potje-jokeren.nl
+NAS_PORT=22
