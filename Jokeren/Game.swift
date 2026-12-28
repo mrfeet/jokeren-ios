@@ -120,6 +120,9 @@ final class Game {
     /// Game rule "Take single discard freely": as long as there is one card on the discard pile and nobody has drawn
     /// from the draw pile this round, you may take that card without using it.
     var freeSingleDiscard = false
+    /// Game rule "Add cards from next turn": in the turn in which you go down you may not lay off on the melds of
+    /// other players yet. Your own melds and swapping a joker are allowed.
+    var layOffNextTurn = true
     /// Game option "Hints": only the melds that the selected cards fit light up, and after a while without
     /// a move the table shows what you can do (`turnHint`). If it is off, all melds light up.
     var hints = true
@@ -128,6 +131,8 @@ final class Game {
     /// How many players still get their first turn of this round after the current turn. Until that is 0 nobody may
     /// win the round. The last player may already win in their own first turn.
     var firstTurnsToCome = 0
+    /// The player whose turn it is went down in this turn (for the rule "Add cards from next turn").
+    var openedThisTurn = false
     /// The jokers that were swapped this turn.
     var swaps: [JokerSwap] = []
     var roundResult: RoundResult?
@@ -221,7 +226,7 @@ final class Game {
     /// With a `start` a game is replayed from there; `code` is then the code of that round.
     func newGame(opponents: Int, minOpen: Int, endScore: Int, difficulty: Difficulty = .standard,
                  jokerToHand: Bool = true, exactSetSwap: Bool = false, freeSingleDiscard: Bool = false,
-                 hints: Bool = true,
+                 layOffNextTurn: Bool = true, hints: Bool = true,
                  humans: Set<Int> = [0],
                  code: RoundCode? = nil,
                  start: ReplayStart? = nil) {
@@ -235,6 +240,7 @@ final class Game {
         self.jokerToHand = jokerToHand
         self.exactSetSwap = exactSetSwap
         self.freeSingleDiscard = freeSingleDiscard
+        self.layOffNextTurn = layOffNextTurn
         self.hints = hints
         nextSeed = code?.seed ?? RoundCode.randomSeed()
         // `newRound` moves the dealer one seat on, and the player after the dealer starts.
@@ -310,6 +316,7 @@ final class Game {
         phase = .draw
         tookID = nil
         swaps = []
+        openedThisTurn = false
         if isStuck { endRoundStuck(); return }
         let player = players[current]
         if player.isHuman {
@@ -468,6 +475,12 @@ final class Game {
         return firstTurnsToCome == 0 ? .mustKeepCard : .waitForFirstTurns
     }
 
+    /// Whether player `pi`, whose turn it is, may lay off on this meld now (see `layOffNextTurn`).
+    /// Says nothing about whether they are down or whether a card fits.
+    func mayLayOff(_ pi: Int, on meld: Meld) -> Bool {
+        !layOffNextTurn || !openedThisTurn || meld.ownerID == pi
+    }
+
     /// Ends the round if the player has discarded their last card.
     private func checkOut(_ pi: Int) -> Bool {
         guard players[pi].hand.isEmpty else { return false }
@@ -615,6 +628,7 @@ final class Game {
             let all = analyzeAll(melds[mi].cards + cards)
             let kept = keptOptions(all, previous: melds[mi].info)
             guard let info = chooseOption(kept.isEmpty ? all : kept, jokers: plan.jokers) else { throw MoveError.doesNotFit }
+            guard mayLayOff(pi, on: melds[mi]) else { throw MoveError.waitToLayOff }
             if let problem = layingProblem(pi, Set(plan.cards)) { throw problem }
             return .layOff(mi, cards, info)
         case .swap(let id, let jokerID, let cardID):
@@ -656,6 +670,7 @@ final class Game {
         case .open(let new):
             for meld in new { placeMeld(pi, meld.cards, as: meld.info) }
             players[pi].opened = true
+            openedThisTurn = true
             addLog(GameEvent(.wentDown, pi, total: new.reduce(0) { $0 + $1.info.value }))
         case .meld(let cards, let info):
             placeMeld(pi, cards, as: info)
@@ -804,7 +819,7 @@ final class Game {
         for cards in staged { players[0].hand.append(contentsOf: cards) }
         staged = []
         stagedInfo = []
-        say(L.openedMessage)
+        say(L.openedMessage(layOffNextTurn: layOffNextTurn))
         guard play(.open(plans)) else { return }
         // Online: take the cards out of your hand already, until the host sends the new state.
         if remote != nil { players[0].hand.removeAll { ids.contains($0.id) } }
@@ -863,7 +878,7 @@ final class Game {
     /// The selected hand cards can now join this meld on the table together.
     func selectionFits(_ meld: Meld) -> Bool {
         let cards = selectedCards
-        guard canPlay, me.opened, !cards.isEmpty, layingProblem(0, selected) == nil else { return false }
+        guard canPlay, me.opened, mayLayOff(0, on: meld), !cards.isEmpty, layingProblem(0, selected) == nil else { return false }
         return analyze(meld.cards + cards) != nil
     }
 
@@ -900,6 +915,7 @@ final class Game {
             say(L.doesNotFit, warn: true)
             return
         }
+        guard mayLayOff(0, on: melds[mi]) else { return warn(MoveError.waitToLayOff) }
         if let problem = layingProblem(0, Set(cards.map(\.id))) { return warn(problem) }
         // Jokers that were already on the table keep their meaning if possible. If not (you lay off the real
         // card that the joker represented), the joker moves over and all possibilities count.
@@ -978,7 +994,8 @@ final class Game {
             let melds = leavingDiscard(findMelds(in: hand), of: hand, using: top, keep: cardsToKeep)
             let uses = melds.contains { $0.cards.contains(top) }
             let total = melds.reduce(0) { $0 + $1.value }
-            let canLayOff = players[pi].opened && hand.count > cardsToKeep && self.melds.contains { analyze($0.cards + [top]) != nil }
+            let canLayOff = players[pi].opened && hand.count > cardsToKeep
+                && self.melds.contains { mayLayOff(pi, on: $0) && analyze($0.cards + [top]) != nil }
             // With one or two cards left, laying off is the only way to go out.
             mustUse = canLayOff || uses && (players[pi].opened || total >= minOpen)
             takeDiscard = mustUse
@@ -1013,6 +1030,7 @@ final class Game {
                 guard total >= minOpen, !mustUse || found.contains(where: { $0.cards.contains(card) }) else { continue }
                 for m in found { placeMeld(pi, m.cards) }
                 players[pi].opened = true
+                openedThisTurn = true
                 addLog(GameEvent(.wentDown, pi, total: total))
                 break
             }
@@ -1023,7 +1041,7 @@ final class Game {
             if let m = found.first(where: { $0.cards.contains(card) }) {
                 placeMeld(pi, m.cards)
                 addLog(GameEvent(.laidMelds, pi, count: 1))
-            } else if let mi = melds.firstIndex(where: { analyze($0.cards + [card]) != nil }) {
+            } else if let mi = melds.firstIndex(where: { mayLayOff(pi, on: $0) && analyze($0.cards + [card]) != nil }) {
                 addTo(pi, meld: mi, [card])
                 addLog(GameEvent(.addedCards, pi, cards: [card]))
             }
@@ -1058,7 +1076,7 @@ final class Game {
                     guard players[pi].hand.contains(c) else { continue }
                     // The computer keeps a joker, until it has too few cards left for a new meld and a discard.
                     if c.isJoker && players[pi].hand.count > 3 { continue }
-                    if let mi = melds.firstIndex(where: { analyze($0.cards + [c]) != nil }) {
+                    if let mi = melds.firstIndex(where: { mayLayOff(pi, on: $0) && analyze($0.cards + [c]) != nil }) {
                         addTo(pi, meld: mi, [c])
                         addLog(GameEvent(.addedCards, pi, cards: [c]))
                         laidOff += 1
@@ -1073,7 +1091,8 @@ final class Game {
         // if it fits nowhere, the computer undoes the swap.
         for swap in pendingSwaps(pi) {
             guard let joker = players[pi].hand.first(where: { $0.id == swap.jokerID }) else { continue }
-            if players[pi].hand.count > cardsToKeep, let mi = melds.firstIndex(where: { analyze($0.cards + [joker]) != nil }) {
+            if players[pi].hand.count > cardsToKeep,
+               let mi = melds.firstIndex(where: { mayLayOff(pi, on: $0) && analyze($0.cards + [joker]) != nil }) {
                 addTo(pi, meld: mi, [joker])
                 addLog(GameEvent(.addedCards, pi, cards: [joker]))
             } else {
@@ -1175,6 +1194,8 @@ extension Game {
         var freeSingleDiscard: Bool?
         var stockDrawn: Bool?
         var firstTurnsToCome: Int?
+        var layOffNextTurn: Bool?
+        var openedThisTurn: Bool?
         var hints: Bool?
         var replayStart: ReplayStart?
         var moves: [PlayedMove]?
@@ -1191,7 +1212,8 @@ extension Game {
                  roundCodes: roundCodes.isEmpty ? nil : roundCodes,
                  roundCode: roundCode, cardRng: cardRng, computerRng: computerRng,
                  freeSingleDiscard: freeSingleDiscard, stockDrawn: stockDrawn,
-                 firstTurnsToCome: firstTurnsToCome, hints: hints,
+                 firstTurnsToCome: firstTurnsToCome, layOffNextTurn: layOffNextTurn,
+                 openedThisTurn: openedThisTurn, hints: hints,
                  replayStart: replayStart, moves: moves.isEmpty ? nil : moves,
                  achievementNotes: achievementNotes)
     }
@@ -1233,6 +1255,9 @@ extension Game {
         freeSingleDiscard = s.freeSingleDiscard ?? false
         stockDrawn = s.stockDrawn ?? false
         firstTurnsToCome = s.firstTurnsToCome ?? 0
+        // A game that began without this rule is finished without it.
+        layOffNextTurn = s.layOffNextTurn ?? false
+        openedThisTurn = s.openedThisTurn ?? false
         hints = s.hints ?? true
         replayStart = s.replayStart
         moves = s.moves ?? []

@@ -107,7 +107,7 @@ struct LessonTests {
     @Test(arguments: [0, 1]) func appLessonWorksWithBothJokers(option: Int) async {
         let lesson = lesson(.app)
         await finish(lesson, joker: option)
-        #expect(lesson.step.action == .finish && lesson.game.me.hand.count == 3)
+        #expect(lesson.step.action == .finish && lesson.game.me.hand.count == 4)
     }
 
     /// Before every step: any other tap changes nothing and says what to do.

@@ -87,6 +87,7 @@ struct ProblemReport {
             "\(L.jokerToHand): \(L.onOff(setup.jokerToHand))",
             "\(L.exactSetSwap): \(L.onOff(setup.exactSetSwap))",
             "\(L.freeSingleDiscard): \(L.onOff(setup.freeSingleDiscard))",
+            "\(L.layOffNextTurn): \(L.onOff(setup.layOffNextTurn))",
             "\(L.hints): \(L.onOff(setup.hints))",
         ]
     }
@@ -121,7 +122,8 @@ struct ProblemReport {
             "\(L.reportStarted): \(format(game.createdAt))",
             "\(L.reportLastPlayed): \(format(game.updatedAt))",
         ] + rules(GameSetup(minOpen: game.minOpen, endScore: game.endScore, jokerToHand: game.jokerToHand,
-                            exactSetSwap: game.exactSetSwap, freeSingleDiscard: game.freeSingleDiscard, hints: game.hints))
+                            exactSetSwap: game.exactSetSwap, freeSingleDiscard: game.freeSingleDiscard,
+                            layOffNextTurn: game.layOffNextTurn, hints: game.hints))
 
         var codes = game.codesByRound.reversed().map { L.reportCode($0.code.text, round: $0.round) }
         if isOnline {

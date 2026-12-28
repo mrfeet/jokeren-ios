@@ -17,7 +17,7 @@ enum SeatStatus: String, Codable {
 
 enum Wire {
     /// Increase this when an older app can no longer read the messages.
-    static let version = 3
+    static let version = 4
     /// How many events of the history the host sends along.
     static let historyLength = 60
 
@@ -27,6 +27,7 @@ enum Wire {
         var jokerToHand: Bool
         var exactSetSwap: Bool
         var freeSingleDiscard: Bool
+        var layOffNextTurn: Bool
         var hints: Bool
 
         init(_ setup: GameSetup) {
@@ -35,6 +36,7 @@ enum Wire {
             jokerToHand = setup.jokerToHand
             exactSetSwap = setup.exactSetSwap
             freeSingleDiscard = setup.freeSingleDiscard
+            layOffNextTurn = setup.layOffNextTurn
             hints = setup.hints
         }
 
@@ -46,12 +48,13 @@ enum Wire {
             jokerToHand = try c.decode(Bool.self, forKey: .jokerToHand)
             exactSetSwap = try c.decode(Bool.self, forKey: .exactSetSwap)
             freeSingleDiscard = try c.decode(Bool.self, forKey: .freeSingleDiscard)
+            layOffNextTurn = try c.decode(Bool.self, forKey: .layOffNextTurn)
             hints = try c.decodeIfPresent(Bool.self, forKey: .hints) ?? true
         }
 
         var setup: GameSetup {
             GameSetup(minOpen: minOpen, endScore: endScore, jokerToHand: jokerToHand, exactSetSwap: exactSetSwap,
-                      freeSingleDiscard: freeSingleDiscard, hints: hints)
+                      freeSingleDiscard: freeSingleDiscard, layOffNextTurn: layOffNextTurn, hints: hints)
         }
     }
 
@@ -112,6 +115,8 @@ enum Wire {
         var stockDrawn = false
         /// How many players still get their first turn this round; until then nobody may win it.
         var firstTurnsToCome = 0
+        /// The current player went down in this turn (for the rule "Add cards from next turn").
+        var openedThisTurn = false
         var melds: [MeldView] = []
         var tookID: Int?
         var newID: Int?

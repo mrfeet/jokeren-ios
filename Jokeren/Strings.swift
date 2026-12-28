@@ -115,8 +115,14 @@ struct Strings {
         t("Je hebt minstens \(minOpen) punten nodig om uit te komen.",
           "You need at least \(minOpen) points to go down.")
     }
-    var openedMessage: String { t("Uitgekomen! Je kunt nu ook aanleggen en jokers ruilen.",
-                                  "You're down! You can now add to the table and swap jokers.") }
+    /// Like every message: at most two lines on a phone with large cards.
+    func openedMessage(layOffNextTurn: Bool) -> String {
+        layOffNextTurn
+            ? t("Uitgekomen! Jokers ruilen mag nu, aanleggen bij anderen pas in je volgende beurt.",
+                "You're down! Swap jokers now; add to others' combinations from your next turn.")
+            : t("Uitgekomen! Je kunt nu ook aanleggen en jokers ruilen.",
+                "You're down! You can now add to the table and swap jokers.")
+    }
     var cardsTakenBack: String { t("Kaarten teruggenomen.", "Cards taken back.") }
     var discardedWithoutOpening: String {
         t("Je bent niet uitgekomen. Je klaargelegde kaarten zitten weer in je hand.",
@@ -150,6 +156,10 @@ struct Strings {
     func mustOpenFirst(_ minOpen: Int) -> String {
         t("Je moet eerst uitkomen (\(minOpen) punten) voordat je mag aanleggen.",
           "You have to go down first (\(minOpen) points) before you can add to the table.")
+    }
+    var waitToLayOff: String {
+        t("Je bent net uitgekomen. Aanleggen bij anderen mag vanaf je volgende beurt.",
+          "You just went down. You can add to others' combinations from your next turn.")
     }
     var selectCardsFirst: String { t("Selecteer eerst kaarten uit je hand.", "Select cards from your hand first.") }
     var jokerSwapped: String { t("Joker geruild! Hij zit nu in je hand.", "Joker swapped! It's in your hand now.") }
@@ -325,6 +335,7 @@ struct Strings {
         t("Aan: zolang er één kaart op de aflegstapel ligt, mag je die pakken zonder hem te gebruiken. Dat vervalt voor iedereen zodra iemand een kaart van de stapel pakt, tot de volgende ronde. Uit: een aflegkaart moet je altijd meteen gebruiken.",
           "On: while there is a single card on the discard pile, you may take it without using it. This ends for everyone once someone draws from the stock, until the next round. Off: a card from the discard pile must always be used right away.")
     }
+    var layOffNextTurn: String { t("Bij anderen aanleggen vanaf volgende beurt", "Add to others from next turn") }
     var hints: String { t("Hints", "Hints") }
     var hintsFooter: String {
         t("Aan: alleen combinaties waar je gekozen kaart bij past lichten op, en doe je 20 seconden niets, dan wiebelt wat je kunt doen. Uit: alle combinaties lichten op.",
@@ -353,6 +364,7 @@ struct Strings {
         var parts = [t("Uitkomen vanaf \(setup.minOpen)", "Go down from \(setup.minOpen)"), end, joker]
         if setup.exactSetSwap { parts.append(t("joker alleen gekozen kleur", "joker only chosen suit")) }
         if setup.freeSingleDiscard { parts.append(t("losse aflegkaart vrij", "single discard free")) }
+        if !setup.layOffNextTurn { parts.append(t("direct aanleggen", "add right away")) }
         if !setup.hints { parts.append(t("zonder hints", "no hints")) }
         return parts.joined(separator: " · ")
     }
@@ -695,6 +707,7 @@ struct Strings {
         case .mustDiscardOther: return mustDiscardOther
         case .mustKeepCard: return mustKeepCard
         case .waitForFirstTurns: return waitForFirstTurns
+        case .waitToLayOff: return waitToLayOff
         case .mustOpenFirst: return mustOpenFirst(minOpen)
         case .doesNotFit: return doesNotFit
         case .mustPlaceSwappedJoker: return mustPlaceSwappedJoker
@@ -730,7 +743,7 @@ struct Strings {
     var examplePenalty: String { t("Strafpunten per kaart", "Penalty points per card") }
 
     func rules(minOpen: Int, jokerToHand: Bool = true, exactSetSwap: Bool = false,
-               freeSingleDiscard: Bool = false) -> [(topic: RuleTopic, title: String, text: String)] {
+               freeSingleDiscard: Bool = false, layOffNextTurn: Bool = true) -> [(topic: RuleTopic, title: String, text: String)] {
         var keepNL = jokerToHand ? "De joker neem je op hand." : "De joker moet je nog dezelfde beurt weer op tafel leggen."
         var keepEN = jokerToHand ? "The joker goes into your hand." : "You must put the joker back on the table the same turn."
         keepNL += exactSetSwap ? " Een joker in een set ruil je alleen tegen de kleur die hij voorstelt."
@@ -739,13 +752,15 @@ struct Strings {
             : " A joker in a set can be swapped for any suit still missing from the set."
         let freeNL = freeSingleDiscard ? " Uitzondering: zolang er één kaart op de aflegstapel ligt en nog niemand deze ronde van de stapel pakte, mag je die kaart pakken zonder hem te gebruiken." : ""
         let freeEN = freeSingleDiscard ? " Exception: while there is a single card on the discard pile and nobody has drawn from the stock this round, you may take that card without using it." : ""
+        let waitNL = layOffNextTurn ? " In de beurt waarin je uitkomt, mag je nog niet aanleggen bij combinaties van anderen. Dat mag vanaf je volgende beurt." : ""
+        let waitEN = layOffNextTurn ? " In the turn in which you go down, you can't add cards to other players' combinations yet. You can from your next turn." : ""
         return nl ? [
             (.cards, "Kaarten", "Twee spellen van 52 kaarten plus 4 jokers (108 kaarten). Iedere speler krijgt 13 kaarten; één kaart gaat open op de aflegstapel."),
             (.turn, "Je beurt", "Pak de bovenste kaart van de stapel óf de bovenste aflegkaart. Een aflegkaart moet je in dezelfde beurt in een combinatie gebruiken.\(freeNL) Daarna mag je kaarten uitleggen en tot slot leg je één kaart af."),
             (.combinations, "Combinaties", "Een set: 3 of 4 kaarten van dezelfde waarde in verschillende kleuren. Een rij: minstens 3 opeenvolgende kaarten van dezelfde kleur. De aas telt laag (A-2-3) of hoog (V-H-A), niet rond."),
             (.jokers, "Jokers", "Een joker vervangt elke kaart. Elke combinatie bevat minstens twee echte kaarten."),
             (.goingDown, "Uitkomen", "De eerste keer dat je uitlegt, moeten je combinaties samen minstens \(minOpen) punten waard zijn. Aas 11 (1 in A-2-3), plaatjes 10, overige de kaartwaarde, joker de waarde van de kaart die hij vervangt. Leg elke combinatie klaar met ‘\(layMeld)’ en tik daarna op ‘\(goDown)’."),
-            (.adding, "Aanleggen en ruilen", "Ben je uitgekomen, dan mag je aanleggen bij alle combinaties op tafel, en een joker ruilen tegen de echte kaart die hij voorstelt: selecteer de kaart en tik op de joker. \(keepNL)"),
+            (.adding, "Aanleggen en ruilen", "Ben je uitgekomen, dan mag je aanleggen bij alle combinaties op tafel, en een joker ruilen tegen de echte kaart die hij voorstelt: selecteer de kaart en tik op de joker. \(keepNL)\(waitNL)"),
             (.scoring, "Punten", "Wie als eerste zijn laatste kaart op de aflegstapel legt, wint de ronde. Je laatste kaart mag je dus niet op tafel leggen. Een ronde winnen mag pas als iedereen in die ronde een keer aan de beurt is geweest. De anderen krijgen strafpunten voor hun hand: joker 25, aas 11, plaatjes 10, overige de kaartwaarde. Heeft iedereen nog maar één of twee kaarten en past er niets meer op tafel, dan stopt de ronde zonder winnaar en krijgt iedereen strafpunten voor zijn hand. Wie aan het eind de minste strafpunten heeft, wint."),
         ] : [
             (.cards, "Cards", "Two decks of 52 cards plus 4 jokers (108 cards). Each player gets 13 cards; one card is turned face up on the discard pile."),
@@ -753,7 +768,7 @@ struct Strings {
             (.combinations, "Combinations", "A set: 3 or 4 cards of the same rank in different suits. A run: at least 3 consecutive cards of the same suit. The ace counts low (A-2-3) or high (Q-K-A), but not around the corner."),
             (.jokers, "Jokers", "A joker can replace any card. Every combination contains at least two real cards."),
             (.goingDown, "Going down", "The first time you lay down, your combinations together must be worth at least \(minOpen) points. Ace 11 (1 in A-2-3), face cards 10, other cards their number, a joker the value of the card it replaces. Prepare each combination with ‘\(layMeld)’, then tap ‘\(goDown)’."),
-            (.adding, "Adding and swapping", "Once you are down, you may add cards to any combination on the table, and swap a joker for the real card it stands for: select the card and tap the joker. \(keepEN)"),
+            (.adding, "Adding and swapping", "Once you are down, you may add cards to any combination on the table, and swap a joker for the real card it stands for: select the card and tap the joker. \(keepEN)\(waitEN)"),
             (.scoring, "Scoring", "The first player to put their last card on the discard pile wins the round. So you can't lay your last card on the table. A round can only be won once everyone has had a turn in that round. The others get penalty points for their hand: joker 25, ace 11, face cards 10, other cards their number. If everyone has only one or two cards left and nothing fits on the table anymore, the round ends without a winner and everyone gets penalty points for their hand. The player with the fewest penalty points at the end wins."),
         ]
     }

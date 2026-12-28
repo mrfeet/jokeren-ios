@@ -199,7 +199,8 @@ struct ContentView: View {
         }
         .sheet(isPresented: $showRules) { RulesView(minOpen: game.minOpen, jokerToHand: game.jokerToHand,
                                                     exactSetSwap: game.exactSetSwap,
-                                                    freeSingleDiscard: game.freeSingleDiscard) }
+                                                    freeSingleDiscard: game.freeSingleDiscard,
+                                                    layOffNextTurn: game.layOffNextTurn) }
         .sheet(isPresented: $showLog) { LogView(entries: game.log, codes: game.codesByRound) }
         .sheet(isPresented: $showOptions) { AppSettingsView(gameInProgress: game.started, game: lesson == nil ? game : nil) }
         .sheet(item: $game.jokerChoice) { choice in

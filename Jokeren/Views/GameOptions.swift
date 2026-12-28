@@ -19,6 +19,7 @@ enum OptionKey {
     static let jokerToHand = "jokerToHand"
     static let exactSetSwap = "exactSetSwap"
     static let freeSingleDiscard = "freeSingleDiscard"
+    static let layOffNextTurn = "layOffNextTurn"
     static let hints = "hints"
     /// The saved sets of game rules (JSON of `[SavedRuleSet]`).
     static let savedRuleSets = "savedRuleSets"
@@ -38,6 +39,8 @@ struct GameSetup: Equatable {
     var jokerToHand = true
     var exactSetSwap = false
     var freeSingleDiscard = false
+    /// Has no switch on the Rules set screen yet, so it is always on for now.
+    var layOffNextTurn = true
     var hints = true
     /// Replay the round of this code (can only be entered in debug builds; is not remembered).
     var code: RoundCode?
@@ -50,6 +53,7 @@ struct GameSetup: Equatable {
         if let b = defaults.object(forKey: OptionKey.jokerToHand) as? Bool { setup.jokerToHand = b }
         if let b = defaults.object(forKey: OptionKey.exactSetSwap) as? Bool { setup.exactSetSwap = b }
         if let b = defaults.object(forKey: OptionKey.freeSingleDiscard) as? Bool { setup.freeSingleDiscard = b }
+        if let b = defaults.object(forKey: OptionKey.layOffNextTurn) as? Bool { setup.layOffNextTurn = b }
         if let b = defaults.object(forKey: OptionKey.hints) as? Bool { setup.hints = b }
         if let n = defaults.object(forKey: OptionKey.difficulty) as? Int {
             setup.difficulty = Difficulty(rawValue: n) ?? .standard
@@ -67,18 +71,20 @@ struct SavedRuleSet: Codable, Equatable, Identifiable {
     var jokerToHand = true
     var exactSetSwap = false
     var freeSingleDiscard = false
+    var layOffNextTurn = true
     var hints = true
 
     var id: String { name }
 
     init(name: String, minOpen: Int = 30, endScore: Int = 100, jokerToHand: Bool = true, exactSetSwap: Bool = false,
-         freeSingleDiscard: Bool = false, hints: Bool = true) {
+         freeSingleDiscard: Bool = false, layOffNextTurn: Bool = true, hints: Bool = true) {
         self.name = name
         self.minOpen = minOpen
         self.endScore = endScore
         self.jokerToHand = jokerToHand
         self.exactSetSwap = exactSetSwap
         self.freeSingleDiscard = freeSingleDiscard
+        self.layOffNextTurn = layOffNextTurn
         self.hints = hints
     }
 
@@ -87,7 +93,7 @@ struct SavedRuleSet: Codable, Equatable, Identifiable {
         let setup = GameSetup.load(defaults)
         self.init(name: name, minOpen: setup.minOpen, endScore: setup.endScore,
                   jokerToHand: setup.jokerToHand, exactSetSwap: setup.exactSetSwap,
-                  freeSingleDiscard: setup.freeSingleDiscard, hints: setup.hints)
+                  freeSingleDiscard: setup.freeSingleDiscard, layOffNextTurn: setup.layOffNextTurn, hints: setup.hints)
     }
 
     // A set from an older version lacks newer rules: those get their default value.
@@ -99,6 +105,7 @@ struct SavedRuleSet: Codable, Equatable, Identifiable {
         jokerToHand = try c.decodeIfPresent(Bool.self, forKey: .jokerToHand) ?? true
         exactSetSwap = try c.decodeIfPresent(Bool.self, forKey: .exactSetSwap) ?? false
         freeSingleDiscard = try c.decodeIfPresent(Bool.self, forKey: .freeSingleDiscard) ?? false
+        layOffNextTurn = try c.decodeIfPresent(Bool.self, forKey: .layOffNextTurn) ?? true
         hints = try c.decodeIfPresent(Bool.self, forKey: .hints) ?? true
     }
 
@@ -109,6 +116,7 @@ struct SavedRuleSet: Codable, Equatable, Identifiable {
         defaults.set(jokerToHand, forKey: OptionKey.jokerToHand)
         defaults.set(exactSetSwap, forKey: OptionKey.exactSetSwap)
         defaults.set(freeSingleDiscard, forKey: OptionKey.freeSingleDiscard)
+        defaults.set(layOffNextTurn, forKey: OptionKey.layOffNextTurn)
         defaults.set(hints, forKey: OptionKey.hints)
     }
 
@@ -116,13 +124,14 @@ struct SavedRuleSet: Codable, Equatable, Identifiable {
     func sameRules(as other: SavedRuleSet) -> Bool {
         minOpen == other.minOpen && endScore == other.endScore
             && jokerToHand == other.jokerToHand && exactSetSwap == other.exactSetSwap
-            && freeSingleDiscard == other.freeSingleDiscard && hints == other.hints
+            && freeSingleDiscard == other.freeSingleDiscard && layOffNextTurn == other.layOffNextTurn
+            && hints == other.hints
     }
 
     /// For the summary with `L.optionsSummary`.
     var setup: GameSetup {
         GameSetup(minOpen: minOpen, endScore: endScore, jokerToHand: jokerToHand, exactSetSwap: exactSetSwap,
-                  freeSingleDiscard: freeSingleDiscard, hints: hints)
+                  freeSingleDiscard: freeSingleDiscard, layOffNextTurn: layOffNextTurn, hints: hints)
     }
 
     /// Reads the saved sets from the JSON in UserDefaults; unreadable data gives an empty list.
@@ -155,6 +164,7 @@ struct GameOptionsForm: View {
     @AppStorage(OptionKey.jokerToHand) private var jokerToHand = true
     @AppStorage(OptionKey.exactSetSwap) private var exactSetSwap = false
     @AppStorage(OptionKey.freeSingleDiscard) private var freeSingleDiscard = false
+    @AppStorage(OptionKey.layOffNextTurn) private var layOffNextTurn = true
     @AppStorage(OptionKey.hints) private var hints = true
     @AppStorage(OptionKey.savedRuleSets) private var savedData = Data()
 
@@ -166,7 +176,7 @@ struct GameOptionsForm: View {
     /// The rules that are currently set.
     private var current: SavedRuleSet {
         SavedRuleSet(name: "", minOpen: minOpen, endScore: endScore, jokerToHand: jokerToHand, exactSetSwap: exactSetSwap,
-                     freeSingleDiscard: freeSingleDiscard, hints: hints)
+                     freeSingleDiscard: freeSingleDiscard, layOffNextTurn: layOffNextTurn, hints: hints)
     }
 
     private func use(_ set: SavedRuleSet) {
@@ -175,6 +185,7 @@ struct GameOptionsForm: View {
         jokerToHand = set.jokerToHand
         exactSetSwap = set.exactSetSwap
         freeSingleDiscard = set.freeSingleDiscard
+        layOffNextTurn = set.layOffNextTurn
         hints = set.hints
     }
 

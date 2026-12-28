@@ -67,7 +67,8 @@ final class Replayer: Identifiable {
         }
         game.newGame(opponents: code.players - 1, minOpen: header.minOpen, endScore: header.endScore,
                      difficulty: header.difficulty, jokerToHand: header.jokerToHand, exactSetSwap: header.exactSetSwap,
-                     freeSingleDiscard: header.freeSingleDiscard, hints: false, code: code,
+                     freeSingleDiscard: header.freeSingleDiscard,
+                     layOffNextTurn: header.layOffNextTurn ?? false, hints: false, code: code,
                      start: header.start)
         return game
     }

@@ -479,6 +479,7 @@ final class OnlineTable: GameRemote {
         g.jokerToHand = s.options.jokerToHand
         g.exactSetSwap = s.options.exactSetSwap
         g.freeSingleDiscard = s.options.freeSingleDiscard
+        g.layOffNextTurn = s.options.layOffNextTurn
         g.hints = s.options.hints
         g.round = s.round
         guard s.phase != .lobby else { return }
@@ -521,6 +522,7 @@ final class OnlineTable: GameRemote {
         g.discard = s.discard
         g.stockDrawn = s.stockDrawn
         g.firstTurnsToCome = s.firstTurnsToCome
+        g.openedThisTurn = s.openedThisTurn
         g.melds = s.melds.map { m in
             Meld(id: m.id, ownerID: local(m.owner), cards: m.layout.map(\.card),
                  info: MeldInfo(type: m.type, layout: m.layout, value: m.value),
