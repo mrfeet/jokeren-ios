@@ -57,7 +57,7 @@ Een nieuwe tekst boven de kaarten (`Game.message`) wordt vanzelf voorgelezen.
 
 ## Vuurwerk
 
-Win je het hele spel, dan is er ongeveer 12 seconden vuurwerk achter de eindstand, ook bij een gedeelde winst en online. Bij het winnen van een ronde, of als een tegenstander het spel wint, is er geen vuurwerk. Staat *Verminder beweging* van iOS aan, dan zie je een stilstaand beeld.
+Win je het hele spel, dan is er ongeveer 12 seconden vuurwerk over het hele scherm, achter de tekst van de eindstand, ook bij een gedeelde winst en online. Bij het winnen van een ronde, of als een tegenstander het spel wint, is er geen vuurwerk. Staat *Verminder beweging* van iOS aan, dan zie je een stilstaand beeld.
 
 Bij het vuurwerk klinkt een overwinningsliedje (`Jokeren/victory.m4a`). De maat valt samen met de knallen: elke 0,6 seconde een tel. Het liedje volgt de stilknop van de telefoon, stopt als je verdergaat en blijft weg als een andere app al muziek speelt.
 

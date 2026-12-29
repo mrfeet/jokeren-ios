@@ -191,6 +191,44 @@ struct RoundResultView: View {
     }
 
     var body: some View {
+        if result.humanWonGame {
+            wonGame
+        } else {
+            content
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color.feltDark)
+                .foregroundStyle(.white)
+                .presentationDetents([.medium, .large])
+        }
+    }
+
+    /// Fills the whole screen, for a cover with a clear background: the table stays visible behind the fireworks.
+    /// The fireworks are over the panel but behind its text, so that the result stays readable and the buttons work.
+    private var wonGame: some View {
+        ZStack {
+            Color.black.opacity(0.55).ignoresSafeArea()
+            // Only the shape of the panel; the text itself comes on top of the fireworks.
+            panel.hidden()
+                .background(Color.feltDark, in: RoundedRectangle(cornerRadius: 28))
+                .padding(16)
+                .accessibilityHidden(true)
+            FireworksView().ignoresSafeArea()
+            panel.padding(16)
+        }
+        .foregroundStyle(.white)
+        .presentationBackground(.clear)
+    }
+
+    /// Scrolls only if the text is too large for the screen.
+    private var panel: some View {
+        ViewThatFits(in: .vertical) {
+            content
+            ScrollView { content }
+        }
+        .frame(maxWidth: 520)
+    }
+
+    private var content: some View {
         VStack(spacing: 16) {
             Text(result.gameOver ? L.gameOver : L.roundOver)
                 .font(.system(size: 32, weight: .bold, design: .serif))
@@ -232,15 +270,6 @@ struct RoundResultView: View {
             }
         }
         .padding(24)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background {
-            // Behind the text, so that the result stays readable and the buttons work.
-            if result.humanWonGame { FireworksView().ignoresSafeArea() }
-        }
-        .background(Color.feltDark)
-        .foregroundStyle(.white)
-        // The fireworks get the whole screen.
-        .presentationDetents(result.humanWonGame ? [.large] : [.medium, .large])
     }
 }
 
