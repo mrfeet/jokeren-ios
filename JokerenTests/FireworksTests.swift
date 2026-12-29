@@ -44,6 +44,28 @@ struct FireworksTests {
         #expect((8...14).contains(fireworks.duration))
     }
 
+    @Test func everyKindOfBurstComesBy() {
+        let kinds = Fireworks().rockets.prefix(6).map(\.kind)
+        #expect(Set(kinds) == Set(Fireworks.Kind.allCases))
+    }
+
+    @Test func everyShowIsDifferent() {
+        #expect(Fireworks().rockets.map(\.x) != Fireworks().rockets.map(\.x))
+    }
+
+    /// Sparks fly outwards from the bang, droop, and are out when their time is up.
+    @Test func sparksFallAndGoOut() {
+        for rocket in Fireworks().rockets {
+            for spark in rocket.sparks {
+                let start = Fireworks.offset(of: spark, kind: rocket.kind, age: 0)
+                #expect(abs(start.dx) < 0.001 && abs(start.dy) < 0.001)
+                #expect(Fireworks.offset(of: spark, kind: rocket.kind, age: spark.life).dy > spark.reach.dy - 0.05)
+                #expect(Fireworks.glow(of: spark, kind: rocket.kind, age: 0.1) > 0)
+                #expect(Fireworks.glow(of: spark, kind: rocket.kind, age: spark.life) == 0)
+            }
+        }
+    }
+
     /// The tune is in the app, and ends together with the fireworks.
     @Test func tuneFitsTheFireworks() throws {
         let tune = try AVAudioPlayer(contentsOf: #require(VictoryMusic.url))
