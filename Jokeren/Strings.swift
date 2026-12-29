@@ -596,9 +596,9 @@ struct Strings {
     var player: String { t("Speler", "Player") }
     var thisRound: String { t("Deze ronde", "This round") }
     var total: String { t("Totaal", "Total") }
-    func wentOut(_ name: String, human: Bool) -> String {
-        if human { return t("Jij gaat uit!", "You go out!") }
-        return t("\(name) gaat uit!", "\(name) goes out!")
+    func winsRound(_ name: String, human: Bool) -> String {
+        if human { return t("Jij wint de ronde!", "You win the round!") }
+        return t("\(name) wint de ronde!", "\(name) wins the round!")
     }
     func winsGame(_ names: [String], humanAlone: Bool) -> String {
         if names.count > 1 {
