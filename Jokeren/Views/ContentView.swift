@@ -178,25 +178,9 @@ struct ContentView: View {
                 onNewGame(setup)
             }
         }
-        .sheet(item: $shownResult) { result in
-            RoundResultView(result: result, onContinue: {
-                if result.gameOver, let online {
-                    game.roundResult = nil
-                    onShowGames()
-                    // First back to the overview, only then clean up the table.
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { online.leave() }
-                } else if result.gameOver {
-                    game.roundResult = nil
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { showSetup = true }
-                } else {
-                    game.newRound()
-                }
-            }, onShowGames: result.gameOver && online == nil ? {
-                game.roundResult = nil
-                onShowGames()
-            } : nil, isOnline: online != nil)
-            .interactiveDismissDisabled()
-        }
+        .sheet(item: result(wonGame: false)) { resultView($0).interactiveDismissDisabled() }
+        // Not a sheet, so that the fireworks cover the whole screen, also on the iPad.
+        .fullScreenCover(item: result(wonGame: true)) { resultView($0) }
         .sheet(isPresented: $showRules) { RulesView(minOpen: game.minOpen, jokerToHand: game.jokerToHand,
                                                     exactSetSwap: game.exactSetSwap,
                                                     freeSingleDiscard: game.freeSingleDiscard,
@@ -234,6 +218,34 @@ struct ContentView: View {
             await animator?.idle()
             await speaker?.idle()
         }
+    }
+
+    /// The shown result, only if you did or did not win the whole game with it.
+    private func result(wonGame: Bool) -> Binding<RoundResult?> {
+        Binding {
+            shownResult?.humanWonGame == wonGame ? shownResult : nil
+        } set: {
+            shownResult = $0
+        }
+    }
+
+    private func resultView(_ result: RoundResult) -> some View {
+        RoundResultView(result: result, onContinue: {
+            if result.gameOver, let online {
+                game.roundResult = nil
+                onShowGames()
+                // First back to the overview, only then clean up the table.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { online.leave() }
+            } else if result.gameOver {
+                game.roundResult = nil
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { showSetup = true }
+            } else {
+                game.newRound()
+            }
+        }, onShowGames: result.gameOver && online == nil ? {
+            game.roundResult = nil
+            onShowGames()
+        } : nil, isOnline: online != nil)
     }
 
     /// Shows the result of the round, or removes it. If the last card is still moving, the result waits for it.
