@@ -183,7 +183,7 @@ struct RoundResultView: View {
 
     private var headline: String {
         guard let name = result.winnerName else { return result.stuck == true ? L.stuck : L.outOfCards }
-        return L.wentOut(name, human: result.humanWon)
+        return L.winsRound(name, human: result.humanWon)
     }
 
     private var championLine: String {
