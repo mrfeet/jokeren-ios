@@ -210,6 +210,108 @@ struct OnlineTests {
         #expect(a.status == .connecting)
     }
 
+    // MARK: Different versions of the app
+
+    /// A table for A with players whose app has a different version. They say hello in the order of the list.
+    private func tableWithVersions(_ others: [(id: String, version: Int)]) async -> Bench {
+        let bench = await Bench(["A"])
+        for other in others { _ = bench.network.join(other.id, name: "Naam-\(other.id)") }
+        bench.network.connect(["A"] + others.map(\.id))
+        for other in others { sayHello(from: other.id, version: other.version, in: bench) }
+        await bench.settle()
+        return bench
+    }
+
+    /// Another version may use a different format, so only the number is readable.
+    private func sayHello(from id: String, version: Int, to receiver: String = "A", in bench: Bench) {
+        bench.network.inject(Data(#"{"v":\#(version),"type":"unknown"}"#.utf8), from: id, to: receiver)
+    }
+
+    private func expectNoStart(_ bench: Bench, _ location: SourceLocation = #_sourceLocation) async {
+        for table in bench.tables.values { table.start(GameSetup(), bots: 1) }
+        await bench.settle()
+        #expect(bench.hosts.isEmpty, sourceLocation: location)
+        for table in bench.tables.values {
+            #expect(table.epoch == 0 && !table.game.started, sourceLocation: location)
+        }
+    }
+
+    @Test func newerVersionOfAnotherPlayerMeansThisAppIsOutdated() async {
+        let bench = await tableWithVersions([("B", Wire.version + 1)])
+        #expect(bench["A"].status == .outdated)
+        await expectNoStart(bench)
+        #expect(bench["A"].status == .outdated)
+    }
+
+    @Test func olderVersionNamesThatPlayer() async {
+        let bench = await tableWithVersions([("B", Wire.version - 1)])
+        #expect(bench["A"].status == .othersOutdated(["Naam-B"]))
+        await expectNoStart(bench)
+        // Neither the repeated hellos nor the end of the connection replaces the message.
+        await bench.pass(OnlineTiming.retry * 3)
+        bench["A"].transport.onEvent?(.failed("verbroken"))
+        bench.network.isolate("B")
+        await bench.settle()
+        #expect(bench["A"].status == .othersOutdated(["Naam-B"]))
+    }
+
+    @Test(arguments: [["B", "C", "D"], ["B", "D", "C"], ["C", "B", "D"], ["C", "D", "B"], ["D", "B", "C"], ["D", "C", "B"]])
+    func orderOfDifferentVersionsDoesNotMatter(_ order: [String]) async {
+        // One newer and two older: this app has to be updated anyway.
+        let mixed = ["B": Wire.version + 1, "C": Wire.version - 1, "D": Wire.version - 2]
+        var bench = await tableWithVersions(order.map { ($0, mixed[$0]!) })
+        #expect(bench["A"].status == .outdated)
+        await expectNoStart(bench)
+        // Only older ones: all of them are named, always in the same order.
+        bench = await tableWithVersions(order.map { ($0, Wire.version - 1) })
+        #expect(bench["A"].status == .othersOutdated(["Naam-B", "Naam-C", "Naam-D"]))
+        await expectNoStart(bench)
+    }
+
+    @Test(arguments: [["B", "C"], ["C", "B"]])
+    func threePlayersWithMixedVersions(_ order: [String]) async {
+        let versions = ["B": Wire.version + 1, "C": Wire.version - 1]
+        let bench = await tableWithVersions(order.map { ($0, versions[$0]!) })
+        #expect(bench["A"].status == .outdated)
+        await expectNoStart(bench)
+    }
+
+    @Test func oneOutdatedPlayerStopsAWaitingLobby() async {
+        let bench = await Bench(["A", "B"])
+        #expect(bench["A"].isHost && bench["B"].status == .lobby)
+        _ = bench.network.join("C", name: "Naam-C")
+        bench.network.connect(["A", "B", "C"])
+        for id in ["A", "B"] { sayHello(from: "C", version: Wire.version - 1, to: id, in: bench) }
+        await bench.settle()
+        for id in ["A", "B"] { #expect(bench[id].status == .othersOutdated(["Naam-C"])) }
+        await expectNoStart(bench)
+    }
+
+    @Test func otherVersionDoesNotDisturbARunningGame() async {
+        let bench = await Bench(["A", "B"])
+        bench["A"].start(GameSetup(), bots: 0)
+        await bench.settle()
+        for version in [Wire.version - 1, Wire.version + 1] { sayHello(from: "B", version: version, in: bench) }
+        await bench.settle()
+        #expect(bench["A"].status == .playing)
+    }
+
+    @Test func versionTextsNameThePlayers() {
+        #expect(L.othersOutdated(["Anna"]).hasPrefix("Anna heeft een oudere versie"))
+        #expect(L.othersOutdated(["Anna", "Bram", "Cas"]).hasPrefix("Anna, Bram en Cas hebben een oudere versie"))
+        Language.current = .english
+        defer { Language.current = .dutch }
+        #expect(L.othersOutdated(["Anna"]).hasPrefix("Anna has an older version"))
+        #expect(L.othersOutdated(["Anna", "Bram"]).hasPrefix("Anna and Bram have an older version"))
+        #expect(L.outdated.hasPrefix("Your version of Potje Jokeren is too old"))
+    }
+
+    @Test func appStoreLinkNeedsARealID() {
+        #expect(AppStorePage.url(for: "1234567890")?.absoluteString == "https://apps.apple.com/app/id1234567890")
+        #expect(AppStorePage.url(for: "") == nil && AppStorePage.url(for: "id123") == nil)
+        #expect(AppStorePage.appID == nil || AppStorePage.url != nil, "een ingevuld ID geeft altijd een link")
+    }
+
     // MARK: Complete games
 
     @Test(arguments: [(["A", "B"], 0), (["A", "B", "C", "D"], 0), (["A", "B"], 2)])

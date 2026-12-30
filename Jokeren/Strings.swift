@@ -302,10 +302,13 @@ struct Strings {
     var youLost: String { t("Verloren", "Lost") }
     /// "Tegen Anna en Bram" / "Against Anna and Bram".
     func against(_ names: [String]) -> String {
-        let and = t(" en ", " and ")
-        let list = names.count <= 1 ? (names.first ?? "")
-            : names.dropLast().joined(separator: ", ") + and + names.last!
+        let list = nameList(names)
         return t("Tegen \(list)", "Against \(list)")
+    }
+    /// "Anna, Bram en Cas" / "Anna, Bram and Cas".
+    private func nameList(_ names: [String]) -> String {
+        names.count <= 1 ? (names.first ?? "")
+            : names.dropLast().joined(separator: ", ") + t(" en ", " and ") + names.last!
     }
     func startedOn(_ date: String) -> String { t("begonnen \(date)", "started \(date)") }
     var delete: String { t("Verwijder", "Delete") }
@@ -651,6 +654,22 @@ struct Strings {
         t("Game Center herkent de spelers niet op alle toestellen. Log opnieuw in bij Game Center en probeer het nog eens.",
           "Game Center doesn't recognise the players on every device. Sign in to Game Center again and retry.")
     }
+    var outdated: String {
+        t("Jouw versie van Potje Jokeren is te oud om met deze spelers te spelen. Werk de app bij in de App Store en probeer het daarna opnieuw.",
+          "Your version of Potje Jokeren is too old to play with these players. Update the app in the App Store and then try again.")
+    }
+    var openAppStore: String { t("Open de App Store", "Open the App Store") }
+    /// Names the players who have to update.
+    func othersOutdated(_ names: [String]) -> String {
+        let list = nameList(names)
+        if names.count == 1 {
+            return t("\(list) heeft een oudere versie van Potje Jokeren en moet de app eerst bijwerken. Begin daarna opnieuw een online spel.",
+                     "\(list) has an older version of Potje Jokeren and needs to update the app first. Then start a new online game.")
+        }
+        return t("\(list) hebben een oudere versie van Potje Jokeren en moeten de app eerst bijwerken. Begin daarna opnieuw een online spel.",
+                 "\(list) have an older version of Potje Jokeren and need to update the app first. Then start a new online game.")
+    }
+    var unknownPlayer: String { t("Een andere speler", "Another player") }
     var connecting: String { t("Verbinden met de andere spelers…", "Connecting to the other players…") }
     var playersAtTable: String { t("Spelers aan tafel", "Players at the table") }
     var hostBadge: String { t("gastheer", "host") }

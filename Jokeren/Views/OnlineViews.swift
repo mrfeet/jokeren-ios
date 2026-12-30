@@ -106,6 +106,15 @@ private struct OnlineLobby: View {
     var body: some View {
         if case .failed(let text) = table.status {
             Section { Text(text).foregroundStyle(.red) }
+        } else if table.status == .outdated {
+            Section {
+                Text(L.outdated).foregroundStyle(.red)
+                if let url = AppStorePage.url {
+                    Link(destination: url) { Label(L.openAppStore, systemImage: "arrow.down.app") }
+                }
+            }
+        } else if case .othersOutdated(let names) = table.status {
+            Section { Text(L.othersOutdated(names)).foregroundStyle(.red) }
         } else if let state = table.state {
             Section(L.playersAtTable) {
                 ForEach(state.players, id: \.seat) { player in
