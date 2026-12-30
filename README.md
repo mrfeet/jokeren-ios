@@ -106,6 +106,18 @@ Met 2 tot 4 mensen tegelijk aan één tafel, rechtstreeks tussen de toestellen (
 2. **Spelers uitnodigen of zoeken** opent het scherm van Game Center.
 3. Is iedereen verbonden, dan is één toestel de **gastheer**: de speler met het laagste Game Center-kenmerk. Dat hoeft dus niet degene te zijn die uitnodigde. De gastheer kiest de regels, zet er eventueel computerspelers bij en tikt op **Start**.
 
+### Verschillende versies van de app
+
+Een online spel begint alleen als alle toestellen dezelfde versie van de berichten hebben (`Wire.version`). Anders zegt de app wie moet bijwerken:
+
+- Is jouw app ouder dan die van een andere speler, dan staat er dat jouw versie te oud is, met een knop naar de App Store.
+- Hebben andere spelers een oudere app, dan staan hun namen erbij.
+- Komt allebei voor, dan zie je alleen dat je zelf moet bijwerken.
+
+Versies van de app van vóór deze melding tonen nog de algemene tekst dat niet iedereen dezelfde versie heeft.
+
+De knop verschijnt pas als het numerieke Apple-ID van de app is ingevuld bij `appID` in `Jokeren/AppStorePage.swift`. Je vindt het in App Store Connect bij *App-informatie*.
+
 ### Wegvallen en terugkomen
 
 - Valt iemand weg, dan speelt na ongeveer 10 seconden de computer die plaats verder. Iedereen ziet **Computer speelt voor …**.
@@ -139,7 +151,7 @@ Daar is een betaald Apple Developer-account voor nodig, met Game Center aan voor
 - **Tafel** (`OnlineTable`): kiest de gastheer, zet de ontvangen toestand in een gewone `Game` (jij bent altijd speler 0) en regelt de overname. Elke nieuwe gastheer krijgt een hoger termijnnummer (`epoch`); berichten uit een oude termijn tellen niet.
 - **Berichten** (`Wire`): JSON met een versienummer, zo dicht mogelijk bij het server-prototype.
 
-Schermen bekijken zonder Game Center kan met een demo-tafel (alleen in Debug-builds): start de app met `-onlineDemo lobby`, `table`, `away`, `computer` of `offline`.
+Schermen bekijken zonder Game Center kan met een demo-tafel (alleen in Debug-builds): start de app met `-onlineDemo lobby`, `table`, `away`, `computer`, `offline`, `outdated` of `othersOutdated`.
 
 ## Openen en draaien
 

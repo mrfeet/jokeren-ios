@@ -2,7 +2,8 @@
 import Foundation
 
 /// An in-memory demo table, to view the screens without Game Center. Only in Debug builds.
-/// Start the app with `-onlineDemo lobby`, `table`, `away`, `computer` or `offline`.
+/// Start the app with `-onlineDemo lobby`, `table`, `away`, `computer`, `offline`,
+/// `outdated` (this app is too old) or `othersOutdated`.
 @MainActor
 enum OnlineDemo {
     /// Keeps the simulated other devices alive.
@@ -20,6 +21,15 @@ enum OnlineDemo {
         session.show(mine)
         Task {
             try? await Task.sleep(for: .seconds(1))
+            if mode == "outdated" || mode == "othersOutdated" {
+                for id in mode == "outdated" ? ["B"] : ["B", "C"] {
+                    var packet = Wire.Packet(table: nil, epoch: 0, .leave)
+                    packet.v += mode == "outdated" ? 1 : -1
+                    network.inject(packet.data, from: id, to: "A")
+                }
+                session.isShowingSetup = true
+                return
+            }
             if mode == "lobby" {
                 session.isShowingSetup = true
                 return

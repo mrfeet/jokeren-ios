@@ -18,6 +18,10 @@ final class OnlineTable: GameRemote {
         case hostLost
         /// This device itself has no connection (any more).
         case offline
+        /// This app is older than that of another player: this player has to update.
+        case outdated
+        /// These players (by name) have an older app and have to update.
+        case othersOutdated([String])
         case failed(String)
     }
 
@@ -47,6 +51,10 @@ final class OnlineTable: GameRemote {
     @ObservationIgnored private var hellos: [String: Wire.Hello] = [:]
     /// Players who left on purpose.
     @ObservationIgnored private var departed: Set<String> = []
+    /// Someone at this table has a newer version of the app than this device.
+    @ObservationIgnored private var newerVersionSeen = false
+    /// Players with an older version of the app: their name by identifier.
+    @ObservationIgnored private var olderPlayers: [String: String] = [:]
     /// As the reserve: the last complete state from the host.
     @ObservationIgnored private(set) var snapshot: (epoch: Int, value: HostSnapshot)?
     @ObservationIgnored private var accepted: Set<String> = []
@@ -84,6 +92,8 @@ final class OnlineTable: GameRemote {
         status = .connecting
         greeted = []
         hellos = [:]
+        newerVersionSeen = false
+        olderPlayers = [:]
         listen()
     }
 
@@ -168,7 +178,7 @@ final class OnlineTable: GameRemote {
     private func receive(_ data: Data, from sender: String) {
         guard let packet = try? JSONDecoder().decode(Wire.Packet.self, from: data) else { return }
         if packet.v != Wire.version {
-            if epoch == 0 { status = .failed(L.moveError(.version, minOpen: 0)) }
+            if epoch == 0 { noteVersion(packet.v, of: sender) }
             return
         }
         switch packet.body {
@@ -203,6 +213,25 @@ final class OnlineTable: GameRemote {
                 hostGone(after: 0)
             }
         }
+    }
+
+    /// Remembers everyone with a different version, so that the outcome does not depend on the order of the messages.
+    private func noteVersion(_ version: Int, of sender: String) {
+        if version > Wire.version {
+            newerVersionSeen = true
+        } else {
+            olderPlayers[sender] = transport.peers.first { $0.id == sender }?.name
+                ?? olderPlayers[sender] ?? L.unknownPlayer
+        }
+    }
+
+    /// Why this game cannot start because of different versions, if that is so. An outdated app on this device
+    /// comes first: that is the one thing this player can solve.
+    private var versionProblem: Status? {
+        guard epoch == 0 else { return nil }
+        if newerVersionSeen { return .outdated }
+        guard !olderPlayers.isEmpty else { return nil }
+        return .othersOutdated(olderPlayers.sorted { $0.key < $1.key }.map(\.value))
     }
 
     private func receive(_ hello: Wire.Hello, _ packet: Wire.Packet, from sender: String) {
@@ -296,7 +325,7 @@ final class OnlineTable: GameRemote {
     /// The host starts the game, with `bots` computer players added.
     func start(_ setup: GameSetup, bots: Int) {
         let players = lobbyPlayers
-        guard epoch == 0, isHost, players.count >= 2, players.count <= 4 else { return }
+        guard epoch == 0, isHost, versionProblem == nil, players.count >= 2, players.count <= 4 else { return }
         table = UUID().uuidString
         epoch = 1
         let new = OnlineHost.start(players: players, bots: bots, setup: setup, localID: localID, clock: clock,
@@ -409,6 +438,10 @@ final class OnlineTable: GameRemote {
     }
 
     private func refresh() {
+        if let versionProblem {
+            if status != versionProblem { status = versionProblem }
+            return
+        }
         if case .failed = status { return }
         let new: Status
         if closed {
