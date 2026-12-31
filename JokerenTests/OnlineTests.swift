@@ -309,7 +309,7 @@ struct OnlineTests {
     @Test func appStoreLinkNeedsARealID() {
         #expect(AppStorePage.url(for: "1234567890")?.absoluteString == "https://apps.apple.com/app/id1234567890")
         #expect(AppStorePage.url(for: "") == nil && AppStorePage.url(for: "id123") == nil)
-        #expect(AppStorePage.appID == nil || AppStorePage.url != nil, "een ingevuld ID geeft altijd een link")
+        #expect(AppStorePage.url?.absoluteString == "https://apps.apple.com/app/id6850865130")
     }
 
     // MARK: Complete games

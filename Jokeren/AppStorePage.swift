@@ -4,7 +4,7 @@ import Foundation
 enum AppStorePage {
     /// The numeric Apple ID of the app (App Store Connect → App Information → Apple ID).
     /// As long as this is nil, the app shows no button to the App Store.
-    static let appID: String? = nil
+    static let appID: String? = "6850865130"
 
     static var url: URL? { appID.flatMap(url(for:)) }
 
