@@ -40,7 +40,12 @@ struct SetupView: View {
     private let codeIsInvalid = false
     #endif
 
-    private static let startID = "start"
+    private static let optionsID = "options"
+    private static let codeID = "code"
+    private static let lastID = "last"
+
+    /// Part of the options is still below the visible part.
+    @State private var moreBelow = false
 
     private var setup: GameSetup {
         GameSetup(opponents: opponents, minOpen: minOpen, endScore: endScore,
@@ -90,26 +95,22 @@ struct SetupView: View {
                                     .foregroundStyle(.secondary)
                             }
                         }
+                        .id(Self.optionsID)
                     }
                     #if DEBUG
                     codeSection
                     replaySection
                     #endif
-                    Section {
-                        Button {
-                            onStart(setup)
-                        } label: {
-                            Text(L.start).bold().frame(maxWidth: .infinity)
-                        }
-                        .disabled(codeIsInvalid)
-                        .id(Self.startID)
-                    }
                 }
+                .modifier(MoreBelowReader(moreBelow: $moreBelow))
+                // Over the options and not part of the bar, so that showing it does not move them.
+                .overlay(alignment: .bottom) { if moreBelow { moreButton(proxy) } }
+                .safeAreaInset(edge: .bottom, spacing: 0) { startButton }
                 #if DEBUG
                 .task(id: codeFocused) {
-                    // Scroll down to and including Start, so that the message about the code is not hidden behind the keyboard.
+                    // Scroll to the code, so that it and the message about it are not hidden behind the keyboard.
                     guard codeFocused, (try? await Task.sleep(for: .seconds(0.5))) != nil else { return }
-                    withAnimation { proxy.scrollTo(Self.startID, anchor: .bottom) }
+                    withAnimation { proxy.scrollTo(Self.codeID, anchor: .center) }
                 }
                 #endif
             }
@@ -126,7 +127,51 @@ struct SetupView: View {
                 dismiss()
             })
         }
-        .presentationDetents([.medium, .large])
+        .modifier(SetupSize(offersOnline: onOnline != nil))
+    }
+
+    /// Stays in view below the options, also while scrolling.
+    private var startButton: some View {
+        Button { onStart(setup) } label: {
+            Text(L.start).font(.headline).foregroundStyle(.black)
+                .frame(maxWidth: .infinity).padding(.vertical, 6)
+        }
+        .buttonStyle(.borderedProminent)
+        .controlSize(.large)
+        .disabled(codeIsInvalid)
+        .padding(.horizontal, 20)
+        .padding(.top, 10)
+        .padding(.bottom, 12)
+        .background(Color(.systemGroupedBackground))
+    }
+
+    /// Shows that there is more below, and goes there.
+    private func moreButton(_ proxy: ScrollViewProxy) -> some View {
+        Button {
+            #if DEBUG
+            let last = Self.lastID
+            #else
+            let last = Self.optionsID
+            #endif
+            withAnimation { proxy.scrollTo(last, anchor: .bottom) }
+        } label: {
+            Label(L.moreOptions, systemImage: "chevron.down")
+                .font(.footnote.bold())
+                .padding(.horizontal, 14)
+                .padding(.vertical, 7)
+                .background(.thinMaterial, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .padding(.top, 34)
+        .frame(maxWidth: .infinity)
+        .background {
+            LinearGradient(colors: [Color(.systemGroupedBackground).opacity(0), Color(.systemGroupedBackground)],
+                           startPoint: .top, endPoint: .bottom)
+                .allowsHitTesting(false)
+        }
+        // VoiceOver scrolls through the options by itself.
+        .accessibilityHidden(true)
+        .transition(.opacity)
     }
 
     #if DEBUG
@@ -139,6 +184,7 @@ struct SetupView: View {
                 .textInputAutocapitalization(.characters)
                 .autocorrectionDisabled()
                 .accessibilityLabel(L.codeSection)
+                .id(Self.codeID)
         } header: {
             Text(L.codeSection)
         } footer: {
@@ -156,6 +202,7 @@ struct SetupView: View {
     private var replaySection: some View {
         Section {
             Button { choosingReport = true } label: { Label(L.replayReport, systemImage: "play.rectangle") }
+                .id(Self.lastID)
                 .fileImporter(isPresented: $choosingReport, allowedContentTypes: [.plainText]) { result in
                     guard case .success(let url) = result else { return }
                     let scoped = url.startAccessingSecurityScopedResource()
@@ -171,6 +218,41 @@ struct SetupView: View {
         }
     }
     #endif
+}
+
+/// Opens New game at its full height; on the iPad as a panel that fits the options.
+private struct SetupSize: ViewModifier {
+    let offersOnline: Bool
+
+    func body(content: Content) -> some View {
+        if #available(iOS 18, *) {
+            content
+                .frame(idealWidth: 640, idealHeight: offersOnline ? 710 : 590)
+                .presentationDetents([.large])
+                .presentationSizing(.page.fitted(horizontal: true, vertical: true))
+        } else {
+            content.presentationDetents([.large])
+        }
+    }
+}
+
+/// Keeps track of whether a list has more below its visible part. Before iOS 18 that is unknown, so false.
+private struct MoreBelowReader: ViewModifier {
+    @Binding var moreBelow: Bool
+
+    func body(content: Content) -> some View {
+        if #available(iOS 18, *) {
+            content.onScrollGeometryChange(for: Bool.self) {
+                let visibleBottom = $0.contentOffset.y + $0.containerSize.height - $0.contentInsets.bottom
+                // The last bit is only the margin below the last section.
+                return visibleBottom < $0.contentSize.height - 20
+            } action: { _, more in
+                withAnimation { moreBelow = more }
+            }
+        } else {
+            content
+        }
+    }
 }
 
 struct RoundResultView: View {
