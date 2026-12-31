@@ -116,7 +116,7 @@ Een online spel begint alleen als alle toestellen dezelfde versie van de bericht
 
 Versies van de app van vóór deze melding tonen nog de algemene tekst dat niet iedereen dezelfde versie heeft.
 
-De knop verschijnt pas als het numerieke Apple-ID van de app is ingevuld bij `appID` in `Jokeren/AppStorePage.swift`. Je vindt het in App Store Connect bij *App-informatie*.
+De knop gebruikt het numerieke Apple-ID van de app: `appID` in `Jokeren/AppStorePage.swift`. Het komt uit App Store Connect, bij *App-informatie*. De link werkt pas als de app in de App Store staat.
 
 ### Wegvallen en terugkomen
 
