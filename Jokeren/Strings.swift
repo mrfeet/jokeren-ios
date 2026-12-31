@@ -391,6 +391,7 @@ struct Strings {
     func penaltyLimit(_ n: Int) -> String { t("\(n) strafpunten", "\(n) penalty points") }
     var oneRound: String { t("1 ronde", "1 round") }
     var start: String { "Start" }
+    var moreOptions: String { t("Meer opties", "More options") }
     var display: String { t("Weergave", "Display") }
     var settings: String { t("Instellingen", "Settings") }
     var displaySize: String { t("Grootte van kaarten en tekst", "Card and text size") }
