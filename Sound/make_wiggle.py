@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Makes Jokeren/wiggle.m4a, the sound of the hint wiggle.
 
-A little bell that is shaken along with the cards: one ring for each swing (`Wiggle` in Hints.swift: five swings
-in 1.3 seconds), after which the last ring dies away.
+A little bell with five quick taps, after which the last one dies away. It starts together with the wiggle
+(`Wiggle` in Hints.swift) and is over sooner.
 
 Run on a Mac: python3 Sound/make_wiggle.py [output.m4a]
 """
@@ -15,14 +15,15 @@ import tempfile
 import wave
 
 RATE = 44100
-SWING = 0.26  # seconds per swing
-LENGTH = 1.9  # seconds, with the last ring dying away
+GAP = 0.09  # seconds between two taps
+LENGTH = 1.06  # seconds, with the last tap dying away
 FADE = 0.25  # seconds at the end, so that nothing clicks
 PEAK = 0.4
 PITCH = 2093  # Hz
 
-# The clapper hits one side and then the other: per ring the pitch as a ratio, and the loudness.
-RINGS = [(1.0, 0.8), (1.06, 0.9), (1.0, 1.0), (1.06, 0.85), (1.0, 0.7)]
+# The clapper hits one side and then the other: per tap the pitch as a ratio, and how long it rings on.
+# Only the last tap rings on for longer, so that the others stay apart.
+TAPS = [(1.0, 0.6), (1.06, 0.6), (1.0, 0.6), (1.06, 0.6), (1.0, 0.8)]
 
 # The tones of a small bell: pitch as a ratio, loudness, and the time in seconds in which it fades to a third.
 # Two tones close together make it shimmer.
@@ -33,13 +34,13 @@ ATTACK = 0.002
 def samples():
     count = int(RATE * LENGTH)
     out = [0.0] * count
-    for n, (ratio, loudness) in enumerate(RINGS):
-        start = int(n * SWING * RATE)
+    for n, (ratio, ring) in enumerate(TAPS):
+        start = int(n * GAP * RATE)
         for i in range(count - start):
             t = i / RATE
-            value = sum(level * math.exp(-t / decay) * math.sin(2 * math.pi * PITCH * ratio * tone * t)
+            value = sum(level * math.exp(-t / (decay * ring)) * math.sin(2 * math.pi * PITCH * ratio * tone * t)
                         for tone, level, decay in TONES)
-            out[start + i] += loudness * min(1, t / ATTACK) * value
+            out[start + i] += min(1, t / ATTACK) * value
     fade = int(FADE * RATE)
     for i in range(fade):
         out[count - 1 - i] *= i / fade
