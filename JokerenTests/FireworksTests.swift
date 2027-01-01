@@ -80,6 +80,15 @@ struct FireworksTests {
         }
     }
 
+    /// You feel every bang at the moment you see it, and the finale is the strongest.
+    @Test func everyBangIsFelt() throws {
+        let fireworks = Fireworks()
+        let taps = fireworks.taps
+        #expect(taps.map(\.time) == fireworks.rockets.map(\.burst).sorted())
+        #expect(taps.allSatisfy { $0.strength > 0 && $0.strength <= 1 })
+        #expect(try #require(taps.last).strength > #require(taps.first).strength)
+    }
+
     /// Only the voice may be heard in silent mode, and it stays audible while the tune plays.
     @Test func voiceAndTuneShareTheAudio() {
         #expect(AudioSession.mode(for: []) == nil)
