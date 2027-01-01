@@ -119,7 +119,6 @@ struct Wiggle: ViewModifier, Animatable {
     let still: Bool
 
     /// How many times the view swings back and forth, and how long that takes in seconds.
-    /// The sound follows the swings: after a change here, also change `Sound/make_wiggle.py`.
     static let swings = 5.0
     static let duration = 1.3
 
