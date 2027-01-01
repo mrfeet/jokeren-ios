@@ -71,6 +71,8 @@ struct Fireworks {
         let second: RGB
         let sparks: [Spark]
         let embers: [Ember]
+        /// Part of the quick succession at the end.
+        let isFinale: Bool
 
         var burst: Double { launch + Fireworks.climb }
         var end: Double { burst + (sparks.map(\.life).max() ?? 0) }
@@ -120,7 +122,7 @@ struct Fireworks {
         }
         return Rocket(id: index, launch: launch, x: x, y: y, startX: x + .random(in: -0.08...0.08), kind: kind,
                       color: color, second: kind == .palm ? colors.0 : colors.1,
-                      sparks: sparks(kind, size: size, isFinale: isFinale), embers: embers)
+                      sparks: sparks(kind, size: size, isFinale: isFinale), embers: embers, isFinale: isFinale)
     }
 
     private static func sparks(_ kind: Kind, size: Double, isFinale: Bool) -> [Spark] {
@@ -361,7 +363,8 @@ extension Fireworks {
     }
 }
 
-/// Plays the fireworks once, with the victory tune. With Reduce Motion there is a still image, also with the tune.
+/// Plays the fireworks once, with the victory tune and a tap on the iPhone for each bang.
+/// With Reduce Motion there is a still image, also with the tune and the taps.
 struct FireworksView: View {
     @State private var fireworks = Fireworks()
     @State private var music = VictoryMusic()
@@ -390,9 +393,12 @@ struct FireworksView: View {
             // Also when the player has already moved on: `stop` then releases the audio again.
             defer { music.stop() }
             guard !Task.isCancelled else { return }
+            let began = ContinuousClock.now
             start = .now
             music.play()
-            guard (try? await Task.sleep(for: .seconds(fireworks.duration))) != nil else { return }
+            await VictoryHaptics().play(fireworks.taps, from: began)
+            guard (try? await Task.sleep(until: began + .seconds(fireworks.duration), clock: .continuous)) != nil
+            else { return }
             isDone = true
         }
         .onChange(of: scenePhase) { _, phase in if phase == .background { music.stop() } }

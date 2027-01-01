@@ -61,6 +61,8 @@ Win je het hele spel, dan is er ongeveer 12 seconden vuurwerk over het hele sche
 
 Bij het vuurwerk klinkt een overwinningsliedje (`Jokeren/victory.m4a`). De maat valt samen met de knallen: elke 0,6 seconde een tel. Het liedje volgt de stilknop van de telefoon, stopt als je verdergaat en blijft weg als een andere app al muziek speelt.
 
+Op de iPhone voel je bij elke knal een tik, en in de finale zijn de tikken het sterkst (`Jokeren/VictoryHaptics.swift`). Dat gebeurt ook als het liedje wegblijft. De instellingen van iOS voor trillingen (*Horen en voelen*) bepalen of je ze voelt, ook op stil. De iPad, de Mac en de simulator trillen niet.
+
 ## Probleem melden
 
 Onderaan *Instellingen* (het tandwiel) en bij een afgelopen spel staat **Probleem melden**. De knop opent een mail aan dev@potje-jokeren.nl met een tekstbestand als bijlage. Is Mail niet ingesteld, dan opent het deelmenu van iOS. De speler ziet het bestand en verstuurt zelf.
@@ -240,6 +242,7 @@ Zonder SSH-sleutel vraagt het script één keer om je NAS-wachtwoord.
 | `Jokeren/AudioSession.swift` | Het geluid van de app, gedeeld door de spraakassistentie, het overwinningsliedje en het geluid bij een hint |
 | `Jokeren/SoundPlayer.swift` | Speelt een geluidsbestand af zonder de hoofdthread op te houden |
 | `Jokeren/VictoryMusic.swift` | Het overwinningsliedje bij het vuurwerk |
+| `Jokeren/VictoryHaptics.swift` | De trillingen op de iPhone bij het vuurwerk |
 | `Jokeren/HintSound.swift` | Het geluid bij het wiebelen van een hint |
 | `Sound/make_wiggle.py` | Maakt dat geluid (`Jokeren/wiggle.m4a`) |
 | `Jokeren/Views/CardFlightViews.swift` | De laag met vliegende kaarten boven de tafel |
